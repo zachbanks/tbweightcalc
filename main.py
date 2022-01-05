@@ -2,8 +2,60 @@
 from exercise_set import ExerciseSet
 from exercise_cluster import ExerciseCluster
 
+
 import argparse
 import datetime
+
+from xhtml2pdf import pisa  
+
+TEMPLATE_FILE = "output.html"
+FILENAME = "test.pdf"
+
+################
+# PDF SETTINGS #
+################
+
+def generate_pdf(file, output):
+  # Reading our template
+    source_html = open(file, "r")
+    content = source_html.read() # the HTML to convert
+    source_html.close() # close template file
+
+    html_to_pdf(content, output)
+
+def html_to_pdf(content, output):
+    """
+    Generate a pdf using a string content
+
+    Parameters
+    ----------
+    content : str
+        content to write in the pdf file
+    output  : str
+        name of the file to create
+    """
+    # Open file to write
+    result_file = open(output, "w+b") # w+b to write in binary mode.
+
+    # convert HTML to PDF
+    pisa_status = pisa.CreatePDF(
+            content,                   # the HTML to convert
+            dest=result_file           # file handle to recieve result
+    )           
+
+    # close output file
+    result_file.close()
+
+    result = pisa_status.err
+
+    if not result:
+        print("Successfully created PDF")
+    else:
+        print("Error: unable to create the PDF")    
+
+    # return False on success and True on errors
+    return result
+
 
 
 def print_exercise(exercise, oneRepMax, week='all', body_weight=None):
@@ -35,7 +87,9 @@ def print_exercise(exercise, oneRepMax, week='all', body_weight=None):
 
 
 
-# Program logic
+#################
+# PROGRAM LOGIC #
+#################
 
 # Interface: weights.py --squat 400 --bench 200 --deadlift 300 --wpu 245 --bodyweight 190
 
@@ -67,6 +121,8 @@ parser.add_argument('-wpu', '--weighted-pullup',
     type=int,
     nargs=2)
 
+parser.add_argument('-pdf', '--pdf', help='Generates a PDF', action = 'store_true')
+
 
 args = parser.parse_args()
 
@@ -87,6 +143,8 @@ if args.deadlift:
     print_exercise(exercise = "deadlift", oneRepMax = args.deadlift, week = args.week)
 if args.weighted_pullup:
     print_exercise(exercise = "weighted pullup", oneRepMax = args.weighted_pullup[0], body_weight = args.weighted_pullup[1], week = args.week)
+if args.pdf:
+    generate_pdf(TEMPLATE_FILE,FILENAME)
 
 # Print current date at bottom.
 print()
