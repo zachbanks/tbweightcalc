@@ -76,16 +76,15 @@ def print_exercise(exercise, oneRepMax, week='all', body_weight=None):
 
     
 
-    # TODO: Figure out why it won't copy to clipboard but it will print.
-    s += str(f"=== {exercise.upper()} ===")
+    s += "###  " + exercise.upper() +  " ###"
     print(s)
-    s += '\n'
+    s += '\r\n'
 
     if body_weight:
         s += '1RM: %d# @ BW of %d#' % ((oneRepMax - body_weight), body_weight)
     else:
-        s = '1RM: %s#' % oneRepMax
-    print(s)
+        s += '1RM: %s#' % oneRepMax
+
     print()
 
     s += '\n\n'
@@ -97,6 +96,7 @@ def print_exercise(exercise, oneRepMax, week='all', body_weight=None):
         print(x)
 
     s += '\n'.join(l)
+    s += '\n'
     
     return s
 
@@ -148,11 +148,11 @@ if not any(vars(args).values()):
 
 # Print exercise if flag is provided.
 if args.title:
-    output += ' %s ***' % args.title
+    output += '*** %s ***' % args.title
     print(output)
     print()
     print()
-    output += '\n' * 2
+    output += '\r\n' * 2
 if args.squat:
     output += print_exercise(exercise = "squat", oneRepMax = args.squat, week = args.week)
 if args.bench:
@@ -167,7 +167,7 @@ if args.pdf:
 # Print current date at bottom.
 print()
 print()
-output += '\n' * 2
+output += '\r\n' * 2
 
 d = datetime.datetime.now().strftime('%x')
 output += d
