@@ -63,6 +63,7 @@ def html_to_pdf(content, output):
 def print_exercise(exercise, oneRepMax, week='all', body_weight=None):
 
     c = []
+    s = ''
 
     if week == None:
         week = 'all'
@@ -74,7 +75,9 @@ def print_exercise(exercise, oneRepMax, week='all', body_weight=None):
         c.append(ExerciseCluster(week = int(week), exercise = exercise, oneRepMax = oneRepMax, body_weight = body_weight))
 
     
-    s = ("### %s ###" % (exercise.upper()))
+
+    # TODO: Figure out why it won't copy to clipboard but it will print.
+    s += str(f"=== {exercise.upper()} ===")
     print(s)
     s += '\n'
 
@@ -94,8 +97,8 @@ def print_exercise(exercise, oneRepMax, week='all', body_weight=None):
         print(x)
 
     s += '\n'.join(l)
-    # Copy text to clipboard.
-    pyperclip.copy(s)
+    
+    return s
 
 
 
@@ -137,6 +140,7 @@ parser.add_argument('-pdf', '--pdf', help='Generates a PDF', action = 'store_tru
 
 
 args = parser.parse_args()
+output = ''
 
 # If no arguments are supplied to command line, print help screen.
 if not any(vars(args).values()):
@@ -144,21 +148,29 @@ if not any(vars(args).values()):
 
 # Print exercise if flag is provided.
 if args.title:
-    print('*** %s ***' % args.title)
+    output += ' %s ***' % args.title
+    print(output)
     print()
     print()
+    output += '\n' * 2
 if args.squat:
-    print_exercise(exercise = "squat", oneRepMax = args.squat, week = args.week)
+    output += print_exercise(exercise = "squat", oneRepMax = args.squat, week = args.week)
 if args.bench:
-    print_exercise(exercise = "bench press", oneRepMax = args.bench, week = args.week)
+    output += print_exercise(exercise = "bench press", oneRepMax = args.bench, week = args.week)
 if args.deadlift:
-    print_exercise(exercise = "deadlift", oneRepMax = args.deadlift, week = args.week)
+    output += print_exercise(exercise = "deadlift", oneRepMax = args.deadlift, week = args.week)
 if args.weighted_pullup:
-    print_exercise(exercise = "weighted pullup", oneRepMax = args.weighted_pullup[0], body_weight = args.weighted_pullup[1], week = args.week)
+    output += print_exercise(exercise = "weighted pullup", oneRepMax = args.weighted_pullup[0], body_weight = args.weighted_pullup[1], week = args.week)
 if args.pdf:
     generate_pdf(TEMPLATE_FILE,FILENAME)
 
 # Print current date at bottom.
 print()
 print()
-print(datetime.datetime.now().strftime('%x'))
+output += '\n' * 2
+
+d = datetime.datetime.now().strftime('%x')
+output += d
+print(d)
+
+pyperclip.copy(output)
