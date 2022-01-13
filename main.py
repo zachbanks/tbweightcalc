@@ -123,7 +123,7 @@ parser.add_argument('-sq', '--squat',
     help='Enter 1RM for Squat',
     type=int)
 
-parser.add_argument('-bp', '--bench',
+parser.add_argument('-bp', '--benchpress',
     help='Enter 1RM for Bench Press',
     type=int)
 
