@@ -24,7 +24,7 @@ class ExerciseCluster:
             s += '%s\n' % str(i)
         return s
 
-    # Allows cluster[0] notatoin. Returns ExerciseSet object.
+    # Allows cluster[0] notation. Returns ExerciseSet object.
     def __getitem__(self, item):
         return self.sets[item]
 
@@ -35,6 +35,13 @@ class ExerciseCluster:
     # When week is set, update label, and update week multiplier
     @week.setter
     def week(self, w):
+
+        w = int(w)
+
+        # W must be in between weeks 1-6.
+        if w not in range(1,7):
+            w = 1
+
         x = 1.0
         if w == 1:
             x = .70
@@ -52,17 +59,8 @@ class ExerciseCluster:
         self.week_multiplier = x
         # Update label.
         self.label = x
-
-        self.__week = int(w) # Must be int.
-
-
-    @property
-    def label(self):
-        return self.__label
-
-    @label.setter
-    def label(self, l):
-        self.__label = '%d%%' % (int(self.week_multiplier * 100)) # 90%
+                
+        self.__week = w
 
     @property
     def week_multiplier(self):
@@ -71,6 +69,15 @@ class ExerciseCluster:
     @week_multiplier.setter
     def week_multiplier(self, m):
         self.__week_multiplier = m
+        self.label = m # Update label when multiplier changes.
+
+    @property
+    def label(self):
+        return self.__label
+
+    @label.setter
+    def label(self, l):
+        self.__label = '%d%%' % (int(self.week_multiplier * 100)) # 90%
 
     @property
     def working_weight(self):
@@ -163,6 +170,11 @@ class ExerciseCluster:
 
         for dict in setreps:
             s = ExerciseSet()
+
+            # Turn bar off if WPU
+            if self.exercise == 'weighted pullup':
+                s.bar = False
+
             # Deal with set and rep ranges
             if 'range' in dict and dict['range'] == True:
                 if 'min_set' in dict:
@@ -183,6 +195,7 @@ class ExerciseCluster:
             if not self.exercise == 'weighted pullup':
                 s.calc_lifting_weight(self.working_weight, dict['multiplier'])
             else:
+                s.plate_breakdown_on = False
                 s.calc_weighted_pullup(self.working_weight, self.body_weight, dict['multiplier'])
 
             self.add(s)
