@@ -1,3 +1,4 @@
+#! python3
 
 from exercise_set import ExerciseSet
 from exercise_cluster import ExerciseCluster
@@ -5,6 +6,7 @@ from exercise_cluster import ExerciseCluster
 
 import argparse
 import datetime
+import pyperclip
 
 from xhtml2pdf import pisa  
 
@@ -71,9 +73,11 @@ def print_exercise(exercise, oneRepMax, week='all', body_weight=None):
     elif int(week) > 0 and int(week) <= 6:
         c.append(ExerciseCluster(week = int(week), exercise = exercise, oneRepMax = oneRepMax, body_weight = body_weight))
 
-    print("### %s ###" % (exercise.upper()))
+    
+    s = ("### %s ###" % (exercise.upper()))
+    print(s)
+    s += '\n'
 
-    s = ''
     if body_weight:
         s += '1RM: %d# @ BW of %d#' % ((oneRepMax - body_weight), body_weight)
     else:
@@ -81,9 +85,17 @@ def print_exercise(exercise, oneRepMax, week='all', body_weight=None):
     print(s)
     print()
 
+    s += '\n\n'
+
     # Print clusters array.
+    l = []
     for x in c:
+        l.append(str(x))
         print(x)
+
+    s += '\n'.join(l)
+    # Copy text to clipboard.
+    pyperclip.copy(s)
 
 
 
