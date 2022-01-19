@@ -155,8 +155,8 @@ if args.title:
     output += '\r\n' * 2
 if args.squat:
     output += print_exercise(exercise = "squat", oneRepMax = args.squat, week = args.week)
-if args.bench:
-    output += print_exercise(exercise = "bench press", oneRepMax = args.bench, week = args.week)
+if args.benchpress:
+    output += print_exercise(exercise = "bench press", oneRepMax = args.benchpress, week = args.week)
 if args.deadlift:
     output += print_exercise(exercise = "deadlift", oneRepMax = args.deadlift, week = args.week)
 if args.weighted_pullup:
