@@ -1,14 +1,13 @@
 #! python3
 
-from exercise_set import ExerciseSet
-from exercise_cluster import ExerciseCluster
-
-
 import argparse
 import datetime
-import pyperclip
 
-from xhtml2pdf import pisa  
+import pyperclip
+import reportlab
+
+from exercise_cluster import ExerciseCluster
+from exercise_set import ExerciseSet
 
 TEMPLATE_FILE = "output.html"
 FILENAME = "test.pdf"
@@ -17,89 +16,62 @@ FILENAME = "test.pdf"
 # PDF SETTINGS #
 ################
 
+
 def generate_pdf(file, output):
-  # Reading our template
-    source_html = open(file, "r")
-    content = source_html.read() # the HTML to convert
-    source_html.close() # close template file
-
-    html_to_pdf(content, output)
-
-def html_to_pdf(content, output):
-    """
-    Generate a pdf using a string content
-
-    Parameters
-    ----------
-    content : str
-        content to write in the pdf file
-    output  : str
-        name of the file to create
-    """
-    # Open file to write
-    result_file = open(output, "w+b") # w+b to write in binary mode.
-
-    # convert HTML to PDF
-    pisa_status = pisa.CreatePDF(
-            content,                   # the HTML to convert
-            dest=result_file           # file handle to recieve result
-    )           
-
-    # close output file
-    result_file.close()
-
-    result = pisa_status.err
-
-    if not result:
-        print("Successfully created PDF")
-    else:
-        print("Error: unable to create the PDF")    
-
-    # return False on success and True on errors
-    return result
+    ...
 
 
-
-def print_exercise(exercise, oneRepMax, week='all', body_weight=None):
+def print_exercise(exercise, oneRepMax, week="all", body_weight=None) -> str:
 
     c = []
-    s = ''
+    s = ""
+    output = []
 
     if week == None:
-        week = 'all'
+        week = "all"
 
-    if week == 'all':
+    if week == "all":
         for i in range(6):
-            c.append(ExerciseCluster(week = (i+1), exercise = exercise, oneRepMax = oneRepMax, body_weight = body_weight))
+            c.append(
+                ExerciseCluster(
+                    week=(i + 1),
+                    exercise=exercise,
+                    oneRepMax=oneRepMax,
+                    body_weight=body_weight,
+                )
+            )
     elif int(week) > 0 and int(week) <= 6:
-        c.append(ExerciseCluster(week = int(week), exercise = exercise, oneRepMax = oneRepMax, body_weight = body_weight))
+        c.append(
+            ExerciseCluster(
+                week=int(week),
+                exercise=exercise,
+                oneRepMax=oneRepMax,
+                body_weight=body_weight,
+            )
+        )
 
-    
+    output.append("###  " + exercise.upper() + " ###")
 
-    s += "###  " + exercise.upper() +  " ###"
-    print(s)
-    s += '\r\n'
+    output.append("")
+    output.append("")
 
     if body_weight:
-        s += '1RM: %d# @ BW of %d#' % ((oneRepMax - body_weight), body_weight)
+        s += "1RM: %d# @ BW of %d#" % ((oneRepMax - body_weight), body_weight)
     else:
-        s += '1RM: %s#' % oneRepMax
+        s += "1RM: %s#" % oneRepMax
 
-    print()
-
-    s += '\n\n'
+    output.append("")
+    output.append("")
 
     # Print clusters array.
     l = []
     for x in c:
         l.append(str(x))
-        print(x)
 
-    s += '\n'.join(l)
-    s += '\n'
-    
-    return s
+    output += l
+    output.append("")
 
+    return "\n".join(output)
 
 
 #################
@@ -108,69 +80,95 @@ def print_exercise(exercise, oneRepMax, week='all', body_weight=None):
 
 # Interface: weights.py --squat 400 --bench 200 --deadlift 300 --wpu 245 --bodyweight 190
 
-parser = argparse.ArgumentParser(description = 'Calculates Tactical Barbell weight progression for getting swole.')
+parser = argparse.ArgumentParser(
+    description="Calculates Tactical Barbell weight progression for getting swole."
+)
 
 # Define program flags.
-parser.add_argument('-t', '--title', help='Enter title for document. Ex: Tactical Barbell: 2022-01', type=str)
+parser.add_argument(
+    "-t",
+    "--title",
+    help="Enter title for document. Ex: Tactical Barbell: 2022-01",
+    type=str,
+)
 
-parser.add_argument('-w', '--week',
+parser.add_argument(
+    "-w",
+    "--week",
     help='Enter week to print out for each exercise selected: 1-6 or "all"',
     type=str,
-    nargs='?',
-    const='all')
+    nargs="?",
+    const="all",
+)
 
-parser.add_argument('-sq', '--squat',
-    help='Enter 1RM for Squat',
-    type=int)
+parser.add_argument("-sq", "--squat", help="Enter 1RM for Squat", type=int)
 
-parser.add_argument('-bp', '--benchpress',
-    help='Enter 1RM for Bench Press',
-    type=int)
+parser.add_argument("-bp", "--benchpress", help="Enter 1RM for Bench Press", type=int)
 
-parser.add_argument('-dl', '--deadlift',
-    help='Enter 1RM for Deadlift',
-    type=int)
+parser.add_argument("-dl", "--deadlift", help="Enter 1RM for Deadlift", type=int)
 
-parser.add_argument('-wpu', '--weighted-pullup',
+parser.add_argument(
+    "-wpu",
+    "--weighted-pullup",
     help='Enter 1RM for Weighted Pull Up followed by bodyweight: "-wpu 245 200"',
     type=int,
-    nargs=2)
+    nargs=2,
+)
 
-parser.add_argument('-pdf', '--pdf', help='Generates a PDF', action = 'store_true')
+parser.add_argument("-pdf", "--pdf", help="Generates a PDF", action="store_true")
 
 
-args = parser.parse_args()
-output = ''
+def generate_output() -> str:
+    args = parser.parse_args()
+    output = []
 
-# If no arguments are supplied to command line, print help screen.
-if not any(vars(args).values()):
-    parser.print_help()
+    # If no arguments are supplied to command line, print help screen.
+    if not any(vars(args).values()):
+        parser.print_help()
 
-# Print exercise if flag is provided.
-if args.title:
-    output += '*** %s ***' % args.title
+    # Print exercise if flag is provided.
+    if args.title:
+        output.append("*** %s ***" % args.title)
+        output.append("")
+        output.append("")
+
+    if args.squat:
+        output.append(
+            print_exercise(exercise="squat", oneRepMax=args.squat, week=args.week)
+        )
+    if args.benchpress:
+        output.append(
+            print_exercise(
+                exercise="bench press", oneRepMax=args.benchpress, week=args.week
+            )
+        )
+    if args.deadlift:
+        output.append(
+            print_exercise(exercise="deadlift", oneRepMax=args.deadlift, week=args.week)
+        )
+    if args.weighted_pullup:
+        output.append(
+            print_exercise(
+                exercise="weighted pullup",
+                oneRepMax=args.weighted_pullup[0],
+                body_weight=args.weighted_pullup[1],
+                week=args.week,
+            )
+        )
+    if args.pdf:
+        generate_pdf(TEMPLATE_FILE, FILENAME)
+
+    # Print current date at bottom.
+    output.append("")
+    output.append("")
+
+    d = datetime.datetime.now().strftime("%x")
+    output.append(d)
+
+    return "\n".join(output)
+
+
+if __name__ == "__main__":
+    output = generate_output()
     print(output)
-    print()
-    print()
-    output += '\r\n' * 2
-if args.squat:
-    output += print_exercise(exercise = "squat", oneRepMax = args.squat, week = args.week)
-if args.benchpress:
-    output += print_exercise(exercise = "bench press", oneRepMax = args.benchpress, week = args.week)
-if args.deadlift:
-    output += print_exercise(exercise = "deadlift", oneRepMax = args.deadlift, week = args.week)
-if args.weighted_pullup:
-    output += print_exercise(exercise = "weighted pullup", oneRepMax = args.weighted_pullup[0], body_weight = args.weighted_pullup[1], week = args.week)
-if args.pdf:
-    generate_pdf(TEMPLATE_FILE,FILENAME)
-
-# Print current date at bottom.
-print()
-print()
-output += '\r\n' * 2
-
-d = datetime.datetime.now().strftime('%x')
-output += d
-print(d)
-
-pyperclip.copy(output)
+    pyperclip.copy(output)
