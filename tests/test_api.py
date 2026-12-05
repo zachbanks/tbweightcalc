@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
+from starlette.testclient import TestClient
 
 from tbweightcalc.api import create_app
 from tbweightcalc.core import LiftInput, build_program, render
