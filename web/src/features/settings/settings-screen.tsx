@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { BodyweightCard } from '@/features/bodyweight/bodyweight-card'
 import { DataCard } from '@/features/data/data-card'
 import { today } from '@/lib/dates'
 import { useOnline } from '@/lib/use-online'
@@ -26,13 +27,14 @@ import {
 } from './preview'
 import { useSaveSettings, useSettings } from './queries'
 
-/** Output settings, a link to Bars, and About. */
+/** Bodyweight, output settings, a link to Bars, and About. */
 export function SettingsScreen() {
   const settings = useSettings()
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
       <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+      <BodyweightCard />
       {/* Keyed on the fetch time so a refetch (e.g. after an import) resets the form instead of keeping stale values. */}
       {settings.data && <OutputForm key={settings.dataUpdatedAt} initial={settings.data} />}
       {settings.isError && <p role="alert">{settings.error.message}</p>}

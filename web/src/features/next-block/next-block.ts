@@ -23,23 +23,27 @@ export function adjustOneRm(oneRm: number, percent: number): number {
   return Math.round(oneRm * (1 + percent / 100))
 }
 
-/** A New Block draft that copies the Block with each 1RM changed. */
+/**
+ * A New Block draft that copies the Block with each 1RM changed. The weighted pull-up uses
+ * `bodyWeight` (the latest logged one) when given, else the Block's, and keeps its changed total.
+ */
 export function nextDraft(
   block: Pick<BlockOut, 'title' | 'weeks' | 'lifts'>,
   changes: PercentChanges,
   presets: Preset[],
+  bodyWeight?: number,
 ): BlockDraft {
   const exercises = block.lifts.map((l) => l.exercise)
   const values: Record<string, LiftEntry> = {}
   for (const lift of block.lifts) {
     const total = adjustOneRm(lift.one_rm, changes.lifts[lift.exercise] ?? changes.all)
     const isPullup = lift.exercise === WEIGHTED_PULLUP
-    const bodyWeight = lift.body_weight ?? 0
+    const liftBodyWeight = bodyWeight ?? lift.body_weight ?? 0
     values[lift.exercise] = {
       exercise: lift.exercise,
-      oneRm: String(isPullup ? Math.max(0, total - bodyWeight) : total),
+      oneRm: String(isPullup ? Math.max(0, total - liftBodyWeight) : total),
       reps: '',
-      bodyWeight: isPullup ? String(bodyWeight) : '',
+      bodyWeight: isPullup ? String(liftBodyWeight) : '',
       barWeight: String(lift.bar_weight ?? STANDARD_BAR),
       barLabel: lift.bar_label ?? '',
     }

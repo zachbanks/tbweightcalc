@@ -3,6 +3,8 @@ import { Link, useLocation, useParams } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { useBlock } from '@/features/blocks/queries'
+import { latestBodyweight } from '@/features/bodyweight/latest'
+import { useBodyweight } from '@/features/bodyweight/queries'
 import { SaveBlockButton } from '@/features/blocks/save-block-button'
 import { NewBlockScreen } from '@/features/new-block/new-block-screen'
 import { useLiftCatalog } from '@/features/new-block/queries'
@@ -15,6 +17,7 @@ export function NextBlockScreen() {
   const { search } = useLocation()
   const block = useBlock(id)
   const catalog = useLiftCatalog()
+  const bodyweight = useBodyweight()
   const changes = percentsFromSearch(new URLSearchParams(search))
 
   if (block.data === null) {
@@ -23,7 +26,8 @@ export function NextBlockScreen() {
   if (block.isError || catalog.isError) {
     return <p className="text-destructive">{(block.error ?? catalog.error)?.message}</p>
   }
-  if (!block.data || !catalog.data) return null
+  // Wait for the bodyweight log so the pull-up starts from the latest bodyweight (the Block's if it fails).
+  if (!block.data || !catalog.data || bodyweight.isPending) return null
 
   return (
     <div className="flex flex-col gap-4">
@@ -40,7 +44,7 @@ export function NextBlockScreen() {
       </div>
       <NewBlockScreen
         key={search}
-        initial={nextDraft(block.data, changes, catalog.data.presets)}
+        initial={nextDraft(block.data, changes, catalog.data.presets, latestBodyweight(bodyweight.data)?.weight)}
         actions={({ request }) => <SaveBlockButton request={request} />}
       />
     </div>
