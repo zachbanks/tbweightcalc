@@ -64,6 +64,11 @@ describe('buildEntryRequest', () => {
     })
   })
 
+  it('sends a null date when the date is blank so the server uses today', () => {
+    expect(buildEntryRequest(form({ date: '' }))?.entry_date).toBeNull()
+    expect(buildEntryRequest(form({ date: '  ' }))?.entry_date).toBeNull()
+  })
+
   it('returns null until the form is complete', () => {
     expect(buildEntryRequest(form({ weight: '' }))).toBeNull()
     expect(buildEntryRequest(form({ weight: '0' }))).toBeNull()

@@ -55,6 +55,7 @@ test('a saved Block and its PDF open offline, and writes are off', async ({ page
   await expect(page.getByTestId('week-6')).toBeVisible()
   await expect(page.getByRole('status').filter({ hasText: 'You are offline' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Delete' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Regenerate' })).toBeDisabled()
   const pdf = await page.evaluate(async (url) => {
     const response = await fetch(url)
     return { status: response.status, type: response.headers.get('content-type') }
@@ -74,4 +75,32 @@ test('a saved Block and its PDF open offline, and writes are off', async ({ page
 
   await context.setOffline(false)
   await expect(page.getByRole('status').filter({ hasText: 'You are offline' })).toHaveCount(0)
+})
+
+test('cached reads are purged when a different login signs in', async ({ page, request }) => {
+  const { login } = (await (await request.get('/api/v1/me')).json()) as { login: string }
+  const sentinel = '/api/v1/bars/cache-owner-sentinel'
+  const plant = () =>
+    page.evaluate(async (url) => {
+      const cache = await caches.open('api-reads')
+      await cache.put(url, new Response('[]'))
+    }, sentinel)
+  const cached = () =>
+    page.evaluate(async (url) => (await caches.open('api-reads').then((c) => c.match(url))) !== undefined, sentinel)
+  const owner = () => page.evaluate(() => localStorage.getItem('tbcalc.cache-owner'))
+
+  await waitForServiceWorker(page)
+  await expect.poll(owner).toBe(login)
+
+  // Same login: the cache stays.
+  await plant()
+  await page.reload()
+  await expect.poll(owner).toBe(login)
+  expect(await cached()).toBe(true)
+
+  // The cache belonged to someone else: it is purged and the new login recorded.
+  await page.evaluate(() => localStorage.setItem('tbcalc.cache-owner', 'someone-else'))
+  await page.reload()
+  await expect.poll(owner).toBe(login)
+  await expect.poll(cached).toBe(false)
 })

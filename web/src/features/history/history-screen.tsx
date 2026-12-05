@@ -1,8 +1,9 @@
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 
+import { ConfirmDeleteButton } from '@/components/confirm-delete-button'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
@@ -11,6 +12,7 @@ import { useLiftCatalog } from '@/features/new-block/queries'
 import { WEIGHTED_PULLUP } from '@/features/new-block/request'
 import { formatDate, today } from '@/lib/dates'
 import { formatWeight, liftName } from '@/lib/lifts'
+import { useOnline } from '@/lib/use-online'
 
 import { chartPoints, describeEntry, emptyForm, type EntryForm, formFromEntry, type OneRmEntry } from './entry'
 import { EntryDialog } from './entry-dialog'
@@ -22,6 +24,7 @@ export function HistoryScreen() {
   const catalog = useLiftCatalog()
   const entries = useOneRmEntries()
   const remove = useDeleteEntry()
+  const online = useOnline()
   const [params, setParams] = useSearchParams()
   const [editing, setEditing] = useState<{ form: EntryForm; id?: number } | null>(null)
 
@@ -80,6 +83,7 @@ export function HistoryScreen() {
           <EntryRow
             key={entry.id}
             entry={entry}
+            online={online}
             onEdit={() => setEditing({ form: formFromEntry(entry), id: entry.id })}
             onDelete={() => {
               remove.mutate(entry.id, {
@@ -98,11 +102,12 @@ export function HistoryScreen() {
 
 interface RowProps {
   entry: OneRmEntry
+  online: boolean
   onEdit: () => void
   onDelete: () => void
 }
 
-function EntryRow({ entry, onEdit, onDelete }: RowProps) {
+function EntryRow({ entry, online, onEdit, onDelete }: RowProps) {
   const date = formatDate(entry.entry_date)
   return (
     <li className="flex items-center gap-2 rounded-xl border bg-card p-2 pl-4">
@@ -118,18 +123,23 @@ function EntryRow({ entry, onEdit, onDelete }: RowProps) {
           {entry.note && ` · ${entry.note}`}
         </span>
       </div>
-      <Button variant="ghost" size="icon" className="size-11" aria-label={`Edit entry ${date}`} onClick={onEdit}>
-        <Pencil />
-      </Button>
       <Button
         variant="ghost"
         size="icon"
-        className="size-11 text-destructive"
-        aria-label={`Delete entry ${date}`}
-        onClick={onDelete}
+        className="size-11"
+        aria-label={`Edit entry ${date}`}
+        disabled={!online}
+        onClick={onEdit}
       >
-        <Trash2 />
+        <Pencil />
       </Button>
+      <ConfirmDeleteButton
+        label={`Delete entry ${date}`}
+        title={`Delete the ${formatWeight(entry.one_rm)} 1RM from ${date}?`}
+        description="This removes the entry from your 1RM history. You can't undo it."
+        disabled={!online}
+        onConfirm={onDelete}
+      />
     </li>
   )
 }

@@ -45,7 +45,10 @@ export function BarsScreen() {
               aria-label={`Delete ${bar.name}`}
               disabled={!online}
               onClick={() => {
-                remove.mutate(bar.id, { onSuccess: () => toast.success(`Deleted ${bar.name}`) })
+                remove.mutate(bar.id, {
+                  onSuccess: () => toast.success(`Deleted ${bar.name}`),
+                  onError: (error) => toast.error(error.message),
+                })
               }}
             >
               <Trash2 />

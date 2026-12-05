@@ -33,7 +33,8 @@ export function SettingsScreen() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
       <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-      {settings.data && <OutputForm initial={settings.data} />}
+      {/* Keyed on the fetch time so a refetch (e.g. after an import) resets the form instead of keeping stale values. */}
+      {settings.data && <OutputForm key={settings.dataUpdatedAt} initial={settings.data} />}
       {settings.isError && <p role="alert">{settings.error.message}</p>}
       <Card>
         <CardHeader>

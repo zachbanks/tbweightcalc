@@ -16,6 +16,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Field } from '@/features/new-block/lift-input-row'
 import { WEIGHTED_PULLUP } from '@/features/new-block/request'
 import { liftName } from '@/lib/lifts'
+import { useOnline } from '@/lib/use-online'
 
 import { buildEntryRequest, type ChangeUnit, type EntryForm, type ManualKind } from './entry'
 import { useSaveEntry } from './queries'
@@ -52,6 +53,7 @@ export function EntryDialog({ initial, entryId, onClose }: Props) {
 function EntryFormBody({ initial, entryId, onClose }: { initial: EntryForm; entryId?: number; onClose: () => void }) {
   const [form, setForm] = useState(initial)
   const save = useSaveEntry()
+  const online = useOnline()
   const set = (patch: Partial<EntryForm>) => {
     setForm((f) => ({ ...f, ...patch }))
   }
@@ -60,7 +62,7 @@ function EntryFormBody({ initial, entryId, onClose }: { initial: EntryForm; entr
   const name = liftName(form.exercise)
 
   const submit = () => {
-    if (!request) return
+    if (!request || !online) return
     save.mutate(
       { ...request, id: entryId },
       {
@@ -177,7 +179,7 @@ function EntryFormBody({ initial, entryId, onClose }: { initial: EntryForm; entr
       </Field>
 
       <DialogFooter>
-        <Button type="submit" className="h-11" disabled={!request || save.isPending}>
+        <Button type="submit" className="h-11" disabled={!request || save.isPending || !online}>
           Save
         </Button>
       </DialogFooter>

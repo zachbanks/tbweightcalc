@@ -36,8 +36,10 @@ test('add, edit and delete 1RM entries for a lift', async ({ page }, testInfo) =
   await expect(list).toContainText('Test day')
 
   await page.getByRole('button', { name: 'Delete entry Oct 1, 2026' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
   await expect(list.getByRole('listitem')).toHaveCount(1)
   await page.getByRole('button', { name: 'Delete entry Nov 1, 2026' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
   await expect(list.getByRole('listitem')).toHaveCount(0)
 })
 
@@ -56,5 +58,6 @@ test('a weighted pull-up entry keeps added weight and bodyweight apart', async (
   await expect(item).toContainText('245 lb')
   await expect(item).toContainText('+45 lb at 200 lb bodyweight')
   await item.getByRole('button', { name: /Delete entry/ }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
   await expect(item).toHaveCount(0)
 })

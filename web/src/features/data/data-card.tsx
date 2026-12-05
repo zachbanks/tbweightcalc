@@ -31,13 +31,14 @@ export function DataCard() {
   const [busy, setBusy] = useState(false)
 
   async function exportAll() {
-    const { data } = await api.GET('/api/v1/export')
-    if (!data) {
+    try {
+      const { data } = await api.GET('/api/v1/export')
+      if (!data) throw new Error('No data')
+      downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), exportFilename(today()))
+      toast.success('Data exported')
+    } catch {
       toast.error('Could not export your data')
-      return
     }
-    downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), exportFilename(today()))
-    toast.success('Data exported')
   }
 
   async function pick(event: ChangeEvent<HTMLInputElement>) {
@@ -112,8 +113,9 @@ export function DataCard() {
             </ul>
             {errors.length > 0 && (
               <ul className="text-destructive mt-2 list-disc pl-5">
-                {errors.map((err) => (
-                  <li key={err}>{err}</li>
+                {errors.map((err, index) => (
+                  // Messages can repeat, so the position is the key.
+                  <li key={index}>{err}</li>
                 ))}
               </ul>
             )}
