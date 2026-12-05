@@ -8,6 +8,7 @@ import { BarsScreen } from '@/features/bars/bars-screen'
 import { BodyweightScreen } from '@/features/bodyweight/bodyweight-screen'
 import { BlockDetailScreen } from '@/features/blocks/block-detail-screen'
 import { BlocksScreen } from '@/features/blocks/blocks-screen'
+import { HistoryScreen } from '@/features/history/history-screen'
 import { SaveBlockButton } from '@/features/blocks/save-block-button'
 import { NewBlockScreen } from '@/features/new-block/new-block-screen'
 import { ToolsScreen } from '@/features/tools/tools-screen'
@@ -29,6 +30,7 @@ export default function App() {
               <Route path="/blocks/:blockId" element={<BlockDetailScreen />} />
               <Route path="/bars" element={<BarsScreen />} />
               <Route path="/bodyweight" element={<BodyweightScreen />} />
+              <Route path="/history" element={<HistoryScreen />} />
               <Route path="/tools" element={<ToolsScreen />} />
             </Routes>
           </AppShell>

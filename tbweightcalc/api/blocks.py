@@ -1,4 +1,4 @@
-"""Saved Blocks: create, list, get, delete. Reprints render from the snapshot."""
+"""Saved Blocks: create, list, get, delete. Reprints render from the snapshot; saving records 1RM history."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from sqlalchemy import select
 
 from ..core import MAX_STRENGTH, build_program, program_from_dict, program_to_dict
 from .auth import SessionDep, UserDep
+from .history import record_block
 from .models import Block
 from .output import FILE_RESPONSES, file_response
 from .programs import program_out
@@ -40,6 +41,8 @@ def create_block(body: BlockIn, session: SessionDep, user: UserDep) -> BlockOut:
         program=program_to_dict(program),
     )
     session.add(block)
+    session.flush()
+    record_block(session, block)
     session.commit()
     return block_out(block)
 

@@ -136,7 +136,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/bodyweight": {
+    "/api/v1/one-rm-entries": {
         parameters: {
             query?: never;
             header?: never;
@@ -144,20 +144,20 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List Bodyweight
-         * @description Entries newest first: the first one is the latest bodyweight.
+         * List Entries
+         * @description Newest first.
          */
-        get: operations["listBodyweight"];
+        get: operations["listOneRmEntries"];
         put?: never;
-        /** Create Bodyweight */
-        post: operations["createBodyweight"];
+        /** Create Entry */
+        post: operations["createOneRmEntry"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/bodyweight/{entry_id}": {
+    "/api/v1/one-rm-entries/{entry_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -165,11 +165,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Update Bodyweight */
-        put: operations["updateBodyweight"];
+        /** Update Entry */
+        put: operations["updateOneRmEntry"];
         post?: never;
-        /** Delete Bodyweight */
-        delete: operations["deleteBodyweight"];
+        /** Delete Entry */
+        delete: operations["deleteOneRmEntry"];
         options?: never;
         head?: never;
         patch?: never;
@@ -335,28 +335,6 @@ export interface components {
             /** Lifts */
             lifts: components["schemas"]["LiftSummary"][];
         };
-        /**
-         * BodyweightIn
-         * @description A bodyweight in lb. ``measured_on`` defaults to today.
-         */
-        BodyweightIn: {
-            /** Measured On */
-            measured_on?: string | null;
-            /** Weight */
-            weight: number;
-        };
-        /** BodyweightOut */
-        BodyweightOut: {
-            /** Id */
-            id: number;
-            /**
-             * Measured On
-             * Format: date
-             */
-            measured_on: string;
-            /** Weight */
-            weight: number;
-        };
         /** CalculateIn */
         CalculateIn: {
             /** Lifts */
@@ -442,6 +420,93 @@ export interface components {
              * @enum {string}
              */
             auth_mode: "single" | "tailscale";
+        };
+        /**
+         * OneRmEntryIn
+         * @description A manual 1RM entry.
+         *
+         *     - ``tested``: ``weight`` is the 1RM.
+         *     - ``estimated``: ``weight`` x ``reps`` (Epley).
+         *     - ``adjusted``: ``weight`` is the base; add ``change`` lb or percent.
+         *
+         *     For the weighted pull-up, ``weight`` is the added weight and ``body_weight`` is required.
+         */
+        OneRmEntryIn: {
+            /** Exercise */
+            exercise: string;
+            /**
+             * Entry Date
+             * @description Defaults to today
+             */
+            entry_date?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "tested" | "estimated" | "adjusted";
+            /** Weight */
+            weight: number;
+            /** Reps */
+            reps?: number | null;
+            /** Change */
+            change?: number | null;
+            /**
+             * Change Unit
+             * @default lb
+             * @enum {string}
+             */
+            change_unit?: "lb" | "percent";
+            /** Body Weight */
+            body_weight?: number | null;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+        };
+        /** OneRmEntryOut */
+        OneRmEntryOut: {
+            /** Id */
+            id: number;
+            /** Exercise */
+            exercise: string;
+            /**
+             * Entry Date
+             * Format: date
+             */
+            entry_date: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "tested" | "estimated" | "adjusted" | "block";
+            /**
+             * Weight
+             * @description The 1RM, or the added weight for the weighted pull-up
+             */
+            weight: number;
+            /** Body Weight */
+            body_weight: number | null;
+            /**
+             * One Rm
+             * @description Total 1RM: weight plus bodyweight for the weighted pull-up
+             */
+            one_rm: number;
+            /** Reps */
+            reps: number | null;
+            /**
+             * Base
+             * @description Set weight (estimated) or base (adjusted)
+             */
+            base: number | null;
+            /** Change */
+            change: number | null;
+            /** Change Unit */
+            change_unit: ("lb" | "percent") | null;
+            /** Note */
+            note: string;
+            /** Block Id */
+            block_id: number | null;
         };
         /** OneRmIn */
         OneRmIn: {
@@ -926,9 +991,11 @@ export interface operations {
             };
         };
     };
-    listBodyweight: {
+    listOneRmEntries: {
         parameters: {
-            query?: never;
+            query?: {
+                exercise?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -941,31 +1008,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BodyweightOut"][];
-                };
-            };
-        };
-    };
-    createBodyweight: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BodyweightIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BodyweightOut"];
+                    "application/json": components["schemas"]["OneRmEntryOut"][];
                 };
             };
             /** @description Validation Error */
@@ -979,7 +1022,40 @@ export interface operations {
             };
         };
     };
-    updateBodyweight: {
+    createOneRmEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OneRmEntryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OneRmEntryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    updateOneRmEntry: {
         parameters: {
             query?: never;
             header?: never;
@@ -990,7 +1066,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BodyweightIn"];
+                "application/json": components["schemas"]["OneRmEntryIn"];
             };
         };
         responses: {
@@ -1000,7 +1076,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BodyweightOut"];
+                    "application/json": components["schemas"]["OneRmEntryOut"];
                 };
             };
             /** @description Validation Error */
@@ -1014,7 +1090,7 @@ export interface operations {
             };
         };
     };
-    deleteBodyweight: {
+    deleteOneRmEntry: {
         parameters: {
             query?: never;
             header?: never;

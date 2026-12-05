@@ -60,7 +60,8 @@ The bar a **Lift** uses, with a weight and an optional name, for example
 **1RM entry**:
 A dated one-rep max for one **Lift**: tested, estimated from a set (weight x
 reps, Epley), or adjusted from an earlier value. For the weighted pull-up it
-holds the added weight and the bodyweight apart.
+holds the added weight and the bodyweight apart. Saving a **Block** adds an entry
+per Lift, unless the 1RM is the same as that Lift's latest entry.
 _Avoid_: max, PR, training max
 
 **Bodyweight entry**:

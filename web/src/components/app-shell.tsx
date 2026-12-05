@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 const NAV = [
   { label: 'New Block', icon: Dumbbell, to: '/', enabled: true },
   { label: 'Blocks', icon: LayoutList, to: '/blocks', enabled: true },
-  { label: 'History', icon: History, to: '/history', enabled: false },
+  { label: 'History', icon: History, to: '/history', enabled: true },
   { label: 'Tools', icon: Wrench, to: '/tools', enabled: true },
   { label: 'Settings', icon: Settings, to: '/settings', enabled: false },
 ] as const

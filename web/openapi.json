@@ -455,25 +455,53 @@
         }
       }
     },
-    "/api/v1/bodyweight": {
+    "/api/v1/one-rm-entries": {
       "get": {
         "tags": [
-          "bodyweight"
+          "history"
         ],
-        "summary": "List Bodyweight",
-        "description": "Entries newest first: the first one is the latest bodyweight.",
-        "operationId": "listBodyweight",
+        "summary": "List Entries",
+        "description": "Newest first.",
+        "operationId": "listOneRmEntries",
+        "parameters": [
+          {
+            "name": "exercise",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Exercise"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/BodyweightOut"
-                  },
                   "type": "array",
-                  "title": "Response Listbodyweight"
+                  "items": {
+                    "$ref": "#/components/schemas/OneRmEntryOut"
+                  },
+                  "title": "Response Listonermentries"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -482,19 +510,19 @@
       },
       "post": {
         "tags": [
-          "bodyweight"
+          "history"
         ],
-        "summary": "Create Bodyweight",
-        "operationId": "createBodyweight",
+        "summary": "Create Entry",
+        "operationId": "createOneRmEntry",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/BodyweightIn"
+                "$ref": "#/components/schemas/OneRmEntryIn"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -502,7 +530,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BodyweightOut"
+                  "$ref": "#/components/schemas/OneRmEntryOut"
                 }
               }
             }
@@ -520,13 +548,13 @@
         }
       }
     },
-    "/api/v1/bodyweight/{entry_id}": {
+    "/api/v1/one-rm-entries/{entry_id}": {
       "put": {
         "tags": [
-          "bodyweight"
+          "history"
         ],
-        "summary": "Update Bodyweight",
-        "operationId": "updateBodyweight",
+        "summary": "Update Entry",
+        "operationId": "updateOneRmEntry",
         "parameters": [
           {
             "name": "entry_id",
@@ -543,7 +571,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/BodyweightIn"
+                "$ref": "#/components/schemas/OneRmEntryIn"
               }
             }
           }
@@ -554,7 +582,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BodyweightOut"
+                  "$ref": "#/components/schemas/OneRmEntryOut"
                 }
               }
             }
@@ -573,10 +601,10 @@
       },
       "delete": {
         "tags": [
-          "bodyweight"
+          "history"
         ],
-        "summary": "Delete Bodyweight",
-        "operationId": "deleteBodyweight",
+        "summary": "Delete Entry",
+        "operationId": "deleteOneRmEntry",
         "parameters": [
           {
             "name": "entry_id",
@@ -947,58 +975,6 @@
         ],
         "title": "BlockSummary"
       },
-      "BodyweightIn": {
-        "properties": {
-          "measured_on": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Measured On"
-          },
-          "weight": {
-            "type": "number",
-            "maximum": 1000.0,
-            "exclusiveMinimum": 0.0,
-            "title": "Weight"
-          }
-        },
-        "type": "object",
-        "required": [
-          "weight"
-        ],
-        "title": "BodyweightIn",
-        "description": "A bodyweight in lb. ``measured_on`` defaults to today."
-      },
-      "BodyweightOut": {
-        "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "measured_on": {
-            "type": "string",
-            "format": "date",
-            "title": "Measured On"
-          },
-          "weight": {
-            "type": "number",
-            "title": "Weight"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "measured_on",
-          "weight"
-        ],
-        "title": "BodyweightOut"
-      },
       "CalculateIn": {
         "properties": {
           "lifts": {
@@ -1268,6 +1244,233 @@
           "auth_mode"
         ],
         "title": "MeOut"
+      },
+      "OneRmEntryIn": {
+        "properties": {
+          "exercise": {
+            "type": "string",
+            "title": "Exercise"
+          },
+          "entry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Date",
+            "description": "Defaults to today"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "tested",
+              "estimated",
+              "adjusted"
+            ],
+            "title": "Kind"
+          },
+          "weight": {
+            "type": "number",
+            "maximum": 2000.0,
+            "minimum": 0.0,
+            "title": "Weight"
+          },
+          "reps": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 30.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reps"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "minimum": -1000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "change_unit": {
+            "type": "string",
+            "enum": [
+              "lb",
+              "percent"
+            ],
+            "title": "Change Unit",
+            "default": "lb"
+          },
+          "body_weight": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Weight"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "exercise",
+          "kind",
+          "weight"
+        ],
+        "title": "OneRmEntryIn",
+        "description": "A manual 1RM entry.\n\n- ``tested``: ``weight`` is the 1RM.\n- ``estimated``: ``weight`` x ``reps`` (Epley).\n- ``adjusted``: ``weight`` is the base; add ``change`` lb or percent.\n\nFor the weighted pull-up, ``weight`` is the added weight and ``body_weight`` is required."
+      },
+      "OneRmEntryOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "exercise": {
+            "type": "string",
+            "title": "Exercise"
+          },
+          "entry_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Entry Date"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "tested",
+              "estimated",
+              "adjusted",
+              "block"
+            ],
+            "title": "Kind"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight",
+            "description": "The 1RM, or the added weight for the weighted pull-up"
+          },
+          "body_weight": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Weight"
+          },
+          "one_rm": {
+            "type": "number",
+            "title": "One Rm",
+            "description": "Total 1RM: weight plus bodyweight for the weighted pull-up"
+          },
+          "reps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reps"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base",
+            "description": "Set weight (estimated) or base (adjusted)"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "change_unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "lb",
+                  "percent"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Unit"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "block_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "exercise",
+          "entry_date",
+          "kind",
+          "weight",
+          "body_weight",
+          "one_rm",
+          "reps",
+          "base",
+          "change",
+          "change_unit",
+          "note",
+          "block_id"
+        ],
+        "title": "OneRmEntryOut"
       },
       "OneRmIn": {
         "properties": {
