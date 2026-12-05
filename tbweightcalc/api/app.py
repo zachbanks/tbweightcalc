@@ -13,10 +13,9 @@ from fastapi.staticfiles import StaticFiles
 
 from . import auth, bars, blocks, programs, tools
 from .auth import DEFAULT_TRUSTED_PROXIES, AuthConfig, parse_auth_mode, parse_trusted_proxies
-from .db import make_engine, migrate
+from .db import default_database_path, make_engine, migrate
 
 API_PREFIX = "/api/v1"
-DEFAULT_DATA_DIR = Path.home() / ".local" / "share" / "tbweightcalc"
 
 
 def create_app(
@@ -42,7 +41,7 @@ def create_app(
         ),
     )
 
-    db_path = database_path or Path(os.environ.get("DATA_DIR", DEFAULT_DATA_DIR)) / "tbweightcalc.db"
+    db_path = database_path or default_database_path()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
