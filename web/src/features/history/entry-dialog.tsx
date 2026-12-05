@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { WeightInput } from '@/components/weight-input'
 import { Field } from '@/features/new-block/lift-input-row'
 import { WEIGHTED_PULLUP } from '@/features/new-block/request'
 import { liftName } from '@/lib/lifts'
@@ -119,8 +120,15 @@ function EntryFormBody({ initial, entryId, onClose }: { initial: EntryForm; entr
       </ToggleGroup>
 
       <div className="grid grid-cols-2 gap-2">
-        <Field id="entry-weight" label={weightLabel}>
-          <NumberInput id="entry-weight" value={form.weight} onChange={(weight) => set({ weight })} />
+        <Field id="entry-weight" label={weightLabel} className="col-span-2 sm:col-span-1">
+          <WeightInput
+            id="entry-weight"
+            name={weightLabel.replace(' (lb)', '')}
+            min={isPullup ? 0 : undefined}
+            value={form.weight}
+            onChange={(weight) => set({ weight })}
+            inputClassName="text-lg"
+          />
         </Field>
         {form.kind === 'estimated' && (
           <Field id="entry-reps" label="Reps">
@@ -152,8 +160,14 @@ function EntryFormBody({ initial, entryId, onClose }: { initial: EntryForm; entr
           </ToggleGroup>
         )}
         {isPullup && (
-          <Field id="entry-bw" label="Bodyweight (lb)">
-            <NumberInput id="entry-bw" value={form.bodyWeight} onChange={(bodyWeight) => set({ bodyWeight })} />
+          <Field id="entry-bw" label="Bodyweight (lb)" className="col-span-2 sm:col-span-1">
+            <WeightInput
+              id="entry-bw"
+              name="Bodyweight"
+              value={form.bodyWeight}
+              onChange={(bodyWeight) => set({ bodyWeight })}
+              inputClassName="text-lg"
+            />
           </Field>
         )}
         <Field id="entry-date" label="Date">

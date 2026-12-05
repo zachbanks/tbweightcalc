@@ -2,9 +2,11 @@ import { Link } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { WeightInput } from '@/components/weight-input'
 import type { Bar } from '@/features/bars/queries'
 import { Label } from '@/components/ui/label'
 import { formatWeight, liftName } from '@/lib/lifts'
+import { cn } from '@/lib/utils'
 
 import { BarPicker } from './bar-picker'
 import { type LiftEntry, WEIGHTED_PULLUP } from './request'
@@ -28,23 +30,23 @@ export function LiftInputRow({ entry, resolved, error, onChange, bars }: Props) 
   }
 
   return (
-    <fieldset className="flex flex-col gap-2 rounded-lg border p-3" aria-describedby={`${id}-status`}>
+    <fieldset className="flex min-w-0 flex-col gap-2 rounded-lg border p-3" aria-describedby={`${id}-status`}>
       <legend className="px-1 text-base font-semibold">{name}</legend>
 
-      <div className="grid grid-cols-[1fr_4.5rem] gap-2">
+      <div className="grid grid-cols-[1fr_3.5rem] gap-2 sm:grid-cols-[1fr_4.5rem]">
         <Field id={`${id}-1rm`} label={isPullup ? 'Added weight' : '1RM or weight'}>
-          <Input
+          <WeightInput
             id={`${id}-1rm`}
+            name={`${name} ${isPullup ? 'added weight' : '1RM'}`}
             aria-label={`${name} ${isPullup ? 'added weight' : '1RM'}`}
             aria-invalid={error ? true : undefined}
-            inputMode="decimal"
-            autoComplete="off"
             placeholder={isPullup ? '0 = bodyweight' : '455'}
+            min={isPullup ? 0 : undefined}
             value={entry.oneRm}
-            onChange={(e) => {
-              set({ oneRm: e.target.value })
+            onChange={(oneRm) => {
+              set({ oneRm })
             }}
-            className="h-11 text-lg tabular-nums"
+            inputClassName="text-lg"
           />
         </Field>
         <Field id={`${id}-reps`} label="Reps">
@@ -62,19 +64,18 @@ export function LiftInputRow({ entry, resolved, error, onChange, bars }: Props) 
         </Field>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid gap-2 sm:grid-cols-2">
         {isPullup ? (
           <Field id={`${id}-bw`} label="Bodyweight">
-            <Input
+            <WeightInput
               id={`${id}-bw`}
+              name="Bodyweight"
               aria-label="Bodyweight"
-              inputMode="decimal"
               placeholder="200"
               value={entry.bodyWeight}
-              onChange={(e) => {
-                set({ bodyWeight: e.target.value })
+              onChange={(bodyWeight) => {
+                set({ bodyWeight })
               }}
-              className="h-11 tabular-nums"
             />
           </Field>
         ) : (
@@ -100,9 +101,19 @@ export function LiftInputRow({ entry, resolved, error, onChange, bars }: Props) 
   )
 }
 
-export function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
+export function Field({
+  id,
+  label,
+  className,
+  children,
+}: {
+  id: string
+  label: string
+  className?: string
+  children: React.ReactNode
+}) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className={cn('flex flex-col gap-1', className)}>
       <Label htmlFor={id} className="text-xs text-muted-foreground">
         {label}
       </Label>

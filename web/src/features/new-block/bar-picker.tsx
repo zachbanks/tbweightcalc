@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { WeightInput } from '@/components/weight-input'
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { Bar } from '@/features/bars/queries'
 import { formatWeight } from '@/lib/lifts'
@@ -41,12 +41,12 @@ export function BarPicker({ id, name, entry, bars, onChange }: Props) {
       <Label htmlFor={`${id}-bar`} className="text-xs text-muted-foreground">
         Bar
       </Label>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Select value={value} onValueChange={pick}>
           <SelectTrigger
             id={`${id}-bar`}
             aria-label={`${name} bar`}
-            className="h-11 min-w-0 flex-1 data-[size=default]:h-11"
+            className="h-11 min-w-36 flex-1 data-[size=default]:h-11"
           >
             <SelectValue />
           </SelectTrigger>
@@ -72,14 +72,16 @@ export function BarPicker({ id, name, entry, bars, onChange }: Props) {
           </SelectContent>
         </Select>
         {other && (
-          <Input
+          <WeightInput
             aria-label={`${name} bar weight`}
-            inputMode="decimal"
+            name={`${name} bar weight`}
+            min={0}
+            fallback={STANDARD_BAR}
             value={entry.barWeight}
-            onChange={(e) => {
-              onChange({ barWeight: e.target.value })
+            onChange={(barWeight) => {
+              onChange({ barWeight })
             }}
-            className="h-11 w-20 tabular-nums"
+            className="min-w-40 flex-1"
           />
         )}
       </div>
