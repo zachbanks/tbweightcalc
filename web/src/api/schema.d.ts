@@ -100,6 +100,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/blocks/{block_id}/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Regenerate
+         * @description Build the Block again with the current math. Nothing is saved.
+         */
+        get: operations["previewRegenerateBlock"];
+        put?: never;
+        /**
+         * Regenerate
+         * @description Replace the snapshot with the current math and update the core version.
+         */
+        post: operations["regenerateBlock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bars": {
         parameters: {
             query?: never;
@@ -540,6 +564,22 @@ export interface components {
             /** Markdown */
             markdown: string;
         };
+        /** RegenerateOut */
+        RegenerateOut: {
+            /** @description The program the current math builds */
+            program: components["schemas"]["ProgramOut"];
+            /** Lifts */
+            lifts: components["schemas"]["SavedLift"][];
+            /** Core Version */
+            core_version: string;
+            /** Previous Core Version */
+            previous_core_version: string;
+            /**
+             * Changes
+             * @description Sets that differ from the saved snapshot; empty when none do
+             */
+            changes: components["schemas"]["SetChange"][];
+        };
         /**
          * SavedLift
          * @description A lift as saved: ``one_rm`` is the resolved total, ``one_rm_input`` the text as typed.
@@ -560,6 +600,23 @@ export interface components {
             bar_weight?: number;
             /** Bar Label */
             bar_label?: string | null;
+        };
+        /**
+         * SetChange
+         * @description One set line that differs. ``before`` or ``after`` is null when only one side has the set.
+         */
+        SetChange: {
+            /** Week */
+            week: number;
+            /** Exercise */
+            exercise: string;
+            /**
+             * Set Number
+             * @description 1-based position of the set in the lift's week
+             */
+            set_number: number;
+            before: components["schemas"]["SetOut"] | null;
+            after: components["schemas"]["SetOut"] | null;
         };
         /** SetOut */
         SetOut: {
@@ -796,6 +853,68 @@ export interface operations {
                     "text/plain": string;
                     "text/markdown": string;
                     "application/pdf": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    previewRegenerateBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                block_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegenerateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    regenerateBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                block_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockOut"];
                 };
             };
             /** @description Validation Error */

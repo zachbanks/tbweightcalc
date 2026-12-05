@@ -306,6 +306,90 @@
         }
       }
     },
+    "/api/v1/blocks/{block_id}/regenerate": {
+      "get": {
+        "tags": [
+          "blocks"
+        ],
+        "summary": "Preview Regenerate",
+        "description": "Build the Block again with the current math. Nothing is saved.",
+        "operationId": "previewRegenerateBlock",
+        "parameters": [
+          {
+            "name": "block_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Block Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegenerateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "blocks"
+        ],
+        "summary": "Regenerate",
+        "description": "Replace the snapshot with the current math and update the core version.",
+        "operationId": "regenerateBlock",
+        "parameters": [
+          {
+            "name": "block_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Block Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/bars": {
       "get": {
         "tags": [
@@ -1467,6 +1551,46 @@
         ],
         "title": "ProgramOut"
       },
+      "RegenerateOut": {
+        "properties": {
+          "program": {
+            "$ref": "#/components/schemas/ProgramOut",
+            "description": "The program the current math builds"
+          },
+          "lifts": {
+            "items": {
+              "$ref": "#/components/schemas/SavedLift"
+            },
+            "type": "array",
+            "title": "Lifts"
+          },
+          "core_version": {
+            "type": "string",
+            "title": "Core Version"
+          },
+          "previous_core_version": {
+            "type": "string",
+            "title": "Previous Core Version"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/SetChange"
+            },
+            "type": "array",
+            "title": "Changes",
+            "description": "Sets that differ from the saved snapshot; empty when none do"
+          }
+        },
+        "type": "object",
+        "required": [
+          "program",
+          "lifts",
+          "core_version",
+          "previous_core_version",
+          "changes"
+        ],
+        "title": "RegenerateOut"
+      },
       "SavedLift": {
         "properties": {
           "exercise": {
@@ -1523,6 +1647,53 @@
         ],
         "title": "SavedLift",
         "description": "A lift as saved: ``one_rm`` is the resolved total, ``one_rm_input`` the text as typed."
+      },
+      "SetChange": {
+        "properties": {
+          "week": {
+            "type": "integer",
+            "title": "Week"
+          },
+          "exercise": {
+            "type": "string",
+            "title": "Exercise"
+          },
+          "set_number": {
+            "type": "integer",
+            "title": "Set Number",
+            "description": "1-based position of the set in the lift's week"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SetOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SetOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "week",
+          "exercise",
+          "set_number",
+          "before",
+          "after"
+        ],
+        "title": "SetChange",
+        "description": "One set line that differs. ``before`` or ``after`` is null when only one side has the set."
       },
       "SetOut": {
         "properties": {
