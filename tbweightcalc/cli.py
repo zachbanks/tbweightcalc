@@ -8,14 +8,25 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional, cast
 
-import tbweightcalc as tb
-from tbweightcalc.config import Config, load_config
-from tbweightcalc.formatting import Formatter, MarkdownFormatter, PlainFormatter
+from tbweightcalc.config import Config, FormattingConfig, load_config
+from tbweightcalc.core import (
+    LIFT_PRESETS,
+    MAX_STRENGTH,
+    LiftInput,
+    Program,
+    build_program,
+    parse_one_rm_string,
+    parse_weighted_pullup_string,
+    render,
+)
+from tbweightcalc.core.program import STANDARD_BAR_WEIGHT
+from tbweightcalc.formatting import Formatter, PlainFormatter
 from tbweightcalc.onerm import calculate_one_rm
-from tbweightcalc.program import markdown_to_pdf
+from tbweightcalc.remote import ApiClient, ApiError, ApiUnreachable, resolve_api_url
 from tbweightcalc.sessions import SessionStore
+from tbweightcalc.sync import ServerLink, sync
 
 
 # -------------------------------------------------------------------
@@ -101,7 +112,7 @@ INTERACTIVE_LIFT_SLOTS = [
 ]
 
 
-def _prompt_for_exercise_1rm(exercise_name: str, store=None) -> tuple[int | None, float, str | None]:
+def _prompt_for_exercise_1rm(exercise_name: str, store: SessionStore | None = None, link: ServerLink | None = None) -> tuple[int | None, float, str | None]:
     """
     Look up the interactive prompt text for the given exercise_name
     from INTERACTIVE_LIFT_SLOTS and run prompt_lift_one_rm on it.
@@ -114,14 +125,14 @@ def _prompt_for_exercise_1rm(exercise_name: str, store=None) -> tuple[int | None
                 one_rm = prompt_lift_one_rm(opt["prompt"])
                 if one_rm is None:
                     return (None, 45.0, None)
-                bar_weight, bar_label = prompt_bar_weight(exercise_name, store=store)
+                bar_weight, bar_label = prompt_bar_weight(exercise_name, store=store, link=link)
                 return (one_rm, bar_weight, bar_label)
     # If not found in config, just fall back to a generic prompt.
     generic = f"{format_exercise_name(exercise_name)} 1RM or set (e.g. '225', '200 5', '200x5', blank to skip): "
     one_rm = prompt_lift_one_rm(generic)
     if one_rm is None:
         return (None, 45.0, None)
-    bar_weight, bar_label = prompt_bar_weight(exercise_name, store=store)
+    bar_weight, bar_label = prompt_bar_weight(exercise_name, store=store, link=link)
     return (one_rm, bar_weight, bar_label)
 
 
@@ -164,6 +175,19 @@ def default_pdf_path(title: Optional[str]) -> Path:
     return downloads / safe
 
 
+# CLI flag dest -> exercise name, in output order.
+_FLAG_LIFTS = (
+    ("squat", "squat"),
+    ("front_squat", "front squat"),
+    ("zercher_squat", "zercher squat"),
+    ("bench", "bench press"),
+    ("overhead_press", "overhead press"),
+    ("deadlift", "deadlift"),
+    ("zercher_deadlift", "zercher deadlift"),
+    ("trap_bar_deadlift", "trap bar deadlift"),
+)
+
+
 def build_program_markdown(
     args: argparse.Namespace,
     for_pdf: bool = False,
@@ -171,300 +195,78 @@ def build_program_markdown(
     config: Config | None = None,
 ) -> str:
     """
-    Build the Tactical Barbell program markdown.
+    Build the program text for the screen (plain) or the PDF (Markdown).
 
-    - If args.lifts is present, it can be either:
-        - A dict: { "squat": {"one_rm": 455, "body_weight": None}, ... }
-        - A list: [{"exercise": "squat", "one_rm": 455, "body_weight": None}, ...]
-      and we render based on that.
-    - Otherwise, we fall back to the legacy fixed fields:
-        args.squat, args.bench, args.deadlift, args.weighted_pullup, etc.
+    - args.lifts, when present, is either:
+        - a list: [{"exercise": "squat", "one_rm": 455, "body_weight": None, ...}, ...]
+        - a dict: {"squat": {"one_rm": 455, "body_weight": None}, ...}
+    - otherwise the CLI flags are used (args.squat, args.bench, args.weighted_pullup, ...).
+    - args.week is 1-6 or "all" (default).
+
+    Formatting comes from ``formatter`` when given, else from ``config``.
     """
-    # Load config if not provided
     if config is None:
         config = load_config()
+    formatting = formatter.formatting_config if formatter is not None else config.formatting
 
-    fmt = formatter
-    if fmt is None:
-        if for_pdf:
-            fmt = MarkdownFormatter(formatting_config=config.formatting)
-        else:
-            fmt = PlainFormatter(formatting_config=config.formatting)
-
-    lines: list[str] = []
-
-    week_percentages = {
-        1: "70%",
-        2: "80%",
-        3: "90%",
-        4: "75%",
-        5: "85%",
-        6: "95%",
-    }
-
-    # Decide which weeks to print
-    if getattr(args, "week", None) and args.week != "all":
-        weeks = [int(args.week)]
-    else:
-        weeks = list(range(1, 7))
-
-    # ----- Build a unified lifts structure -----
-    if hasattr(args, "lifts") and args.lifts:
-        # Check if lifts is a list (new format) or dict (legacy format)
-        if isinstance(args.lifts, list):
-            lifts_list = args.lifts
-        else:
-            # Convert dict to list for backwards compatibility
-            lifts_list = []
-            for ex_name, cfg in args.lifts.items():
-                lifts_list.append({
-                    "exercise": ex_name,
-                    "one_rm": cfg["one_rm"],
-                    "body_weight": cfg.get("body_weight"),
-                    "bar_weight": cfg.get("bar_weight", 45.0),
-                })
-    else:
-        # Legacy path — build from old fields for CLI flags.
-        lifts_list = []
-        if getattr(args, "squat", None) is not None:
-            lifts_list.append({"exercise": "squat", "one_rm": round(args.squat), "body_weight": None, "bar_weight": 45.0})
-        if getattr(args, "front_squat", None) is not None:
-            lifts_list.append({"exercise": "front squat", "one_rm": round(args.front_squat), "body_weight": None, "bar_weight": 45.0})
-        if getattr(args, "zercher_squat", None) is not None:
-            lifts_list.append({"exercise": "zercher squat", "one_rm": round(args.zercher_squat), "body_weight": None, "bar_weight": 45.0})
-        if getattr(args, "bench", None) is not None:
-            lifts_list.append({"exercise": "bench press", "one_rm": round(args.bench), "body_weight": None, "bar_weight": 45.0})
-        if getattr(args, "overhead_press", None) is not None:
-            lifts_list.append({
-                "exercise": "overhead press",
-                "one_rm": round(args.overhead_press),
-                "body_weight": None,
-                "bar_weight": 45.0,
-            })
-        if getattr(args, "deadlift", None) is not None:
-            lifts_list.append({"exercise": "deadlift", "one_rm": round(args.deadlift), "body_weight": None, "bar_weight": 45.0})
-        if getattr(args, "zercher_deadlift", None) is not None:
-            lifts_list.append({"exercise": "zercher deadlift", "one_rm": round(args.zercher_deadlift), "body_weight": None, "bar_weight": 45.0})
-        if getattr(args, "trap_bar_deadlift", None) is not None:
-            lifts_list.append({"exercise": "trap bar deadlift", "one_rm": round(args.trap_bar_deadlift), "body_weight": None, "bar_weight": 45.0})
-        wpu = getattr(args, "weighted_pullup", None)
-        if wpu is not None:
-            one_rm, bw = wpu
-            lifts_list.append({"exercise": "weighted pullup", "one_rm": one_rm, "body_weight": bw, "bar_weight": 45.0})
-
-    for week in weeks:
-        lines.append(fmt.heading(f"WEEK {week} - {week_percentages[week]}", level=2))
-        lines.append("")
-
-        for lift_cfg in lifts_list:
-            ex_name = lift_cfg["exercise"]
-            one_rm = lift_cfg["one_rm"]
-            body_weight = lift_cfg.get("body_weight")
-            bar_weight = lift_cfg.get("bar_weight", 45.0)
-            bar_label = lift_cfg.get("bar_label")
-
-            lines.append(
-                tb.Program.print_exercise(
-                    exercise=ex_name,
-                    oneRepMax=one_rm,
-                    body_weight=body_weight,
-                    bar_weight=bar_weight,
-                    bar_label=bar_label,
-                    formatter=fmt,
-                    week=week,
-                    print_1rm=True,
-                )
-            )
-            lines.append("")
-
-        # Separator between weeks (only if multiple weeks)
-        if week != weeks[-1]:
-            if for_pdf:
-                lines.append(r"\pagebreak")
-            else:
-                lines.append("")
-                lines.append(fmt.horizontal_rule())
-                lines.append("")
-
-    return "\n".join(lines).rstrip()
+    program = program_from_args(args)
+    return render(program, "markdown" if for_pdf else "plain", formatting=formatting)
 
 
-# -------------------------------------------------------------------
-# 1RM parsing helpers
-# -------------------------------------------------------------------
+def program_from_args(args: argparse.Namespace) -> Program:
+    """Build the program for args.lifts (or the CLI lift flags) and args.week."""
+    return build_program([_lift_input(lift) for lift in _lifts_from_args(args)], weeks=_weeks_from_args(args))
 
 
-def evaluate_weight_expression(base_weight: float, expression: str) -> float:
-    """
-    Evaluate a simple math expression applied to a base weight.
-
-    Supports:
-      '+ 10%'       -> base_weight + (base_weight * 0.10)
-      '- 5%'        -> base_weight - (base_weight * 0.05)
-      '+ 20'        -> base_weight + 20
-      '+ 20 lbs'    -> base_weight + 20
-      '- 10 lb'     -> base_weight - 10
-
-    Returns the calculated weight as a float.
-    Raises ValueError if the expression cannot be parsed.
-    """
-    expr = expression.strip()
-
-    # Match pattern: operator (+ or -), number, optional % or lbs
-    match = re.match(r'^([+\-])\s*(\d+(?:\.\d+)?)\s*(%|lbs?)?$', expr, re.IGNORECASE)
-    if not match:
-        raise ValueError(f"Invalid expression: {expression}")
-
-    operator = match.group(1)
-    value = float(match.group(2))
-    unit = match.group(3)
-
-    if unit and unit.strip().lower().startswith('%'):
-        # Percentage calculation
-        adjustment = base_weight * (value / 100.0)
-    else:
-        # Absolute value (lbs or no unit means lbs)
-        adjustment = value
-
-    if operator == '+':
-        return base_weight + adjustment
-    else:  # operator == '-'
-        return base_weight - adjustment
+def save_program_pdf(program: Program, pdf_path: Path, title: str | None, formatting: FormattingConfig) -> None:
+    """Render the program with Typst and write the PDF, creating its folder."""
+    pdf_path.parent.mkdir(parents=True, exist_ok=True)
+    pdf_path.write_bytes(render(program, "pdf", formatting=formatting, title=title))
 
 
-def parse_one_rm_string(raw: str) -> int | None:
-    """
-    Parse generic 1RM input string.
-
-    Accepts:
-      - '' or whitespace              -> None
-      - '455' or '255.6'              -> 455 or 256 (rounded to nearest int)
-      - '240 5' or '240.5 5'          -> estimate 1RM from weight x reps (rounded)
-      - '240x5', '240 x5',
-        '240x 5', '240 x 5'           -> same as above
-      - '240 + 10%'                   -> 240 + 10% of 240 = 264
-      - '240 - 5%'                    -> 240 - 5% of 240 = 228
-      - '240 + 20' or '240 + 20 lbs'  -> 240 + 20 = 260
-      - '240 - 10' or '240 - 10 lb'   -> 240 - 10 = 230
-    """
-    raw = raw.strip()
-    if not raw:
-        return None
-
-    # Math expressions: '240 + 10%', '240-5%', '240 + 20', '240 - 10 lbs', etc.
-    expr_match = re.match(
-        r'^(\d+(?:\.\d+)?)\s*([+\-]\s*\d+(?:\.\d+)?\s*(?:%|lbs?)?)$',
-        raw,
-        re.IGNORECASE,
-    )
-    if expr_match:
-        base = float(expr_match.group(1))
-        expression = expr_match.group(2)
-        try:
-            result = evaluate_weight_expression(base, expression)
-            return round(result)
-        except ValueError:
-            return None
-
-    # '240x5' / '240.5x5' / '240 x5' / '240x 5' / '240 x 5'
-    m = re.match(r"^(\d+(?:\.\d+)?)\s*[xX]\s*(\d+)$", raw)
-    if m:
-        weight = float(m.group(1))
-        reps = int(m.group(2))
-        return calculate_one_rm(weight, reps)
-
-    parts = raw.split()
-
-    # '240 5' or '240.5 5'
-    if len(parts) == 2:
-        try:
-            weight = float(parts[0])
-            reps = int(parts[1])
-            return calculate_one_rm(weight, reps)
-        except ValueError:
-            return None
-
-    # Single number '455' or '255.6' -> literal 1RM (rounded)
-    if len(parts) == 1:
-        try:
-            return round(float(parts[0]))
-        except ValueError:
-            return None
-
+def _weeks_from_args(args: argparse.Namespace) -> list[int] | None:
+    week = getattr(args, "week", None)
+    if week and week != "all":
+        return [int(week)]
     return None
 
 
-def parse_weighted_pullup_string(bodyweight: int, raw: str) -> int | None:
-    """
-    Parse weighted pull-up input given a bodyweight.
+def _lifts_from_args(args: argparse.Namespace) -> list[dict[str, Any]]:
+    lifts = getattr(args, "lifts", None)
+    if lifts:
+        if isinstance(lifts, list):
+            return lifts
+        # Legacy dict form: never carried a bar label.
+        return [
+            {
+                "exercise": name,
+                "one_rm": cfg["one_rm"],
+                "body_weight": cfg.get("body_weight"),
+                "bar_weight": cfg.get("bar_weight", STANDARD_BAR_WEIGHT),
+            }
+            for name, cfg in lifts.items()
+        ]
 
-    bodyweight: integer body weight in lb.
+    from_flags = [
+        {"exercise": exercise, "one_rm": round(getattr(args, dest))}
+        for dest, exercise in _FLAG_LIFTS
+        if getattr(args, dest, None) is not None
+    ]
+    wpu = getattr(args, "weighted_pullup", None)
+    if wpu is not None:
+        one_rm, body_weight = wpu
+        from_flags.append({"exercise": "weighted pullup", "one_rm": one_rm, "body_weight": body_weight})
+    return from_flags
 
-    raw: one of:
-      - '' or whitespace                -> returns None
-      - '35 4' or '35.5 4'              -> +35 or +35.5 lb for 4 reps
-      - '35x4', '35 x4',
-        '35x 4', '35 x 4'               -> +35 lb for 4 reps
-      - '0 4'                           -> bodyweight-only for 4 reps
-      - 'bw'                            -> bodyweight-only for 1 rep
-      - 'bwx4', 'bw x4', 'bw x 4',
-        'bw 4'                          -> bodyweight-only for 4 reps
-      - '45' or '45.5'                  -> +45 or +45.5 lb for 1 rep
 
-    Returns:
-      - total 1RM (bodyweight + added) as an int (rounded)
-      - None if input is blank or invalid
-    """
-    raw = raw.strip()
-    if not raw:
-        return None
-
-    lower = raw.lower()
-
-    added: float
-    reps: int
-
-    # --- BW-only shorthands ---
-    if lower == "bw":
-        added = 0
-        reps = 1
-    else:
-        # "bwx4", "bw x4", "bw x 4", "bw 4"
-        m_bw = re.match(r"^bw\s*[xX]?\s*(\d+)$", lower)
-        if m_bw:
-            added = 0
-            reps = int(m_bw.group(1))
-        else:
-            # --- Numeric styles ---
-
-            # '35x4', '35.5x4', '35 x4', '35x 4', '35 x 4'
-            m = re.match(r"^(\d+(?:\.\d+)?)\s*[xX]\s*(\d+)$", raw)
-            if m:
-                added = float(m.group(1))
-                reps = int(m.group(2))
-            else:
-                parts = raw.split()
-
-                # '35 4' or '35.5 4' style
-                if len(parts) == 2:
-                    try:
-                        added = float(parts[0])
-                        reps = int(parts[1])
-                    except ValueError:
-                        return None
-
-                # Single number '45' or '45.5' -> +45 lb for 1 rep
-                elif len(parts) == 1:
-                    try:
-                        added = float(parts[0])
-                        reps = 1
-                    except ValueError:
-                        return None
-                else:
-                    return None
-
-    total_weight = bodyweight + added
-    return calculate_one_rm(total_weight, reps)
+def _lift_input(lift: dict[str, Any]) -> LiftInput:
+    return LiftInput(
+        exercise=lift["exercise"],
+        one_rm=lift["one_rm"],
+        body_weight=lift.get("body_weight"),
+        bar_weight=lift.get("bar_weight", STANDARD_BAR_WEIGHT),
+        bar_label=lift.get("bar_label"),
+    )
 
 
 # -------------------------------------------------------------------
@@ -502,7 +304,7 @@ def _lift_summary_line(lift: dict) -> str:
     return f"{name}{bar_suffix}: {one_rm}#"
 
 
-def _review_and_edit_lifts(lifts: list[dict], store=None) -> list[dict]:
+def _review_and_edit_lifts(lifts: list[dict], store: SessionStore | None = None, link: ServerLink | None = None) -> list[dict[str, Any]]:
     """
     Show a numbered summary of all entered lifts and let the user
     re-enter any entry before continuing.
@@ -569,7 +371,7 @@ def _review_and_edit_lifts(lifts: list[dict], store=None) -> list[dict]:
                 print(f"Updated: {_lift_summary_line(lifts[idx - 1])}")
         else:
             print(f"\nRe-entering {format_exercise_name(ex_name)} (current: {lift['one_rm']}#)")
-            one_rm, bar_weight, bar_label = _prompt_for_exercise_1rm(ex_name, store=store)
+            one_rm, bar_weight, bar_label = _prompt_for_exercise_1rm(ex_name, store=store, link=link)
             if one_rm is not None:
                 lifts[idx - 1]["one_rm"] = one_rm
                 lifts[idx - 1]["bar_weight"] = bar_weight
@@ -581,7 +383,7 @@ def _review_and_edit_lifts(lifts: list[dict], store=None) -> list[dict]:
     return lifts
 
 
-def prompt_bar_weight(exercise_name: str, store=None) -> tuple[float, str | None]:
+def prompt_bar_weight(exercise_name: str, store: SessionStore | None = None, link: ServerLink | None = None) -> tuple[float, str | None]:
     """
     Prompt for bar weight with default of 45 pounds and optional label.
     If a SessionStore is provided, saved custom bars are shown for quick recall.
@@ -631,8 +433,9 @@ def prompt_bar_weight(exercise_name: str, store=None) -> tuple[float, str | None
         if store is not None and label and bar_weight != 45.0:
             save_raw = input(f"Save '{label}' ({int(bar_weight) if bar_weight == int(bar_weight) else bar_weight}#) as a custom bar for future use? (y/n): ").strip().lower()
             if save_raw in ("y", "yes"):
-                store.save_bar(label, bar_weight)
+                bar = store.save_bar(label, bar_weight)
                 print(f"[Saved bar '{label}']")
+                _print_note(link.push_bar(store, bar) if link is not None else "")
 
         return (bar_weight, label if label else None)
 
@@ -755,7 +558,7 @@ def prompt_one_rm() -> None:
         print("\n[Aborted by user]")
 
 
-def _prompt_save_session(lifts: list[dict], store: SessionStore, default_name: str | None = None) -> None:
+def _prompt_save_session(lifts: list[dict], store: SessionStore, default_name: str | None = None, link: ServerLink | None = None) -> None:
     """After generating a program, offer to save the lifts as a named session.
 
     If default_name is provided (e.g. the program title), it is pre-filled so
@@ -772,9 +575,50 @@ def _prompt_save_session(lifts: list[dict], store: SessionStore, default_name: s
     name = raw or default_name
     if not name:
         return
-    session = store.save_session(name, lifts)
+    session = store.save_session(name, cast("list[dict[str, Any]]", lifts))
     action = "Updated" if "updated" in session else "Saved"
     print(f"[{action} session '{session['name']}' ({session['id']})]")
+    _print_note(link.push_session(store, session) if link is not None else "")
+
+
+def _print_note(note: str) -> None:
+    if note:
+        print(note)
+
+
+def server_link(api_url_option: str | None, config: Config) -> ServerLink:
+    """Link to the server from --api-url, TBCALC_API_URL or the config. No URL: local only."""
+    url = resolve_api_url(api_url_option, config.api_url)
+    return ServerLink(ApiClient(url) if url else None)
+
+
+def run_sync(argv: list[str]) -> int:
+    """tbcalc sync: upload local sessions and bars that are not on the server yet."""
+    parser = argparse.ArgumentParser(
+        prog="tbcalc sync",
+        description="Upload saved sessions (Blocks) and custom bars that are not on the server yet.",
+    )
+    parser.add_argument("--api-url", help="Server URL (default: TBCALC_API_URL or api_url in the config)")
+    parser.add_argument("--config", type=Path, help="Path to custom config YAML file")
+    args = parser.parse_args(argv)
+
+    config = load_config(args.config)
+    url = resolve_api_url(args.api_url, config.api_url)
+    if not url:
+        print("No server URL. Set api_url in the config, TBCALC_API_URL, or --api-url.")
+        return 2
+    print(f"Syncing with {url}")
+    try:
+        report = sync(SessionStore(), ApiClient(url))
+    except ApiUnreachable:
+        print(f"Server not reachable at {url}. Nothing uploaded.")
+        return 1
+    except ApiError as err:  # sync() reports server errors itself; this is a backstop against a traceback
+        print(f"Server error from {url}: {err.reason}")
+        return 1
+    for line in report.lines():
+        print(line)
+    return 0 if report.ok else 1
 
 
 _ADJUSTMENT_PRESETS = [
@@ -879,11 +723,8 @@ def run_interactive() -> None:
     """
     Interactive mode when tbcalc is run with no CLI options.
 
-    - Lets you pick a template:
-        [1] Classic: Squat / Bench / Deadlift / Weighted Pull-Up
-        [2] Front-Squat Block: Front Squat / Overhead Press / Deadlift / Weighted Pull-Up
-        [3] Zercher Block: Zercher Squat / Bench Press / Deadlift / Weighted Pull-Up
-        [4] Custom: choose lifts per slot
+    - Lets you pick a lift preset (Classic, Front-Squat Block, Zercher Block)
+      or Custom (choose lifts per slot)
 
     - Asks for 1RMs/sets using the parse_one_rm_string logic
     - Handles WPU with bodyweight + set syntax
@@ -892,6 +733,7 @@ def run_interactive() -> None:
     print("Tactical Barbell Max Strength - Interactive Mode\n")
 
     store = SessionStore()
+    link = server_link(None, load_config())
 
     # --- Offer to load a saved session ---
     lifts: list[dict] = []
@@ -934,14 +776,14 @@ def run_interactive() -> None:
             # --- Title (edit mode only) ---
             raw_title = input(f"\nProgram title (Enter for '{loaded_session_name}'): ").strip()
             title = raw_title if raw_title else loaded_session_name
-            lifts = _review_and_edit_lifts(lifts, store=store)
+            lifts = _review_and_edit_lifts(lifts, store=store, link=link)
         elif mode == "d":
             # --- Duplicate: adjust, edit flow, save as a new session ---
             default_dup_title = f"Copy of {loaded_session_name}"
             raw_title = input(f"\nProgram title (Enter for '{default_dup_title}'): ").strip()
             title = raw_title if raw_title else default_dup_title
             lifts = _prompt_adjustment(lifts)
-            lifts = _review_and_edit_lifts(lifts, store=store)
+            lifts = _review_and_edit_lifts(lifts, store=store, link=link)
         else:
             title = loaded_session_name
             skip_save = True
@@ -954,35 +796,26 @@ def run_interactive() -> None:
             title = f"Tactical Barbell Max Strength: {datetime.date.today():%Y-%m-%d}"
         lifts = []
 
-        # --- Template selection ---
-        print("\nSelect template:")
-        print("  [1] Classic: Squat / Bench / Deadlift / Weighted Pull-Up")
-        print(
-            "  [2] Front-Squat Block: Front Squat / Overhead Press / Deadlift / Weighted Pull-Up"
-        )
-        print(
-            "  [3] Zercher Block: Zercher Squat / Bench Press / Deadlift / Weighted Pull-Up"
-        )
-        print("  [4] Custom: choose lifts manually")
-        template_choice = input("Template [1/2/3/4, default 1]: ").strip()
-        if template_choice not in ("1", "2", "3", "4"):
-            template_choice = "1"
+        # --- Lift preset selection ---
+        custom_choice = str(len(LIFT_PRESETS) + 1)
+        choices = [str(i) for i in range(1, len(LIFT_PRESETS) + 2)]
+        print("\nSelect lift preset:")
+        for i, preset in enumerate(LIFT_PRESETS, start=1):
+            names = " / ".join(format_exercise_name(ex) for ex in preset.exercises)
+            print(f"  [{i}] {preset.name}: {names} / Weighted Pull-Up")
+        print(f"  [{custom_choice}] Custom: choose lifts manually")
+        preset_choice = input(f"Lift preset [{'/'.join(choices)}, default 1]: ").strip()
+        if preset_choice not in choices:
+            preset_choice = "1"
 
-        # ---------- Template 1, 2 & 3: quick combos ----------
-        if template_choice in ("1", "2", "3"):
-            if template_choice == "1":
-                preset_exercises = ["squat", "bench press", "deadlift"]
-            elif template_choice == "2":
-                preset_exercises = ["front squat", "overhead press", "deadlift"]
-            else:  # template_choice == "3"
-                preset_exercises = ["zercher squat", "bench press", "deadlift"]
-
-            for ex_name in preset_exercises:
-                one_rm, bar_weight, bar_label = _prompt_for_exercise_1rm(ex_name, store=store)
+        # ---------- Lift presets: quick combos ----------
+        if preset_choice != custom_choice:
+            for ex_name in LIFT_PRESETS[int(preset_choice) - 1].exercises:
+                one_rm, bar_weight, bar_label = _prompt_for_exercise_1rm(ex_name, store=store, link=link)
                 if one_rm is not None:
                     lifts.append({"exercise": ex_name, "one_rm": one_rm, "body_weight": None, "bar_weight": bar_weight, "bar_label": bar_label})
 
-        # ---------- Template 4: fully custom per slot ----------
+        # ---------- Custom: choose a lift per slot ----------
         else:
             for slot in INTERACTIVE_LIFT_SLOTS:
                 slot_name = slot["name"]
@@ -1015,11 +848,11 @@ def run_interactive() -> None:
                         print("No valid 1RM entered; skipping this lift.")
                         break
 
-                    bar_weight, bar_label = prompt_bar_weight(ex_name, store=store)
+                    bar_weight, bar_label = prompt_bar_weight(ex_name, store=store, link=link)
                     lifts.append({"exercise": ex_name, "one_rm": one_rm, "body_weight": None, "bar_weight": bar_weight, "bar_label": bar_label})
                     break  # only one selection per slot
 
-        # ---------- Weighted pull-up (common for all templates) ----------
+        # ---------- Weighted pull-up (common to every lift preset) ----------
         weighted_pullup_entry: dict | None = None
 
         bw_raw = input(
@@ -1058,13 +891,12 @@ def run_interactive() -> None:
                 "bar_weight": 45.0,
             })
 
-        # ---------- Extra exercises (custom template only) ----------
-        if template_choice == "4":
+        # ---------- Extra exercises (custom only) ----------
+        if preset_choice == custom_choice:
             add_extra = input("\nWould you like to add extra exercises? (y/n, default n): ").strip().lower()
 
             if add_extra in ("y", "yes"):
-                from tbweightcalc.exercise_cluster import EXERCISE_PROFILES
-                available = list(EXERCISE_PROFILES.keys())
+                available = list(MAX_STRENGTH.lifts)
 
                 while True:
                     print("\nAvailable exercises:")
@@ -1094,7 +926,7 @@ def run_interactive() -> None:
                             print(f"Added {format_exercise_name(ex_name)} to your program.")
                             break
 
-                        one_rm, bar_weight, bar_label = _prompt_for_exercise_1rm(ex_name, store=store)
+                        one_rm, bar_weight, bar_label = _prompt_for_exercise_1rm(ex_name, store=store, link=link)
                         if one_rm is None:
                             print("No valid 1RM entered; skipping this exercise.")
                             break
@@ -1108,7 +940,7 @@ def run_interactive() -> None:
                         break
 
         # ---------- Review & edit all lifts before generating output ----------
-        lifts = _review_and_edit_lifts(lifts, store=store)
+        lifts = _review_and_edit_lifts(lifts, store=store, link=link)
 
     # ---------- Week selection ----------
     week_input = input("\nWeek (1–6 or 'all', default 'all'): ").strip().lower()
@@ -1143,15 +975,13 @@ def run_interactive() -> None:
 
     # ---------- PDF output ----------
     if out_mode in ("p", "b"):
-        pdf_body = build_program_markdown(args, for_pdf=True)
         pdf_path = default_pdf_path(title)
-        pdf_path.parent.mkdir(parents=True, exist_ok=True)
-        markdown_to_pdf(pdf_body, str(pdf_path), title=title)
+        save_program_pdf(program_from_args(args), pdf_path, args.title, load_config().formatting)
         print(f"\n[PDF saved to: {pdf_path}]")
 
     # ---------- Save session ----------
     if not skip_save:
-        _prompt_save_session(lifts, store, default_name=title)
+        _prompt_save_session(lifts, store, default_name=title, link=link)
 
 
 # -------------------------------------------------------------------
@@ -1160,6 +990,10 @@ def run_interactive() -> None:
 
 
 def main() -> None:
+    # Subcommand: tbcalc sync
+    if sys.argv[1:2] == ["sync"]:
+        sys.exit(run_sync(sys.argv[2:]))
+
     parser = argparse.ArgumentParser(
         description="Calculates Tactical Barbell weight progression for getting swole."
     )
@@ -1220,6 +1054,12 @@ def main() -> None:
         "--config",
         help="Path to custom config YAML file (defaults to ~/.config/tbcalc/config.yaml)",
         type=Path,
+    )
+
+    parser.add_argument(
+        "--api-url",
+        help="Server URL for saved sessions and bars (default: TBCALC_API_URL or api_url in the config). "
+        "Run 'tbcalc sync' to upload what is saved on this computer only",
     )
 
     session_group = parser.add_argument_group("session management")
@@ -1294,9 +1134,10 @@ def main() -> None:
         except ValueError:
             print(f"Invalid weight '{weight_str}'. Must be a number.")
             return
-        store.save_bar(name, weight)
+        bar = store.save_bar(name, weight)
         w = int(weight) if weight == int(weight) else weight
         print(f"[Saved bar '{name}' ({w}#)]")
+        _print_note(server_link(args.api_url, config).push_bar(store, bar))
         return
 
     if args.delete_bar:
@@ -1357,7 +1198,6 @@ def main() -> None:
         title = f"Tactical Barbell Max Strength: {datetime.date.today():%Y-%m-%d}"
 
     screen_formatter = PlainFormatter(formatting_config=config.formatting)
-    pdf_formatter = MarkdownFormatter(formatting_config=config.formatting)
 
     # 1) Build plain text for screen (with visible ---)
     screen_body = build_program_markdown(
@@ -1372,10 +1212,7 @@ def main() -> None:
     if config.output.copy_to_clipboard:
         copy_to_clipboard(screen_output)
 
-    # 3) Build markdown for PDF (with page breaks, no visible hr)
-    pdf_body = build_program_markdown(args, for_pdf=True, formatter=pdf_formatter, config=config)
-
-    # Determine PDF path:
+    # 3) Determine PDF path:
     #   - If user passed --pdf, honor that
     #   - Otherwise, default to ~/Downloads/<title>.pdf
     if args.pdf:
@@ -1383,21 +1220,20 @@ def main() -> None:
     else:
         pdf_path = default_pdf_path(title)
 
-    pdf_path.parent.mkdir(parents=True, exist_ok=True)
-
-    # Generate the PDF
-    markdown_to_pdf(pdf_body, str(pdf_path), title=title)
+    # Generate the PDF (Typst, bundled font)
+    save_program_pdf(program_from_args(args), pdf_path, title, config.formatting)
 
     # Echo where the PDF went
     print(f"\n[PDF saved to: {pdf_path}]")
 
     # 4) Save session if requested
     if args.save_session:
-        lifts_list = args.lifts if hasattr(args, "lifts") and args.lifts else []
+        lifts_list = _lifts_from_args(args)
         if lifts_list:
             session = store.save_session(args.save_session, lifts_list)
             action = "Updated" if "updated" in session else "Saved"
             print(f"[{action} session '{session['name']}' ({session['id']})]")
+            _print_note(server_link(args.api_url, config).push_session(store, session))
 
 
 if __name__ == "__main__":

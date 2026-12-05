@@ -4,22 +4,14 @@
 
 PACKAGE = tbweightcalc
 DIST_DIR = dist
-VENV_DIR = .venv
-PYTHON   = $(VENV_DIR)/bin/python
-
-# Internal helper: ensure venv exists
-$(PYTHON):
-	python3 -m venv $(VENV_DIR)
-	$(PYTHON) -m pip install --upgrade pip setuptools wheel
+UV       = uv
 
 # -------------------------
-# Create / update venv + dev deps
+# Create / update .venv with dev deps (uv.lock)
 # -------------------------
 .PHONY: venv
-venv: $(PYTHON)
-	$(PYTHON) -m pip install --upgrade pip
-	$(PYTHON) -m pip install -e .
-	$(PYTHON) -m pip install pytest
+venv:
+	$(UV) sync --locked
 
 # -------------------------
 # Editable install via pipx (for global tbcalc)
@@ -34,7 +26,27 @@ dev:
 # -------------------------
 .PHONY: test
 test: venv
-	$(PYTHON) -m pytest -vv
+	$(UV) run --locked pytest -vv
+
+# -------------------------
+# Lint, format check and strict type check (baseline: .basedpyright/)
+# -------------------------
+.PHONY: lint
+lint: venv
+	$(UV) run --locked ruff check .
+	$(UV) run --locked ruff format --check .
+
+.PHONY: format
+format: venv
+	$(UV) run --locked ruff format .
+
+.PHONY: typecheck
+typecheck: venv
+	$(UV) run --locked basedpyright
+
+# Everything CI runs
+.PHONY: check
+check: lint typecheck test
 
 # Shortcut alias
 .PHONY: pytest
@@ -45,7 +57,7 @@ pytest: test
 # -------------------------
 .PHONY: build
 build: venv
-	$(PYTHON) -m build
+	$(UV) build
 
 # -------------------------
 # Install built wheel via pipx
@@ -88,15 +100,65 @@ run:
 	python -m tbweightcalc.cli
 
 # -------------------------
+# Web app + API (uv + pnpm)
+# -------------------------
+.PHONY: web
+web:
+	./scripts/dev.sh
+
+.PHONY: serve
+serve:
+	uv sync --quiet
+	cd web && pnpm install --frozen-lockfile && pnpm build
+	DATA_DIR=.data WEB_DIST=web/dist uv run uvicorn tbweightcalc.api:create_app --factory --host 0.0.0.0 --port 8000
+
+.PHONY: web-check
+web-check:
+	cd web && pnpm install --frozen-lockfile && pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e && pnpm test:e2e:pwa
+
+.PHONY: openapi
+openapi:
+	uv run python -c "import json; from tbweightcalc.api import create_app; \
+	open('web/openapi.json', 'w').write(json.dumps(create_app().openapi(), indent=2) + '\n')"
+	cd web && pnpm gen:api
+
+# -------------------------
+# Docker image (see compose.yaml)
+# -------------------------
+DOCKER_IMAGE ?= tbweightcalc:local
+SMOKE_PORT   ?= 18000
+
+.PHONY: docker-build
+docker-build:
+	docker build -t $(DOCKER_IMAGE) .
+
+.PHONY: docker-smoke
+docker-smoke: docker-build
+	docker rm -f tbcalc-smoke >/dev/null 2>&1 || true
+	docker run -d --name tbcalc-smoke -p $(SMOKE_PORT):8000 \
+		--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true $(DOCKER_IMAGE)
+	./scripts/smoke_test.sh http://127.0.0.1:$(SMOKE_PORT); status=$$?; \
+	docker rm -f tbcalc-smoke >/dev/null; exit $$status
+
+# -------------------------
 # Help
 # -------------------------
 .PHONY: help
 help:
 	@echo "Makefile commands:"
-	@echo "  make venv       - Create .venv and install dev deps (editable + pytest)"
+	@echo "  make web        - Run the API + web app with live reload (http://localhost:5173)"
+	@echo "  make serve      - Build the web app and serve it from the API (http://localhost:8000)"
+	@echo "  make web-check  - Web lint, type check, unit tests and Playwright tests"
+	@echo "  make docker-build - Build the Docker image ($(DOCKER_IMAGE))"
+	@echo "  make docker-smoke - Build, run and smoke test the Docker image"
+	@echo "  make venv       - Create/update .venv with dev deps (uv sync)"
 	@echo "  make dev        - Install package in editable mode via pipx (global tbcalc)"
 	@echo "  make test       - Run pytest in .venv"
 	@echo "  make pytest     - Alias for make test"
+	@echo "  make lint       - ruff lint + format check"
+	@echo "  make format     - ruff format"
+	@echo "  make typecheck  - basedpyright (strict, with baseline)"
+	@echo "  make check      - lint + typecheck + test (what CI runs)"
 	@echo "  make build      - Build wheel + sdist (dist/)"
 	@echo "  make install    - Install built wheel via pipx"
 	@echo "  make uninstall  - Uninstall tbweightcalc from pipx"

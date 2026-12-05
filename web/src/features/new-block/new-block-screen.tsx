@@ -1,0 +1,225 @@
+import { useMemo, useState } from 'react'
+
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { liftName } from '@/lib/lifts'
+
+import { type BlockDraft, EMPTY_DRAFT } from './draft'
+import { useBars } from '@/features/bars/queries'
+import { bodyweightDefaults } from '@/features/bodyweight/latest'
+import { useBodyweight } from '@/features/bodyweight/queries'
+import { OutputActions } from '@/features/output/output-actions'
+
+import { LiftInputRow } from './lift-input-row'
+import { ProgramResults } from './program-results'
+import { CalculateError, type LiftCatalog, useLiftCatalog, useProgram } from './queries'
+import {
+  buildCalculateRequest,
+  type CalculateRequest,
+  type LiftEntry,
+  liftErrors,
+  STANDARD_BAR,
+  WEIGHTED_PULLUP,
+  type WeekChoice,
+} from './request'
+
+const CUSTOM = 'custom'
+const WEEKS: WeekChoice[] = ['all', 1, 2, 3, 4, 5, 6]
+
+interface Props {
+  initial?: BlockDraft
+  /** Rendered next to Copy for Notes once a program is shown (e.g. Save). */
+  actions?: (state: { request: CalculateRequest; draft: BlockDraft }) => React.ReactNode
+  /** Defaults for new lift rows (e.g. latest bodyweight). */
+  defaults?: Partial<LiftEntry>
+}
+
+export function NewBlockScreen({ initial = EMPTY_DRAFT, actions, defaults }: Props) {
+  const catalog = useLiftCatalog()
+  const bars = useBars()
+  const bodyweight = useBodyweight()
+  const rowDefaults = useMemo(
+    () => ({ ...bodyweightDefaults(bodyweight.data), ...defaults }),
+    [bodyweight.data, defaults],
+  )
+  const [draft, setDraft] = useState(initial)
+  const patch = (p: Partial<BlockDraft>) => {
+    setDraft((d) => ({ ...d, ...p }))
+  }
+
+  const entries = useMemo(
+    () => draft.exercises.map((e) => draft.values[e] ?? emptyEntry(e, rowDefaults)),
+    [draft.exercises, draft.values, rowDefaults],
+  )
+  const request = useMemo(
+    () => buildCalculateRequest(entries, { title: draft.title, week: draft.week }),
+    [entries, draft.title, draft.week],
+  )
+  const program = useProgram(request)
+  const issues = program.error instanceof CalculateError ? program.error.issues : []
+  const errors = liftErrors(program.request, issues)
+  const resolved = Object.fromEntries((program.data?.weeks[0]?.lifts ?? []).map((l) => [l.exercise, l.one_rm]))
+
+  const update = (entry: LiftEntry) => {
+    patch({ values: { ...draft.values, [entry.exercise]: entry } })
+  }
+  const pickPreset = (key: string) => {
+    const preset = catalog.data?.presets.find((p) => p.key === key)
+    const keepPullup = draft.exercises.includes(WEIGHTED_PULLUP)
+    const lifts = preset ? [...preset.exercises] : draft.exercises.filter((e) => e !== WEIGHTED_PULLUP)
+    patch({ presetKey: key, exercises: keepPullup ? [...lifts, WEIGHTED_PULLUP] : lifts })
+  }
+  const toggleLift = (exercise: string, on: boolean) => {
+    const order = catalog.data?.lifts.map((l) => l.exercise) ?? []
+    const next = on ? [...draft.exercises, exercise] : draft.exercises.filter((e) => e !== exercise)
+    const sorted = order.filter((e) => next.includes(e))
+    patch({ exercises: sorted, presetKey: matchingPreset(catalog.data, sorted) })
+  }
+
+  const showProgram = request !== null && program.request !== null
+  const generalError = issues.length > 0 && Object.keys(errors).length > 0 ? null : (program.error?.message ?? null)
+
+  return (
+    <div className="mx-auto grid w-full max-w-6xl gap-6 lg:grid-cols-[24rem_1fr] lg:items-start">
+      <Card className="lg:sticky lg:top-6">
+        <CardHeader>
+          <CardTitle className="text-xl">New Block</CardTitle>
+          <CardDescription>Max Strength · 1RM, weight x reps, or 300 + 5%</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-5">
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            value={draft.presetKey}
+            onValueChange={(key) => {
+              if (key) pickPreset(key)
+            }}
+            aria-label="Lift preset"
+            className="grid w-full grid-cols-4"
+          >
+            {catalog.data?.presets.map((preset) => (
+              <ToggleGroupItem key={preset.key} value={preset.key} className="h-11 px-1 text-xs sm:text-sm">
+                {preset.name.replace(' Block', '')}
+              </ToggleGroupItem>
+            ))}
+            <ToggleGroupItem value={CUSTOM} className="h-11 px-1 text-xs sm:text-sm">
+              Custom
+            </ToggleGroupItem>
+          </ToggleGroup>
+
+          {draft.presetKey === CUSTOM && (
+            <fieldset className="grid grid-cols-2 gap-1" aria-label="Lifts">
+              {catalog.data?.lifts.map(({ exercise }) => (
+                <label key={exercise} className="flex h-11 items-center gap-2 rounded-md px-2 text-sm hover:bg-accent">
+                  <Checkbox
+                    checked={draft.exercises.includes(exercise)}
+                    onCheckedChange={(on) => {
+                      toggleLift(exercise, on === true)
+                    }}
+                  />
+                  {liftName(exercise)}
+                </label>
+              ))}
+            </fieldset>
+          )}
+
+          <div className="flex flex-col gap-3">
+            {entries.map((entry) => (
+              <LiftInputRow
+                key={entry.exercise}
+                entry={entry}
+                resolved={resolved[entry.exercise]}
+                error={errors[entry.exercise]}
+                onChange={update}
+                bars={bars.data ?? []}
+              />
+            ))}
+          </div>
+
+          {draft.presetKey !== CUSTOM && (
+            <label className="flex h-11 items-center gap-2 text-sm">
+              <Checkbox
+                checked={draft.exercises.includes(WEIGHTED_PULLUP)}
+                onCheckedChange={(on) => {
+                  toggleLift(WEIGHTED_PULLUP, on === true)
+                }}
+              />
+              Weighted pull-up
+            </label>
+          )}
+
+          <div className="flex flex-col gap-2">
+            <Label id="weeks-label">Weeks</Label>
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              value={String(draft.week)}
+              onValueChange={(v) => {
+                if (v) patch({ week: v === 'all' ? 'all' : (Number(v) as WeekChoice) })
+              }}
+              aria-labelledby="weeks-label"
+              className="grid w-full grid-cols-7"
+            >
+              {WEEKS.map((w) => (
+                <ToggleGroupItem
+                  key={w}
+                  value={String(w)}
+                  aria-label={w === 'all' ? 'All weeks' : `Week ${String(w)}`}
+                  className="h-11 px-0"
+                >
+                  {w === 'all' ? 'All' : w}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="title">Title (optional)</Label>
+            <Input
+              id="title"
+              value={draft.title}
+              onChange={(e) => {
+                patch({ title: e.target.value })
+              }}
+              placeholder="Block 1"
+              className="h-11"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      <ProgramResults
+        program={showProgram ? program.data : undefined}
+        pending={program.isFetching}
+        hasInput={request !== null}
+        error={generalError}
+        actions={
+          request &&
+          program.request &&
+          program.data && (
+            <>
+              {actions?.({ request, draft })}
+              <OutputActions
+                source={{ kind: 'calculate', request: program.request }}
+                text={program.data.text}
+                markdown={program.data.markdown}
+              />
+            </>
+          )
+        }
+      />
+    </div>
+  )
+}
+
+function emptyEntry(exercise: string, defaults: Partial<LiftEntry> = {}): LiftEntry {
+  return { exercise, oneRm: '', reps: '', bodyWeight: '', barWeight: String(STANDARD_BAR), barLabel: '', ...defaults }
+}
+
+function matchingPreset(catalog: LiftCatalog | undefined, exercises: string[]): string {
+  const lifts = exercises.filter((e) => e !== WEIGHTED_PULLUP).join('|')
+  return catalog?.presets.find((p) => p.exercises.join('|') === lifts)?.key ?? CUSTOM
+}

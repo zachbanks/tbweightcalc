@@ -46,10 +46,10 @@ class TestExerciseCluster(unittest.TestCase):
         out = str(c)
         lines = out.strip().splitlines()
 
-        # Expect a heavy triple around 360 somewhere
+        # Expect a heavy triple around 365 somewhere
         self.assertTrue(
-            any("(1-3) x 3" in line and "360" in line for line in lines),
-            "Expected a (1-3) x 3 set with 360 in deadlift cluster output.",
+            any("(1-3) x 3" in line and "365" in line for line in lines),
+            "Expected a (1-3) x 3 set with 365 in deadlift cluster output.",
         )
 
         # ----- Weighted pull-ups: week 1 -> 1rm*0.70 - bw may be negative -> Bodyweight -----
@@ -187,16 +187,17 @@ class TestExerciseCluster(unittest.TestCase):
 
 
 import pytest
-from tbweightcalc.exercise_cluster import ExerciseCluster, EXERCISE_PROFILES
+from tbweightcalc.core import MAX_STRENGTH
+from tbweightcalc.exercise_cluster import ExerciseCluster
 
 
 def test_profile_exists_for_new_exercises():
-    assert "overhead press" in EXERCISE_PROFILES
-    assert "front squat" in EXERCISE_PROFILES
-    assert "zercher squat" in EXERCISE_PROFILES
-    assert "zercher deadlift" in EXERCISE_PROFILES
-    assert "trap bar deadlift" in EXERCISE_PROFILES
-    assert "rdl" in EXERCISE_PROFILES
+    assert "overhead press" in MAX_STRENGTH.lifts
+    assert "front squat" in MAX_STRENGTH.lifts
+    assert "zercher squat" in MAX_STRENGTH.lifts
+    assert "zercher deadlift" in MAX_STRENGTH.lifts
+    assert "trap bar deadlift" in MAX_STRENGTH.lifts
+    assert "rdl" in MAX_STRENGTH.lifts
 
 
 def test_front_squat_generates_sets():

@@ -2,13 +2,15 @@
 ### Tactical Barbell Max Strength Calculator + PDF Generator  
 **Command:** `tbcalc`
 
+> Unofficial. Not affiliated with or endorsed by Tactical Barbell or K. Black.
+
 TBWeightCalc is a command-line tool for generating *Tactical Barbell Max Strength* programming sheets from your 1RM values. It outputs:
 
 - Clean, readable **Markdown**
 - Auto-copied **clipboard output** (macOS)
 - A fully formatted **PDF** with:
   - Centered title  
-  - JetBrainsMono Nerd Font Mono  
+  - JetBrains Mono (bundled, so the PDF looks the same on every machine)  
   - Page numbers  
   - Date footer  
   - Automatic page breaks  
@@ -77,8 +79,8 @@ Sample output
 - Generates:
   - **All 6 weeks** or a **single week**
   - **Markdown output**
-  - **PDF output (via XeLaTeX + Pandoc)**
-- Uses JetBrainsMono Nerd Font Mono for a highly readable layout
+  - **PDF output (via [Typst](https://typst.app), no system install needed)**
+- Uses the bundled JetBrains Mono font for a highly readable layout
 - Automatically copies Markdown to clipboard (macOS)
 - One simple CLI command: `tbcalc`
 
@@ -86,15 +88,14 @@ Sample output
 
 # 📦 Installation Guide (macOS)
 
-TBWeightCalc requires the following system dependencies:
+TBWeightCalc requires:
 
 ### **Required**
 - Python **3.10+**
 - **pipx**
-- **Pandoc**
-- **XeLaTeX**
-- LaTeX packages `fancyhdr` + `titling`
-- **JetBrainsMono Nerd Font Mono**
+
+PDFs are made with the `typst` Python package, installed with tbcalc. The font
+(JetBrains Mono) ships with the package; no TeX, pandoc or font install is needed.
 
 Below are the macOS install steps.
 
@@ -106,18 +107,106 @@ Below are the macOS install steps.
 brew install pipx
 pipx ensurepath
 
-brew install pandoc
-brew install --cask basictex
-echo 'export PATH="/Library/TeX/texbin:$PATH"' >> ~/.zshrc
-source ~/.zshrc
-
-sudo tlmgr update --self
-sudo tlmgr install fancyhdr titling
-
-brew install --cask font-jetbrains-mono-nerd-font
-
 pipx install tbweightcalc
 ```
+
+## Development
+
+The project uses [uv](https://docs.astral.sh/uv/).
+
+```bash
+make venv       # uv sync: .venv with dev tools
+make check      # ruff lint + format check, basedpyright (strict), pytest — what CI runs
+make format     # ruff format
+make build      # wheel + sdist in dist/
+```
+
+Lint and type-check findings that existed when the tools were adopted are
+recorded (ruff `per-file-ignores` in `pyproject.toml`, `.basedpyright/baseline.json`).
+New code must be clean. When you fix old findings, run
+`uv run basedpyright --writebaseline` to shrink the baseline.
+
+The PDF layout is `tbweightcalc/core/pdf/program.typ`. `tests/test_pdf.py`
+compares rendered pages to the approved images in `tests/pdf_baselines/`. After
+an approved layout change, regenerate them with
+`UPDATE_PDF_BASELINES=1 uv run pytest tests/test_pdf.py` and commit the PNGs.
+
+## Web app (in development)
+
+Needs [uv](https://docs.astral.sh/uv/), Node 22+ and pnpm.
+
+```bash
+make web        # API on :8000 + web app with live reload on http://localhost:5173
+make serve      # production-style: built web app served by the API on http://localhost:8000
+make web-check  # lint, type check, unit and Playwright tests
+make openapi    # regenerate web/openapi.json and the typed client after API changes
+```
+
+The web dev server listens on all interfaces, so a phone on the same network
+or tailnet can open `http://<this-mac>:5173`. API docs: `/api/v1/docs`.
+
+### API settings (environment)
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `DATA_DIR` | `~/.local/share/tbweightcalc` | Folder for the SQLite database (`tbweightcalc.db`) |
+| `WEB_DIST` | unset | Built web app to serve at `/` |
+| `AUTH_MODE` | `single` | `single`: one local user, no sign-in. `tailscale`: the user comes from the `Tailscale-User-Login` and `Tailscale-User-Name` headers that `tailscale serve` adds |
+| `TRUSTED_PROXIES` | `127.0.0.1,::1` | `tailscale` mode only: comma-separated IPs or CIDRs of the proxy (the Tailscale sidecar) allowed to send identity headers |
+
+In `tailscale` mode the identity headers count only when the direct peer
+address is in `TRUSTED_PROXIES` (`X-Forwarded-For` is ignored). Any other
+request, or one without `Tailscale-User-Login`, gets 401. Users are created on
+first sign-in and see only their own Blocks. `/api/v1/health` needs no sign-in;
+`/api/v1/me` returns the signed-in user. A bad `AUTH_MODE` or
+`TRUSTED_PROXIES` stops the app at startup. See
+[ADR 0004](docs/adr/0004-auth-mode.md).
+
+## Run with Docker
+
+One image (`ghcr.io/zachbanks/tbweightcalc`, amd64 and arm64) serves the API
+and the web app. Data (SQLite) lives in the `data` volume; back it up.
+
+```bash
+cp .env.example .env            # optional; every variable is documented there
+docker compose up -d            # http://localhost:8000 (TBCALC_PORT to change)
+```
+
+Private HTTPS on your tailnet (`https://tbcalc.<tailnet>.ts.net`): set
+`TS_AUTHKEY` (and optionally `TS_HOSTNAME`) in `.env`, then add the overlay.
+It adds a Tailscale sidecar running `tailscale serve`
+(`deploy/tailscale/serve.json`), publishes no host port, and runs the app with
+`AUTH_MODE=tailscale`, `TRUSTED_PROXIES=127.0.0.0/8` and `UVICORN_HOST=127.0.0.2`.
+The app listens on 127.0.0.2 only, where `tailscale serve` proxies to: in
+userspace mode tailscaled forwards other tailnet connections (such as
+`http://tbcalc:8000`) to 127.0.0.1, and a listener there would let a tailnet
+peer skip `serve` and forge the identity headers. To run the overlay on every
+`docker compose up`, set `COMPOSE_FILE=compose.yaml:compose.tailscale.yaml`
+in `.env`.
+
+```bash
+docker compose -f compose.yaml -f compose.tailscale.yaml up -d
+```
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `TBCALC_TAG` | `latest` | Image tag: `latest`, a version such as `1.2.0`, or `edge` (develop) |
+| `TBCALC_PORT` | `8000` | Host port (not used with the Tailscale overlay) |
+| `AUTH_MODE` | `single` | `single` (one user, no login) or `tailscale` (user from Tailscale headers) |
+| `TRUSTED_PROXIES` | `127.0.0.1,::1` | IPs/CIDRs allowed to send Tailscale identity headers |
+| `TS_AUTHKEY` | — | Tailscale auth key (overlay only; never commit it) |
+| `TS_HOSTNAME` | `tbcalc` | Machine name on the tailnet (overlay only) |
+
+The image reads `UVICORN_HOST` for the listen address (default `0.0.0.0`; the
+overlay sets it). The app container runs read-only, with no capabilities and
+`no-new-privileges`; it writes only to the `data` volume and a `/tmp` tmpfs.
+
+`make docker-build` builds the image locally; `make docker-smoke` builds it,
+runs it (with the same hardening as `compose.yaml`) and checks the health,
+calculate and web endpoints (`scripts/smoke_test.sh <base-url>` works against
+any running instance). To run the stack from a local build instead of the
+published image, add the dev overlay:
+`docker compose -f compose.yaml -f compose.build.yaml up -d --build`.
 
 ## Install script
 ```bash
@@ -215,6 +304,70 @@ All existing input methods continue to work:
 240 5         # Calculate from weight × reps
 240x5         # Same as above with 'x' separator
 ```
+
+---
+
+# 🔄 Save to the server (CLI)
+
+The CLI can save sessions (Blocks) and custom bars to your tbweightcalc
+server, so they show in the web app. Set the server URL in one of these
+places. The first one found is used:
+
+1. The `--api-url` option, for example `tbcalc --api-url https://tbcalc.<tailnet>.ts.net ...`
+2. The `TBCALC_API_URL` environment variable
+3. `api_url` in `~/.config/tbcalc/config.yaml`
+
+```yaml
+api_url: "https://tbcalc.<tailnet>.ts.net"
+```
+
+An empty value (for example `TBCALC_API_URL=`) turns the server off.
+
+When you save a session or a custom bar, the CLI checks `/api/v1/health`
+(2 second limit):
+
+- The server answers: the CLI saves on this computer and on the server. It
+  shows one line, for example `[Also saved to the server as Block 12]`.
+- The server does not answer: the CLI saves on this computer only. It shows
+  `[Server not reachable. Saved on this computer only. Run 'tbcalc sync' later.]`
+- No URL is set: the CLI saves on this computer only, as before.
+
+The TUI (`tbcalc` with no options) does the same when it saves a session.
+
+## tbcalc sync
+
+`tbcalc sync` uploads the sessions and bars that are not on the server yet:
+
+```bash
+tbcalc sync                                   # uses TBCALC_API_URL or api_url
+tbcalc sync --api-url http://localhost:8000   # or a URL for this run only
+```
+
+```
+Syncing with https://tbcalc.<tailnet>.ts.net
+Uploaded 2 Blocks and 1 bar.
+Skipped 3 already on the server.
+Failed 1:
+  Block 'Old Test': Value error, Unknown lift 'curl'
+```
+
+Sync does not make duplicates:
+
+- A bar is on the server when the server has a bar with the same name (case
+  is ignored). Sync does not change the weight of a server bar.
+- A session is on the server when a server Block has the same title (case is
+  ignored), the same start date (the day the session was made), and the same
+  lifts and 1RMs in the same order. After you edit a session, sync uploads it
+  as a new Block.
+
+After an upload, the server id goes into `~/.config/tbcalc/sessions.json`
+(`remote_id`). Sync does not delete or change anything on the server.
+
+Exit codes: `0` all done, `1` the server is not reachable or an upload
+failed, `2` no server URL is set.
+
+With `AUTH_MODE=tailscale`, use the tailnet hostname. `tailscale serve` adds
+your identity, so the CLI needs no token.
 
 ---
 

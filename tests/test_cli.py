@@ -6,6 +6,8 @@ import builtins
 import pytest
 
 from tbweightcalc import cli
+from tbweightcalc.config import Config, FormattingConfig
+from tbweightcalc.core import Program, evaluate_weight_expression
 
 
 # -------------------------------------------------------------------
@@ -131,7 +133,9 @@ def test_build_program_markdown_pdf_uses_pagebreaks():
 # -------------------------------------------------------------------
 
 
-def test_main_prints_title_and_calls_markdown_to_pdf(monkeypatch, capsys, tmp_path):
+def test_main_prints_title_and_saves_pdf(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
     """
     Test the full CLI main() without actually generating a PDF or hitting pbcopy.
     """
@@ -156,22 +160,27 @@ def test_main_prints_title_and_calls_markdown_to_pdf(monkeypatch, capsys, tmp_pa
         str(pdf_path),
     ]
 
+    def no_clipboard(_text: str) -> None:
+        return None
+
     # Avoid real clipboard and keep argparse/os/Path in module
-    monkeypatch.setattr(cli, "copy_to_clipboard", lambda text: None)
+    monkeypatch.setattr(cli, "copy_to_clipboard", no_clipboard)
     monkeypatch.setattr(sys, "argv", argv)
 
-    # Capture the args passed into markdown_to_pdf instead of actually running it
+    # Capture the args passed into save_program_pdf instead of running Typst
     called = {}
 
-    def fake_markdown_to_pdf(markdown: str, output_path: str, title: str | None = None):
-        called["markdown"] = markdown
+    def fake_save_program_pdf(
+        program: Program, output_path: Path, title: str | None, formatting: FormattingConfig
+    ) -> None:
+        called["weeks"] = len(program.weeks)
         called["output_path"] = output_path
         called["title"] = title
 
         # Simulate creating a file so tests can assert existence if desired
         Path(output_path).write_bytes(b"%PDF-FAKE%")
 
-    monkeypatch.setattr(cli, "markdown_to_pdf", fake_markdown_to_pdf)
+    monkeypatch.setattr(cli, "save_program_pdf", fake_save_program_pdf)
 
     cli.main()
 
@@ -182,11 +191,11 @@ def test_main_prints_title_and_calls_markdown_to_pdf(monkeypatch, capsys, tmp_pa
     assert "CLI Test" in stdout
     assert "[PDF saved to:" in stdout
 
-    # Verify markdown_to_pdf was called with expected title and path
+    # Verify save_program_pdf was called with expected title and path
     assert called["title"] == "CLI Test"
     assert Path(called["output_path"]) == pdf_path
     assert pdf_path.exists()
-    assert called["markdown"]  # non-empty markdown content
+    assert called["weeks"] == 6
 
 
 def test_main_uses_default_title_when_not_provided(monkeypatch, capsys, tmp_path):
@@ -215,13 +224,14 @@ def test_main_uses_default_title_when_not_provided(monkeypatch, capsys, tmp_path
 
     called = {}
 
-    def fake_markdown_to_pdf(markdown: str, output_path: str, title: str | None = None):
-        called["markdown"] = markdown
+    def fake_save_program_pdf(
+        program: Program, output_path: Path, title: str | None, formatting: FormattingConfig
+    ) -> None:
         called["output_path"] = output_path
         called["title"] = title
         Path(output_path).write_bytes(b"%PDF-FAKE%")
 
-    monkeypatch.setattr(cli, "markdown_to_pdf", fake_markdown_to_pdf)
+    monkeypatch.setattr(cli, "save_program_pdf", fake_save_program_pdf)
 
     cli.main()
 
@@ -474,10 +484,10 @@ class TestMathExpressions:
         assert cli.parse_one_rm_string("300 - 100") == 200
 
     def test_evaluate_weight_expression_directly(self):
-        assert cli.evaluate_weight_expression(240, "+ 10%") == 264.0
-        assert cli.evaluate_weight_expression(240, "- 5%") == 228.0
-        assert cli.evaluate_weight_expression(240, "+ 20") == 260.0
-        assert cli.evaluate_weight_expression(240, "- 10 lbs") == 230.0
+        assert evaluate_weight_expression(240, "+ 10%") == 264.0
+        assert evaluate_weight_expression(240, "- 5%") == 228.0
+        assert evaluate_weight_expression(240, "+ 20") == 260.0
+        assert evaluate_weight_expression(240, "- 10 lbs") == 230.0
 
 
 # -------------------------------------------------------------------
@@ -662,12 +672,12 @@ class TestPromptWeightedPullupInteractive:
 
 
 # -------------------------------------------------------------------
-# Fixtures + tests for interactive templates (run_interactive)
+# Fixtures + tests for interactive lift presets (run_interactive)
 # -------------------------------------------------------------------
 
 
 @pytest.fixture
-def no_side_effects(monkeypatch, tmp_path):
+def no_side_effects(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict[str, argparse.Namespace]:
     """
     Disable clipboard + PDF side effects, and capture args passed into
     build_program_markdown for inspection. Also isolates the session store
@@ -680,8 +690,13 @@ def no_side_effects(monkeypatch, tmp_path):
     def fake_copy_to_clipboard(_text: str) -> None:
         return
 
-    def fake_markdown_to_pdf(_md: str, _path: str, title: str | None = None) -> None:
+    def fake_save_program_pdf(
+        _program: Program, _path: Path, _title: str | None, _formatting: FormattingConfig
+    ) -> None:
         return
+
+    def empty_config(*_args: object, **_kwargs: object) -> Config:
+        return Config.from_dict({})
 
     def fake_build_program_markdown(
         args: argparse.Namespace, for_pdf: bool = False
@@ -694,23 +709,24 @@ def no_side_effects(monkeypatch, tmp_path):
     monkeypatch.setattr(cli, "SessionStore", lambda: empty_store)
 
     monkeypatch.setattr(cli, "copy_to_clipboard", fake_copy_to_clipboard)
-    monkeypatch.setattr(cli, "markdown_to_pdf", fake_markdown_to_pdf)
+    monkeypatch.setattr(cli, "save_program_pdf", fake_save_program_pdf)
+    monkeypatch.setattr(cli, "load_config", empty_config)
     monkeypatch.setattr(cli, "build_program_markdown", fake_build_program_markdown)
 
     return captured
 
 
-def test_interactive_template_classic_builds_expected_lifts(
+def test_interactive_lift_preset_classic_builds_expected_lifts(
     monkeypatch, no_side_effects
 ):
     """
-    Template 1: Classic – Squat / Bench / Deadlift / (optional) WPU
+    Lift preset 1: Classic – Squat / Bench / Deadlift / (optional) WPU
     """
     captured = no_side_effects
 
     # Inputs sequence:
     # 1.  title (blank -> default)
-    # 2.  template = "1"
+    # 2.  lift preset = "1"
     # 3.  squat 1RM
     # 4.  squat bar weight (blank -> 45, no label prompt when blank)
     # 5.  bench 1RM
@@ -725,7 +741,7 @@ def test_interactive_template_classic_builds_expected_lifts(
     inputs = iter(
         [
             "",  # title
-            "1",  # template choice -> Classic
+            "1",  # lift preset choice -> Classic
             "455",  # squat 1RM
             "",  # squat bar weight -> default 45 (blank = default, no label prompt)
             "315",  # bench 1RM
@@ -757,18 +773,18 @@ def test_interactive_template_classic_builds_expected_lifts(
     assert "weighted pullup" not in lifts
 
 
-def test_interactive_template_front_squat_block_builds_expected_lifts(
+def test_interactive_lift_preset_front_squat_block_builds_expected_lifts(
     monkeypatch, no_side_effects
 ):
     """
-    Template 2: Front-squat Block – Front Squat / Overhead Press / Deadlift / (optional) WPU
+    Lift preset 2: Front-squat Block – Front Squat / Overhead Press / Deadlift / (optional) WPU
     """
     captured = no_side_effects
 
     inputs = iter(
         [
             "FS Block",  # title
-            "2",  # template choice -> Front-squat Block
+            "2",  # lift preset choice -> Front-squat Block
             "355",  # front squat 1RM
             "",  # front squat bar weight -> default 45 (blank = default, no label prompt)
             "185",  # overhead press 1RM
@@ -804,18 +820,18 @@ def test_interactive_template_front_squat_block_builds_expected_lifts(
     assert lifts["weighted pullup"]["body_weight"] == 200
 
 
-def test_interactive_template_zercher_block_builds_expected_lifts(
+def test_interactive_lift_preset_zercher_block_builds_expected_lifts(
     monkeypatch, no_side_effects
 ):
     """
-    Template 3: Zercher Block – Zercher Squat / Bench Press / Deadlift / (optional) WPU
+    Lift preset 3: Zercher Block – Zercher Squat / Bench Press / Deadlift / (optional) WPU
     """
     captured = no_side_effects
 
     inputs = iter(
         [
             "Zercher Block",  # title
-            "3",  # template choice -> Zercher Block
+            "3",  # lift preset choice -> Zercher Block
             "315",  # zercher squat 1RM
             "",  # zercher squat bar weight -> default 45 (blank = default, no label prompt)
             "225",  # bench press 1RM
@@ -849,18 +865,18 @@ def test_interactive_template_zercher_block_builds_expected_lifts(
     assert "weighted pullup" not in lifts
 
 
-def test_interactive_template_custom_with_extra_exercises(
+def test_interactive_lift_preset_custom_with_extra_exercises(
     monkeypatch, no_side_effects
 ):
     """
-    Template 4: Custom with extra exercises added
+    Lift preset 4: Custom with extra exercises added
     """
     captured = no_side_effects
 
     inputs = iter(
         [
             "Custom Program",  # title
-            "4",  # template choice -> Custom
+            "4",  # lift preset choice -> Custom
             # Lower-body main lift slot
             "1",  # choose squat
             "455",  # squat 1RM
@@ -876,11 +892,11 @@ def test_interactive_template_custom_with_extra_exercises(
             "",  # WPU bodyweight skip
             # Extra exercises
             "y",  # add extra exercises? yes
-            "5",  # select overhead press (5th in EXERCISE_PROFILES keys alphabetically)
+            "5",  # select overhead press (5th in the Max Strength lift list)
             "185",  # overhead press 1RM
             "",  # overhead press bar weight -> default 45
             "y",  # add another? yes
-            "2",  # select front squat (2nd in EXERCISE_PROFILES keys alphabetically)
+            "2",  # select front squat (2nd in the Max Strength lift list)
             "355",  # front squat 1RM
             "",  # front squat bar weight -> default 45
             "n",  # add another? no
@@ -1073,7 +1089,7 @@ def test_interactive_review_edits_squat_before_generating(
 
     inputs = iter([
         "",      # title -> default
-        "1",     # template -> Classic
+        "1",     # lift preset -> Classic
         "455",   # squat 1RM
         "",      # squat bar weight (blank -> 45, no label prompt)
         "275",   # bench 1RM
@@ -1215,7 +1231,7 @@ class TestPromptSaveSession:
 
         inputs = iter([
             "TB2026-02 Home",  # title
-            "1",               # template -> Classic
+            "1",               # lift preset -> Classic
             "455",             # squat 1RM
             "",                # squat bar weight (blank -> 45, no label prompt)
             "275",             # bench 1RM
@@ -1462,7 +1478,7 @@ def test_delete_session_by_number(monkeypatch, tmp_path, no_side_effects):
         "del 1",    # delete session 1 ("Home Block")
         "",         # re-shown list -> Enter to start fresh
         "",         # title -> default
-        "1",        # template -> Classic
+        "1",        # lift preset -> Classic
         "455",      # squat 1RM
         "",         # squat bar weight
         "275",      # bench 1RM
@@ -1496,7 +1512,7 @@ def test_delete_session_by_name(monkeypatch, tmp_path, no_side_effects):
         "del Gym Block",  # delete by name
         "",               # re-shown list -> Enter to start fresh
         "",               # title -> default
-        "1",              # template -> Classic
+        "1",              # lift preset -> Classic
         "455",            # squat 1RM
         "",               # squat bar weight
         "275",            # bench 1RM
@@ -1529,7 +1545,7 @@ def test_delete_session_not_found(monkeypatch, tmp_path, no_side_effects, capsys
         "del NoSuchSession",  # bad name
         "",                   # re-shown list -> Enter to start fresh
         "",                   # title -> default
-        "1",                  # template -> Classic
+        "1",                  # lift preset -> Classic
         "455",                # squat 1RM
         "",                   # squat bar weight
         "275",                # bench 1RM

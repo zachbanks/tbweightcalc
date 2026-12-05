@@ -1,0 +1,151 @@
+name: Docker
+
+# PRs: build the amd64 image and smoke test it.
+# Tags v* and manual runs: smoke test, then build
+# linux/amd64 + linux/arm64 and push to ghcr.io/zachbanks/tbweightcalc.
+# A release creates its v* tag, so the tag push alone publishes it (a
+# `release` trigger as well would publish the same image twice).
+# A manual run on develop publishes `edge`; on another branch, the branch name.
+on:
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - compose*.yaml
+      - deploy/**
+      - pyproject.toml
+      - uv.lock
+      - web/**
+      - tbweightcalc/**
+      - scripts/smoke_test.sh
+      - .github/workflows/docker.yml
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE: ghcr.io/zachbanks/tbweightcalc
+
+jobs:
+  smoke:
+    name: Build amd64 image and smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint smoke test script
+        run: shellcheck scripts/smoke_test.sh
+      - name: Validate compose files
+        run: |
+          docker compose -f compose.yaml config -q
+          docker compose -f compose.yaml -f compose.build.yaml config -q
+          TS_AUTHKEY=dummy docker compose -f compose.yaml -f compose.tailscale.yaml config -q
+      - uses: docker/setup-buildx-action@v3
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: tbweightcalc:smoke
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Run container
+        run: |
+          docker run -d --name tbcalc -p 8000:8000 \
+            --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true \
+            tbweightcalc:smoke
+      - name: Smoke test
+        run: scripts/smoke_test.sh http://127.0.0.1:8000
+      - name: Container is healthy and non-root
+        run: |
+          for _ in $(seq 1 30); do
+            status="$(docker inspect -f '{{.State.Health.Status}}' tbcalc)"
+            [ "$status" = healthy ] && break
+            sleep 2
+          done
+          echo "health: $status"
+          [ "$status" = healthy ]
+          [ "$(docker exec tbcalc id -u)" = 10001 ]
+      - name: Tailscale mode rejects spoofed identity headers from a non-loopback peer
+        # Through the port mapping the peer is the docker bridge gateway, not
+        # loopback, so forged identity and X-Forwarded-For headers must get 401.
+        run: |
+          docker run -d --name tbcalc-ts -p 8001:8000 -e AUTH_MODE=tailscale tbweightcalc:smoke
+          for _ in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:8001/api/v1/health >/dev/null 2>&1 && break
+            sleep 1
+          done
+          code="$(curl -sS -o /dev/null -w '%{http_code}' \
+            -H 'X-Forwarded-For: 127.0.0.1' \
+            -H 'Tailscale-User-Login: attacker@example.com' \
+            -H 'Tailscale-User-Name: Attacker' \
+            http://127.0.0.1:8001/api/v1/me)"
+          echo "spoofed /api/v1/me: HTTP $code"
+          [ "$code" = 401 ]
+      - name: Healthcheck follows UVICORN_HOST
+        run: |
+          docker run -d --name tbcalc-host -e UVICORN_HOST=127.0.0.2 tbweightcalc:smoke
+          for _ in $(seq 1 30); do
+            status="$(docker inspect -f '{{.State.Health.Status}}' tbcalc-host)"
+            [ "$status" = healthy ] && break
+            sleep 2
+          done
+          echo "health: $status"
+          [ "$status" = healthy ]
+          # Listens on 127.0.0.2 only: nothing answers on 127.0.0.1.
+          ! docker exec tbcalc-host python -c \
+            "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)" 2>/dev/null
+      - name: Container logs
+        if: always()
+        run: |
+          for name in tbcalc tbcalc-ts tbcalc-host; do
+            echo "::group::$name"; docker logs "$name" || true; echo "::endgroup::"
+          done
+
+  publish:
+    name: Publish multi-arch image to GHCR
+    if: github.event_name != 'pull_request'
+    needs: smoke
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Image tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: latest=auto
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}},enable=${{ !startsWith(github.ref, 'refs/tags/v0.') }}
+            type=raw,value=edge,enable=${{ github.ref == 'refs/heads/develop' }}
+            type=ref,event=branch,enable=${{ github.ref != 'refs/heads/develop' }}
+            type=sha,enable=${{ github.event_name == 'workflow_dispatch' }}
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

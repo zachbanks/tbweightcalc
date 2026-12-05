@@ -1,0 +1,99 @@
+import { Dumbbell, History, LayoutList, Settings, Wrench } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { NavLink } from 'react-router'
+
+import { OfflineBanner } from '@/components/offline-banner'
+import { cn } from '@/lib/utils'
+
+const NAV = [
+  { label: 'New Block', icon: Dumbbell, to: '/', enabled: true },
+  { label: 'Blocks', icon: LayoutList, to: '/blocks', enabled: true },
+  { label: 'History', icon: History, to: '/history', enabled: true },
+  { label: 'Tools', icon: Wrench, to: '/tools', enabled: true },
+  { label: 'Settings', icon: Settings, to: '/settings', enabled: true },
+] as const
+
+/** Mobile-first shell: bottom navigation on phones, sidebar from md up. */
+export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="min-h-dvh bg-background text-foreground md:grid md:grid-cols-[14rem_1fr]">
+      <aside className="hidden border-r bg-sidebar md:flex md:flex-col md:gap-6 md:p-4">
+        <Brand />
+        <nav aria-label="Main" className="flex flex-col gap-1">
+          {NAV.map((item) => (
+            <NavItem key={item.label} {...item} layout="row" />
+          ))}
+        </nav>
+        <p className="mt-auto text-xs text-muted-foreground">Unofficial. Not affiliated with Tactical Barbell.</p>
+      </aside>
+
+      <div className="flex min-h-dvh flex-col">
+        <header className="flex h-14 items-center border-b px-4 md:hidden">
+          <Brand />
+        </header>
+        <OfflineBanner />
+        <main className="flex-1 px-4 pt-4 pb-24 md:p-8">{children}</main>
+      </div>
+
+      <nav
+        aria-label="Main"
+        className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      >
+        {NAV.map((item) => (
+          <NavItem key={item.label} {...item} layout="tab" />
+        ))}
+      </nav>
+    </div>
+  )
+}
+
+function Brand() {
+  return (
+    <div className="flex items-center gap-2 font-semibold tracking-tight">
+      <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
+        <Dumbbell className="size-4" />
+      </span>
+      tbweightcalc
+    </div>
+  )
+}
+
+interface NavItemProps {
+  label: string
+  icon: typeof Dumbbell
+  to: string
+  enabled: boolean
+  layout: 'row' | 'tab'
+}
+
+function NavItem({ label, icon: Icon, to, enabled, layout }: NavItemProps) {
+  const base = cn(
+    'flex items-center rounded-lg text-muted-foreground transition-colors',
+    layout === 'row' ? 'h-11 gap-3 px-3 text-sm' : 'h-16 flex-col justify-center gap-1 text-[0.7rem]',
+  )
+  if (!enabled) {
+    return (
+      <span aria-disabled="true" title={`${label} (coming soon)`} className={cn(base, 'opacity-40')}>
+        <Icon className="size-5" />
+        {label}
+      </span>
+    )
+  }
+  return (
+    <NavLink
+      to={to}
+      end={to === '/'}
+      className={({ isActive }) =>
+        cn(
+          base,
+          'hover:text-foreground',
+          isActive && 'text-foreground',
+          isActive && layout === 'row' && 'bg-sidebar-accent font-medium',
+        )
+      }
+    >
+      <Icon className="size-5" />
+      {label}
+    </NavLink>
+  )
+}

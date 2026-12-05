@@ -4,31 +4,133 @@ from __future__ import annotations
 import argparse
 import datetime
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Any, Optional
 
-from textual import on
-from textual.app import App, ComposeResult
-from textual.events import Key
-from textual.binding import Binding
-from textual.containers import Container, Horizontal, Vertical, ScrollableContainer
-from textual.screen import Screen, ModalScreen
-from textual.widgets import (
-    Button,
-    DataTable,
-    Footer,
-    Header,
-    Input,
-    Label,
-    ListItem,
-    ListView,
-    RadioButton,
-    RadioSet,
-    Rule,
-    Static,
-    TextArea,
-)
+try:
+    from textual import on
+    from textual.app import App, ComposeResult
+    from textual.events import Key
+    from textual.binding import Binding
+    from textual.containers import Container, Horizontal, Vertical, ScrollableContainer
+    from textual.screen import Screen, ModalScreen
+    from textual.widgets import (
+        Button,
+        DataTable,
+        Footer,
+        Header,
+        Input,
+        Label,
+        ListItem,
+        ListView,
+        RadioButton,
+        RadioSet,
+        Rule,
+        Static,
+        TextArea,
+    )
+except ImportError:  # pragma: no cover - exercised indirectly when Textual is absent
+    def on(*_args, **_kwargs):
+        def decorator(func):
+            return func
 
+        return decorator
+
+    class _StubEvent:
+        pass
+
+    class _StubWidget:
+        Pressed = _StubEvent
+        Changed = _StubEvent
+        Selected = _StubEvent
+        Submitted = _StubEvent
+        RowSelected = _StubEvent
+
+        def __init__(self, *args, **kwargs):
+            self.args = args
+            self.kwargs = kwargs
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+    class Binding:  # type: ignore[override]
+        def __init__(self, *args, **kwargs):
+            self.args = args
+            self.kwargs = kwargs
+
+    class App:  # type: ignore[override]
+        def __init__(self, *args, **kwargs):
+            self.args = args
+            self.kwargs = kwargs
+
+        def run(self, *args, **kwargs):
+            raise ImportError("textual is required to run the TUI")
+
+    class Screen:  # type: ignore[override]
+        pass
+
+    class ModalScreen(Screen):  # type: ignore[override]
+        pass
+
+    ComposeResult = object
+    Key = object
+
+    class Container(_StubWidget):
+        pass
+
+    class Horizontal(_StubWidget):
+        pass
+
+    class Vertical(_StubWidget):
+        pass
+
+    class ScrollableContainer(_StubWidget):
+        pass
+
+    class Button(_StubWidget):
+        pass
+
+    class DataTable(_StubWidget):
+        pass
+
+    class Footer(_StubWidget):
+        pass
+
+    class Header(_StubWidget):
+        pass
+
+    class Input(_StubWidget):
+        pass
+
+    class Label(_StubWidget):
+        pass
+
+    class ListItem(_StubWidget):
+        pass
+
+    class ListView(_StubWidget):
+        pass
+
+    class RadioButton(_StubWidget):
+        pass
+
+    class RadioSet(_StubWidget):
+        pass
+
+    class Rule(_StubWidget):
+        pass
+
+    class Static(_StubWidget):
+        pass
+
+    class TextArea(_StubWidget):
+        pass
+
+from tbweightcalc.core import LIFT_PRESETS
 from tbweightcalc.sessions import SessionStore
+from tbweightcalc.sync import ServerLink
 from tbweightcalc.cli import (
     _apply_lift_adjustment,
     _ADJUSTMENT_PRESETS,
@@ -36,7 +138,10 @@ from tbweightcalc.cli import (
     copy_to_clipboard,
     default_pdf_path,
     format_exercise_name,
-    markdown_to_pdf,
+    load_config,
+    program_from_args,
+    save_program_pdf,
+    server_link,
     parse_one_rm_string,
     parse_weighted_pullup_string,
     INTERACTIVE_LIFT_SLOTS,
@@ -46,10 +151,12 @@ from tbweightcalc.cli import (
 # Constants
 # ---------------------------------------------------------------------------
 
-TEMPLATES = {
-    "1": {"label": "Classic", "exercises": ["squat", "bench press", "deadlift"]},
-    "2": {"label": "Front-Squat Block", "exercises": ["front squat", "overhead press", "deadlift"]},
-    "3": {"label": "Zercher Block", "exercises": ["zercher squat", "bench press", "deadlift"]},
+# Radio choice "1".."3" -> lift preset; "4" -> Custom.
+LIFT_PRESET_CHOICES = {
+    **{
+        str(i): {"label": preset.name, "exercises": list(preset.exercises)}
+        for i, preset in enumerate(LIFT_PRESETS, start=1)
+    },
     "4": {"label": "Custom", "exercises": []},
 }
 
@@ -161,14 +268,27 @@ RadioSet {
 @dataclass
 class AppState:
     store: SessionStore = field(default_factory=SessionStore)
-    lifts: list[dict] = field(default_factory=list)
+    # Server for saved sessions (api_url / TBCALC_API_URL); checked at the first save.
+    link: ServerLink = field(default_factory=lambda: server_link(None, load_config()))
+    lifts: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
     title: str = ""
     week: str = "all"
     out_mode: str = "b"
     loaded_session_name: Optional[str] = None
     mode: str = "new"          # "new" | "edit" | "duplicate" | "output"
-    template: str = "1"
+    lift_preset: str = "1"
     skip_save: bool = False
+
+
+def _save_session(screen: Any, name: Any = None) -> str:
+    """Save the lifts as a session (default name: the title), also on the server if one is set.
+
+    Returns the message: "Saved '<name>'." plus one line on the server result.
+    """
+    state: AppState = screen.app.state
+    session = state.store.save_session(str(name or state.title), state.lifts)
+    note = state.link.push_session(state.store, session).strip("[]")
+    return f"Saved '{session['name']}'." + (f"\n{note}" if note else "")
 
 
 # ---------------------------------------------------------------------------
@@ -361,7 +481,7 @@ class ActionScreen(Screen):
 
 
 class SetupScreen(Screen):
-    """Enter program title and choose template."""
+    """Enter program title and choose a lift preset."""
 
     BINDINGS = [
         Binding("escape", "app.back", "Back", priority=True),
@@ -371,7 +491,7 @@ class SetupScreen(Screen):
 
     def __init__(self, title_only: bool = False, duplicate: bool = False):
         super().__init__()
-        self._title_only = title_only      # edit/dup: skip template
+        self._title_only = title_only      # edit/dup: skip lift preset
         self._duplicate = duplicate
 
     def compose(self) -> ComposeResult:
@@ -393,9 +513,9 @@ class SetupScreen(Screen):
             yield Input(value=default_title, id="title-input", placeholder="Program title")
 
         if not self._title_only:
-            yield Static("Template", classes="section-label")
+            yield Static("Lift preset", classes="section-label")
             with Container(classes="card"):
-                with RadioSet(id="template-radio"):
+                with RadioSet(id="lift-preset-radio"):
                     yield RadioButton("Classic  (Squat / Bench / Deadlift / WPU)", id="t1", value=True)
                     yield RadioButton("Front-Squat Block  (Front Squat / OHP / Deadlift / WPU)", id="t2")
                     yield RadioButton("Zercher Block  (Zercher Squat / Bench / Deadlift / WPU)", id="t3")
@@ -418,29 +538,29 @@ class SetupScreen(Screen):
             state.title = f"Tactical Barbell Max Strength: {datetime.date.today():%Y-%m-%d}"
 
         if self._title_only:
-            # edit / duplicate: skip template, go straight to adjustment (dup) or review (edit)
+            # edit / duplicate: skip lift preset, go straight to adjustment (dup) or review (edit)
             if self._duplicate:
                 self.app.push_screen(AdjustmentScreen())
             else:
                 self.app.push_screen(ReviewScreen())
             return
 
-        # Pick template
-        rs = self.query_one("#template-radio", RadioSet)
+        # Pick lift preset
+        rs = self.query_one("#lift-preset-radio", RadioSet)
         pressed = rs.pressed_button
-        template_id = "t1"
+        choice_id = "t1"
         if pressed:
-            template_id = pressed.id or "t1"
-        state.template = template_id[-1]   # "1" / "2" / "3" / "4"
+            choice_id = pressed.id or "t1"
+        state.lift_preset = choice_id[-1]   # "1" / "2" / "3" / "4"
 
-        if state.template == "4":
+        if state.lift_preset == "4":
             self.app.push_screen(CustomLiftScreen())
         else:
             self.app.push_screen(LiftEntryScreen())
 
 
 class LiftEntryScreen(Screen):
-    """Enter 1RM for each lift in the chosen preset template."""
+    """Enter 1RM for each lift in the chosen lift preset."""
 
     BINDINGS = [
         Binding("escape", "app.back", "Back", priority=True),
@@ -450,15 +570,14 @@ class LiftEntryScreen(Screen):
 
     def __init__(self) -> None:
         super().__init__()
-        state_template = None  # resolved at compose time
 
     def compose(self) -> ComposeResult:
         state = self.app.state
-        exercises = TEMPLATES[state.template]["exercises"]
-        template_label = TEMPLATES[state.template]["label"]
+        exercises = LIFT_PRESET_CHOICES[state.lift_preset]["exercises"]
+        preset_label = LIFT_PRESET_CHOICES[state.lift_preset]["label"]
 
         yield Header(show_clock=False)
-        yield Static(f"Lift Data — {template_label}", classes="screen-title")
+        yield Static(f"Lift Data — {preset_label}", classes="screen-title")
         yield Rule()
         yield Static("Enter 1RM or a set (e.g. '455' or '240 5').  Leave blank to skip.", classes="section-label")
 
@@ -499,7 +618,7 @@ class LiftEntryScreen(Screen):
     @on(Button.Pressed, "#btn-next")
     def action_go_next(self) -> None:
         state = self.app.state
-        exercises = TEMPLATES[state.template]["exercises"]
+        exercises = LIFT_PRESET_CHOICES[state.lift_preset]["exercises"]
         lifts: list[dict] = []
 
         for ex in exercises:
@@ -555,7 +674,7 @@ class LiftEntryScreen(Screen):
 
 
 class CustomLiftScreen(Screen):
-    """Template 4: slot-based custom exercise selection."""
+    """Custom (choice 4): slot-based exercise selection."""
 
     BINDINGS = [
         Binding("escape", "app.back", "Back", priority=True),
@@ -846,8 +965,7 @@ class EditLiftsScreen(Screen):
 
         state.lifts = new_lifts
         # auto-save the edited session back to the same name
-        state.store.save_session(state.title, state.lifts)
-        self.notify(f"Saved '{state.title}'.")
+        self.notify(_save_session(self))
         state.skip_save = True
         self.app.push_screen(GenerateScreen())
 
@@ -1087,8 +1205,7 @@ class ReviewScreen(Screen):
     def action_go_continue(self) -> None:
         state = self.app.state
         if state.mode == "duplicate":
-            state.store.save_session(state.title, state.lifts)
-            self.notify(f"Saved '{state.title}'.")
+            self.notify(_save_session(self))
             state.loaded_session_name = state.title
             state.skip_save = True
         self.app.push_screen(GenerateScreen())
@@ -1216,10 +1333,8 @@ class OutputScreen(Screen):
     def _save_pdf(self) -> None:
         state = self.app.state
         try:
-            pdf_body = build_program_markdown(self._args, for_pdf=True)
             pdf_path = default_pdf_path(state.title)
-            pdf_path.parent.mkdir(parents=True, exist_ok=True)
-            markdown_to_pdf(pdf_body, str(pdf_path), title=state.title)
+            save_program_pdf(program_from_args(self._args), pdf_path, self._args.title, load_config().formatting)
             self.notify(f"PDF saved: {pdf_path.name}")
         except Exception as e:
             self.notify(f"PDF failed: {e}", severity="error")
@@ -1274,13 +1389,11 @@ class SaveSessionModal(ModalScreen):
 
     @on(Button.Pressed, "#btn-save")
     def save(self) -> None:
-        state = self.app.state
         name = self.query_one("#session-name", Input).value.strip()
         if not name:
             self.app.notify("Enter a session name.", severity="warning")
             return
-        state.store.save_session(name, state.lifts)
-        self.app.notify(f"Saved '{name}'.")
+        self.app.notify(_save_session(self, name))
         self.dismiss(name)
 
 

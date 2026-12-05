@@ -1,0 +1,127 @@
+import { ArrowLeft, GitCompare, Trash2 } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { toast } from 'sonner'
+
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
+import { ProgramResults } from '@/features/new-block/program-results'
+import { NextBlockButton } from '@/features/next-block/next-block-button'
+import { OutputActions } from '@/features/output/output-actions'
+import { formatDate } from '@/lib/dates'
+import { useOnline } from '@/lib/use-online'
+
+import { type BlockOut, useBlock, useDeleteBlock } from './queries'
+import { RegenerateBlockButton } from './regenerate-block-button'
+
+export function BlockDetailScreen() {
+  const id = Number(useParams().blockId)
+  const block = useBlock(id)
+
+  if (block.data === null) {
+    return (
+      <div className="mx-auto flex max-w-3xl flex-col items-center gap-4 py-12">
+        <p className="text-muted-foreground">That Block no longer exists.</p>
+        <Button asChild variant="outline" className="h-11">
+          <Link to="/blocks">Back to Blocks</Link>
+        </Button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+      <Button asChild variant="ghost" className="h-11 w-fit gap-2 px-2">
+        <Link to="/blocks">
+          <ArrowLeft /> Blocks
+        </Link>
+      </Button>
+      {block.data && <BlockHeader block={block.data} />}
+      <ProgramResults
+        program={block.data?.program}
+        pending={block.isFetching}
+        hasInput
+        error={block.error?.message ?? null}
+        heading="Program"
+        actions={
+          block.data && (
+            <OutputActions
+              source={{ kind: 'block', id: block.data.id, title: block.data.title }}
+              text={block.data.program.text}
+              markdown={block.data.program.markdown}
+            />
+          )
+        }
+      />
+    </div>
+  )
+}
+
+function BlockHeader({ block }: { block: BlockOut }) {
+  return (
+    <header className="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">{block.title}</h1>
+        <p className="text-sm text-muted-foreground">Starts {formatDate(block.start_date)}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <RegenerateBlockButton block={block} />
+        <NextBlockButton block={block} />
+        <Button asChild variant="outline" className="h-11 gap-2">
+          <Link to={`/blocks/compare?to=${String(block.id)}`}>
+            <GitCompare /> Compare
+          </Link>
+        </Button>
+        <DeleteBlockButton block={block} />
+      </div>
+    </header>
+  )
+}
+
+function DeleteBlockButton({ block }: { block: BlockOut }) {
+  const remove = useDeleteBlock()
+  const navigate = useNavigate()
+  const online = useOnline()
+
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button variant="outline" className="h-11 gap-2 text-destructive" disabled={!online}>
+          <Trash2 /> Delete
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete {block.title}?</AlertDialogTitle>
+          <AlertDialogDescription>This removes the Block and its program. You can't undo it.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel className="h-11">Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            className="h-11"
+            onClick={() => {
+              remove.mutate(block.id, {
+                onSuccess: () => {
+                  toast.success(`Deleted ${block.title}`)
+                  void navigate('/blocks')
+                },
+                onError: (error) => toast.error(error.message),
+              })
+            }}
+          >
+            Delete
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}

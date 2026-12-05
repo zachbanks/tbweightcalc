@@ -1,0 +1,31 @@
+# Run the app: `docker compose up -d`, then open http://localhost:8000.
+# Settings come from .env (optional; see .env.example).
+# Private HTTPS on your tailnet: add the overlay,
+#   docker compose -f compose.yaml -f compose.tailscale.yaml up -d
+# Build the image from this checkout instead of pulling it: add compose.build.yaml.
+name: tbweightcalc
+
+services:
+  app:
+    image: ghcr.io/zachbanks/tbweightcalc:${TBCALC_TAG:-latest}
+    restart: unless-stopped
+    # Only the app's own settings. Do not use env_file: .env also holds TS_AUTHKEY.
+    environment:
+      AUTH_MODE: ${AUTH_MODE:-single}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1,::1}
+    ports:
+      - "${TBCALC_PORT:-8000}:8000"
+    volumes:
+      - data:/data
+    # Hardening: the app writes only to /data (the volume) and temp files
+    # (typst PDF export) to /tmp.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  # SQLite database (tbweightcalc.db). Back this volume up.
+  data:

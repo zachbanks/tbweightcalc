@@ -1,0 +1,2804 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "tbweightcalc",
+    "summary": "Tactical Barbell Max Strength calculator (unofficial)",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/programs/calculate": {
+      "post": {
+        "summary": "Calculate",
+        "description": "Calculate a Max Strength program in the user's output settings. Nothing is saved.\n\nAn untitled PDF gets the title from the settings' title template.",
+        "operationId": "calculateProgram",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "text",
+                "markdown",
+                "pdf"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalculateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The program as JSON (default), or as a file for format=text, markdown or pdf",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramOut"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lifts": {
+      "get": {
+        "summary": "Lifts",
+        "description": "Lifts the template supports, and the lift presets.",
+        "operationId": "listLifts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiftsOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/blocks": {
+      "get": {
+        "tags": [
+          "blocks"
+        ],
+        "summary": "List Blocks",
+        "operationId": "listBlocks",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BlockSummary"
+                  },
+                  "type": "array",
+                  "title": "Response Listblocks"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "blocks"
+        ],
+        "summary": "Create Block",
+        "operationId": "createBlock",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/blocks/{block_id}": {
+      "get": {
+        "tags": [
+          "blocks"
+        ],
+        "summary": "Get Block",
+        "operationId": "getBlock",
+        "parameters": [
+          {
+            "name": "block_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Block Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "blocks"
+        ],
+        "summary": "Delete Block",
+        "operationId": "deleteBlock",
+        "parameters": [
+          {
+            "name": "block_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Block Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/blocks/{block_id}/export": {
+      "get": {
+        "tags": [
+          "blocks"
+        ],
+        "summary": "Export Block",
+        "description": "The saved program as a file, rendered from the snapshot in the user's output settings.",
+        "operationId": "exportBlock",
+        "parameters": [
+          {
+            "name": "block_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Block Id"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "text",
+                "markdown",
+                "pdf"
+              ],
+              "type": "string",
+              "default": "pdf",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The program as JSON (default), or as a file for format=text, markdown or pdf",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/blocks/{block_id}/regenerate": {
+      "get": {
+        "tags": [
+          "blocks"
+        ],
+        "summary": "Preview Regenerate",
+        "description": "Build the Block again with the current math. Nothing is saved.",
+        "operationId": "previewRegenerateBlock",
+        "parameters": [
+          {
+            "name": "block_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Block Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegenerateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "blocks"
+        ],
+        "summary": "Regenerate",
+        "description": "Replace the snapshot with the current math and update the core version.",
+        "operationId": "regenerateBlock",
+        "parameters": [
+          {
+            "name": "block_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Block Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bars": {
+      "get": {
+        "tags": [
+          "bars"
+        ],
+        "summary": "List Bars",
+        "operationId": "listBars",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BarOut"
+                  },
+                  "type": "array",
+                  "title": "Response Listbars"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "bars"
+        ],
+        "summary": "Create Bar",
+        "operationId": "createBar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BarIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BarOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bars/{bar_id}": {
+      "put": {
+        "tags": [
+          "bars"
+        ],
+        "summary": "Update Bar",
+        "operationId": "updateBar",
+        "parameters": [
+          {
+            "name": "bar_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Bar Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BarIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BarOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "bars"
+        ],
+        "summary": "Delete Bar",
+        "operationId": "deleteBar",
+        "parameters": [
+          {
+            "name": "bar_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Bar Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bodyweight": {
+      "get": {
+        "tags": [
+          "bodyweight"
+        ],
+        "summary": "List Bodyweight",
+        "description": "Entries newest first: the first one is the latest bodyweight.",
+        "operationId": "listBodyweight",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BodyweightOut"
+                  },
+                  "type": "array",
+                  "title": "Response Listbodyweight"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "bodyweight"
+        ],
+        "summary": "Create Bodyweight",
+        "operationId": "createBodyweight",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BodyweightIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyweightOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bodyweight/{entry_id}": {
+      "put": {
+        "tags": [
+          "bodyweight"
+        ],
+        "summary": "Update Bodyweight",
+        "operationId": "updateBodyweight",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BodyweightIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyweightOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "bodyweight"
+        ],
+        "summary": "Delete Bodyweight",
+        "operationId": "deleteBodyweight",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/one-rm-entries": {
+      "get": {
+        "tags": [
+          "history"
+        ],
+        "summary": "List Entries",
+        "description": "Newest first.",
+        "operationId": "listOneRmEntries",
+        "parameters": [
+          {
+            "name": "exercise",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Exercise"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OneRmEntryOut"
+                  },
+                  "title": "Response Listonermentries"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "history"
+        ],
+        "summary": "Create Entry",
+        "operationId": "createOneRmEntry",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OneRmEntryIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OneRmEntryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/one-rm-entries/{entry_id}": {
+      "put": {
+        "tags": [
+          "history"
+        ],
+        "summary": "Update Entry",
+        "operationId": "updateOneRmEntry",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OneRmEntryIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OneRmEntryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "history"
+        ],
+        "summary": "Delete Entry",
+        "operationId": "deleteOneRmEntry",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tools/plates": {
+      "post": {
+        "summary": "Plates",
+        "description": "Plates per side for a total weight. ``remainder`` is what the plates can't make.",
+        "operationId": "calculatePlates",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tools/one-rm": {
+      "post": {
+        "summary": "One Rm",
+        "description": "Estimate a 1RM from weight x reps (Epley), with 70% to 100% of it.",
+        "operationId": "estimateOneRm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OneRmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OneRmOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Get Me",
+        "operationId": "getMe",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Get Settings",
+        "operationId": "getSettings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutputSettings"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Update Settings",
+        "operationId": "updateSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutputSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutputSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/about": {
+      "get": {
+        "tags": [
+          "about"
+        ],
+        "summary": "About",
+        "operationId": "getAbout",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AboutOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/export": {
+      "get": {
+        "tags": [
+          "data"
+        ],
+        "summary": "Export Data",
+        "description": "Everything you own, as one JSON file.",
+        "operationId": "exportData",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportFile"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/import": {
+      "post": {
+        "tags": [
+          "data"
+        ],
+        "summary": "Import Data",
+        "description": "Add what is not in your account yet. Without ``apply=true`` this is a preview and saves nothing.\n\nItems that break the rules of the normal endpoints are left out and listed in ``errors``.",
+        "operationId": "importData",
+        "parameters": [
+          {
+            "name": "apply",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Apply"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportReport"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The file is over 10 MB"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "A tbweightcalc export, or the CLI's sessions.json",
+                "title": "Body"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AboutOut": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "repository_url": {
+            "type": "string",
+            "title": "Repository Url"
+          },
+          "official_url": {
+            "type": "string",
+            "title": "Official Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "repository_url",
+          "official_url"
+        ],
+        "title": "AboutOut"
+      },
+      "BarIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "weight": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Weight"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "weight"
+        ],
+        "title": "BarIn"
+      },
+      "BarOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "weight"
+        ],
+        "title": "BarOut"
+      },
+      "BlockIn": {
+        "properties": {
+          "lifts": {
+            "items": {
+              "$ref": "#/components/schemas/LiftIn"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Lifts"
+          },
+          "weeks": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weeks"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lifts"
+        ],
+        "title": "BlockIn",
+        "description": "A Block to save. ``start_date`` defaults to today."
+      },
+      "BlockOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "template_id": {
+            "type": "string",
+            "title": "Template Id"
+          },
+          "template_version": {
+            "type": "integer",
+            "title": "Template Version"
+          },
+          "core_version": {
+            "type": "string",
+            "title": "Core Version"
+          },
+          "weeks": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weeks"
+          },
+          "lifts": {
+            "items": {
+              "$ref": "#/components/schemas/SavedLift"
+            },
+            "type": "array",
+            "title": "Lifts"
+          },
+          "program": {
+            "$ref": "#/components/schemas/ProgramOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "start_date",
+          "created_at",
+          "updated_at",
+          "template_id",
+          "template_version",
+          "core_version",
+          "weeks",
+          "lifts",
+          "program"
+        ],
+        "title": "BlockOut"
+      },
+      "BlockSummary": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "lifts": {
+            "items": {
+              "$ref": "#/components/schemas/LiftSummary"
+            },
+            "type": "array",
+            "title": "Lifts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "start_date",
+          "created_at",
+          "lifts"
+        ],
+        "title": "BlockSummary"
+      },
+      "BodyweightIn": {
+        "properties": {
+          "measured_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured On"
+          },
+          "weight": {
+            "type": "number",
+            "maximum": 1000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Weight"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weight"
+        ],
+        "title": "BodyweightIn",
+        "description": "A bodyweight in lb. ``measured_on`` defaults to today."
+      },
+      "BodyweightOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "measured_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Measured On"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "measured_on",
+          "weight"
+        ],
+        "title": "BodyweightOut"
+      },
+      "CalculateIn": {
+        "properties": {
+          "lifts": {
+            "items": {
+              "$ref": "#/components/schemas/LiftIn"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Lifts"
+          },
+          "weeks": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weeks"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lifts"
+        ],
+        "title": "CalculateIn"
+      },
+      "ExportBar": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "weight"
+        ],
+        "title": "ExportBar"
+      },
+      "ExportBlock": {
+        "properties": {
+          "ref": {
+            "type": "integer",
+            "title": "Ref",
+            "description": "Id in the exporting account; history entries point at it"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "template_id": {
+            "type": "string",
+            "title": "Template Id"
+          },
+          "template_version": {
+            "type": "integer",
+            "title": "Template Version"
+          },
+          "core_version": {
+            "type": "string",
+            "title": "Core Version"
+          },
+          "weeks": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weeks"
+          },
+          "lifts": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Lifts"
+          },
+          "program": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Program",
+            "description": "The saved Program snapshot"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "title",
+          "start_date",
+          "template_id",
+          "template_version",
+          "core_version",
+          "weeks",
+          "lifts",
+          "program",
+          "created_at"
+        ],
+        "title": "ExportBlock"
+      },
+      "ExportBodyweight": {
+        "properties": {
+          "measured_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Measured On"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight"
+          }
+        },
+        "type": "object",
+        "required": [
+          "measured_on",
+          "weight"
+        ],
+        "title": "ExportBodyweight"
+      },
+      "ExportFile": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "const": "tbweightcalc-export",
+            "title": "Format",
+            "default": "tbweightcalc-export"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "default": 1
+          },
+          "exported_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Exported At"
+          },
+          "settings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutputSettings"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bars": {
+            "items": {
+              "$ref": "#/components/schemas/ExportBar"
+            },
+            "type": "array",
+            "title": "Bars"
+          },
+          "bodyweight": {
+            "items": {
+              "$ref": "#/components/schemas/ExportBodyweight"
+            },
+            "type": "array",
+            "title": "Bodyweight"
+          },
+          "one_rm_entries": {
+            "items": {
+              "$ref": "#/components/schemas/ExportOneRmEntry"
+            },
+            "type": "array",
+            "title": "One Rm Entries"
+          },
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/ExportBlock"
+            },
+            "type": "array",
+            "title": "Blocks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exported_at",
+          "settings",
+          "bars",
+          "bodyweight",
+          "one_rm_entries",
+          "blocks"
+        ],
+        "title": "ExportFile",
+        "description": "Everything one user owns. Import accepts this file, or the CLI's sessions.json."
+      },
+      "ExportOneRmEntry": {
+        "properties": {
+          "exercise": {
+            "type": "string",
+            "title": "Exercise"
+          },
+          "entry_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Entry Date"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight"
+          },
+          "body_weight": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Weight"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base"
+          },
+          "reps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reps"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "change_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Unit"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          },
+          "block_ref": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block Ref",
+            "description": "ref of the Block that recorded this entry"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exercise",
+          "entry_date",
+          "kind",
+          "weight"
+        ],
+        "title": "ExportOneRmEntry"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "ImportCount": {
+        "properties": {
+          "added": {
+            "type": "integer",
+            "title": "Added",
+            "default": 0
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "description": "Already in the account",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "ImportCount"
+      },
+      "ImportReport": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "export",
+              "cli-sessions"
+            ],
+            "title": "Source"
+          },
+          "applied": {
+            "type": "boolean",
+            "title": "Applied",
+            "description": "False for a preview: nothing was saved"
+          },
+          "blocks": {
+            "$ref": "#/components/schemas/ImportCount"
+          },
+          "bars": {
+            "$ref": "#/components/schemas/ImportCount"
+          },
+          "bodyweight": {
+            "$ref": "#/components/schemas/ImportCount"
+          },
+          "one_rm_entries": {
+            "$ref": "#/components/schemas/ImportCount"
+          },
+          "settings": {
+            "type": "string",
+            "enum": [
+              "replaced",
+              "unchanged",
+              "none"
+            ],
+            "title": "Settings"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors",
+            "description": "Items that could not be read; they are left out"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "applied",
+          "blocks",
+          "bars",
+          "bodyweight",
+          "one_rm_entries",
+          "settings"
+        ],
+        "title": "ImportReport"
+      },
+      "LiftIn": {
+        "properties": {
+          "exercise": {
+            "type": "string",
+            "title": "Exercise"
+          },
+          "one_rm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 2000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "One Rm"
+          },
+          "one_rm_input": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "One Rm Input"
+          },
+          "body_weight": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Weight"
+          },
+          "bar_weight": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Bar Weight",
+            "default": 45.0
+          },
+          "bar_label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exercise"
+        ],
+        "title": "LiftIn",
+        "description": "One lift. Give ``one_rm`` (total lb) or ``one_rm_input`` (text, as typed in the CLI).\n\nFor a weighted pull-up, ``one_rm`` is bodyweight + added weight, while ``one_rm_input``\nis the added weight only (``45x3``, ``bw``) and needs ``body_weight``."
+      },
+      "LiftInfo": {
+        "properties": {
+          "exercise": {
+            "type": "string",
+            "title": "Exercise"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exercise",
+          "kind"
+        ],
+        "title": "LiftInfo"
+      },
+      "LiftSummary": {
+        "properties": {
+          "exercise": {
+            "type": "string",
+            "title": "Exercise"
+          },
+          "one_rm": {
+            "type": "number",
+            "title": "One Rm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exercise",
+          "one_rm"
+        ],
+        "title": "LiftSummary"
+      },
+      "LiftWeekOut": {
+        "properties": {
+          "exercise": {
+            "type": "string",
+            "title": "Exercise"
+          },
+          "one_rm": {
+            "type": "number",
+            "title": "One Rm"
+          },
+          "body_weight": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Weight"
+          },
+          "bar_weight": {
+            "type": "number",
+            "title": "Bar Weight"
+          },
+          "bar_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Label"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/SetOut"
+            },
+            "type": "array",
+            "title": "Sets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exercise",
+          "one_rm",
+          "body_weight",
+          "bar_weight",
+          "bar_label",
+          "sets"
+        ],
+        "title": "LiftWeekOut"
+      },
+      "LiftsOut": {
+        "properties": {
+          "lifts": {
+            "items": {
+              "$ref": "#/components/schemas/LiftInfo"
+            },
+            "type": "array",
+            "title": "Lifts"
+          },
+          "presets": {
+            "items": {
+              "$ref": "#/components/schemas/PresetOut"
+            },
+            "type": "array",
+            "title": "Presets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lifts",
+          "presets"
+        ],
+        "title": "LiftsOut"
+      },
+      "MeOut": {
+        "properties": {
+          "login": {
+            "type": "string",
+            "title": "Login"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "auth_mode": {
+            "type": "string",
+            "enum": [
+              "single",
+              "tailscale"
+            ],
+            "title": "Auth Mode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "login",
+          "display_name",
+          "auth_mode"
+        ],
+        "title": "MeOut"
+      },
+      "OneRmEntryIn": {
+        "properties": {
+          "exercise": {
+            "type": "string",
+            "title": "Exercise"
+          },
+          "entry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Date",
+            "description": "Defaults to today"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "tested",
+              "estimated",
+              "adjusted"
+            ],
+            "title": "Kind"
+          },
+          "weight": {
+            "type": "number",
+            "maximum": 2000.0,
+            "minimum": 0.0,
+            "title": "Weight"
+          },
+          "reps": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 30.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reps"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "minimum": -1000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "change_unit": {
+            "type": "string",
+            "enum": [
+              "lb",
+              "percent"
+            ],
+            "title": "Change Unit",
+            "default": "lb"
+          },
+          "body_weight": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Weight"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "exercise",
+          "kind",
+          "weight"
+        ],
+        "title": "OneRmEntryIn",
+        "description": "A manual 1RM entry.\n\n- ``tested``: ``weight`` is the 1RM.\n- ``estimated``: ``weight`` x ``reps`` (Epley).\n- ``adjusted``: ``weight`` is the base; add ``change`` lb or percent.\n\nFor the weighted pull-up, ``weight`` is the added weight and ``body_weight`` is required."
+      },
+      "OneRmEntryOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "exercise": {
+            "type": "string",
+            "title": "Exercise"
+          },
+          "entry_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Entry Date"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "tested",
+              "estimated",
+              "adjusted",
+              "block"
+            ],
+            "title": "Kind"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight",
+            "description": "The 1RM, or the added weight for the weighted pull-up"
+          },
+          "body_weight": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Weight"
+          },
+          "one_rm": {
+            "type": "number",
+            "title": "One Rm",
+            "description": "Total 1RM: weight plus bodyweight for the weighted pull-up"
+          },
+          "reps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reps"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base",
+            "description": "Set weight (estimated) or base (adjusted)"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "change_unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "lb",
+                  "percent"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Unit"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "block_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "exercise",
+          "entry_date",
+          "kind",
+          "weight",
+          "body_weight",
+          "one_rm",
+          "reps",
+          "base",
+          "change",
+          "change_unit",
+          "note",
+          "block_id"
+        ],
+        "title": "OneRmEntryOut"
+      },
+      "OneRmIn": {
+        "properties": {
+          "weight": {
+            "type": "number",
+            "maximum": 2000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Weight"
+          },
+          "reps": {
+            "type": "integer",
+            "title": "Reps",
+            "description": "1 to 30"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weight",
+          "reps"
+        ],
+        "title": "OneRmIn"
+      },
+      "OneRmOut": {
+        "properties": {
+          "one_rm": {
+            "type": "number",
+            "title": "One Rm",
+            "description": "Estimated 1RM, rounded to the pound as programs use it"
+          },
+          "one_rm_exact": {
+            "type": "number",
+            "title": "One Rm Exact"
+          },
+          "percentages": {
+            "items": {
+              "$ref": "#/components/schemas/PercentOut"
+            },
+            "type": "array",
+            "title": "Percentages",
+            "description": "70% to 100% of the 1RM, rounded to 5 lb"
+          }
+        },
+        "type": "object",
+        "required": [
+          "one_rm",
+          "one_rm_exact",
+          "percentages"
+        ],
+        "title": "OneRmOut"
+      },
+      "OutputSettings": {
+        "properties": {
+          "weight_unit": {
+            "type": "string",
+            "enum": [
+              "lbs",
+              "pounds_sign",
+              "pounds"
+            ],
+            "title": "Weight Unit",
+            "description": "lbs: '135 lbs', pounds_sign: '135#', pounds: '135 pounds'",
+            "default": "lbs"
+          },
+          "show_weight_decimals": {
+            "type": "boolean",
+            "title": "Show Weight Decimals",
+            "description": "Show 135 as '135.0'",
+            "default": false
+          },
+          "bar_indicator": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Bar Indicator",
+            "description": "'SQUAT (35 lbs bar)'",
+            "default": "bar"
+          },
+          "title_template": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title Template",
+            "description": "Title for an untitled Block or PDF; {date} becomes the date",
+            "default": "Tactical Barbell Max Strength: {date}"
+          },
+          "date_format": {
+            "type": "string",
+            "enum": [
+              "%Y-%m-%d",
+              "%m/%d/%Y",
+              "%d/%m/%Y",
+              "%B %d, %Y",
+              "%b %d, %Y",
+              "%d %B %Y"
+            ],
+            "title": "Date Format",
+            "description": "strftime format for the date in the title",
+            "default": "%Y-%m-%d"
+          }
+        },
+        "type": "object",
+        "title": "OutputSettings",
+        "description": "How text, Markdown and PDF output looks. The defaults match the CLI."
+      },
+      "PercentOut": {
+        "properties": {
+          "percent": {
+            "type": "integer",
+            "title": "Percent"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight"
+          }
+        },
+        "type": "object",
+        "required": [
+          "percent",
+          "weight"
+        ],
+        "title": "PercentOut"
+      },
+      "PlatesIn": {
+        "properties": {
+          "weight": {
+            "type": "number",
+            "maximum": 2000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Weight",
+            "description": "Total weight to load, bar included (lb)"
+          },
+          "bar_weight": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Bar Weight",
+            "default": 45.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "weight"
+        ],
+        "title": "PlatesIn"
+      },
+      "PlatesOut": {
+        "properties": {
+          "weight": {
+            "type": "number",
+            "title": "Weight"
+          },
+          "bar_weight": {
+            "type": "number",
+            "title": "Bar Weight"
+          },
+          "per_side": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Per Side",
+            "description": "Plates on each side of the bar, heaviest first"
+          },
+          "loaded_weight": {
+            "type": "number",
+            "title": "Loaded Weight",
+            "description": "What the bar and plates actually weigh"
+          },
+          "remainder": {
+            "type": "number",
+            "title": "Remainder",
+            "description": "Weight the plates can't make (weight - loaded_weight)"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "Plate breakdown as the program prints it, e.g. '(45 x 3) 2.5' or 'Bar'"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weight",
+          "bar_weight",
+          "per_side",
+          "loaded_weight",
+          "remainder",
+          "text"
+        ],
+        "title": "PlatesOut"
+      },
+      "PresetOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "exercises": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Exercises"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "exercises"
+        ],
+        "title": "PresetOut"
+      },
+      "ProgramOut": {
+        "properties": {
+          "template_id": {
+            "type": "string",
+            "title": "Template Id"
+          },
+          "template_version": {
+            "type": "integer",
+            "title": "Template Version"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/WeekOut"
+            },
+            "type": "array",
+            "title": "Weeks"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "Plain text for phone notes"
+          },
+          "markdown": {
+            "type": "string",
+            "title": "Markdown"
+          }
+        },
+        "type": "object",
+        "required": [
+          "template_id",
+          "template_version",
+          "weeks",
+          "text",
+          "markdown"
+        ],
+        "title": "ProgramOut"
+      },
+      "RegenerateOut": {
+        "properties": {
+          "program": {
+            "$ref": "#/components/schemas/ProgramOut",
+            "description": "The program the current math builds"
+          },
+          "lifts": {
+            "items": {
+              "$ref": "#/components/schemas/SavedLift"
+            },
+            "type": "array",
+            "title": "Lifts"
+          },
+          "core_version": {
+            "type": "string",
+            "title": "Core Version"
+          },
+          "previous_core_version": {
+            "type": "string",
+            "title": "Previous Core Version"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/SetChange"
+            },
+            "type": "array",
+            "title": "Changes",
+            "description": "Sets that differ from the saved snapshot; empty when none do"
+          }
+        },
+        "type": "object",
+        "required": [
+          "program",
+          "lifts",
+          "core_version",
+          "previous_core_version",
+          "changes"
+        ],
+        "title": "RegenerateOut"
+      },
+      "SavedLift": {
+        "properties": {
+          "exercise": {
+            "type": "string",
+            "title": "Exercise"
+          },
+          "one_rm": {
+            "type": "number",
+            "title": "One Rm"
+          },
+          "one_rm_input": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "One Rm Input"
+          },
+          "body_weight": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Weight"
+          },
+          "bar_weight": {
+            "type": "number",
+            "title": "Bar Weight",
+            "default": 45.0
+          },
+          "bar_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exercise",
+          "one_rm"
+        ],
+        "title": "SavedLift",
+        "description": "A lift as saved: ``one_rm`` is the resolved total, ``one_rm_input`` the text as typed."
+      },
+      "SetChange": {
+        "properties": {
+          "week": {
+            "type": "integer",
+            "title": "Week"
+          },
+          "exercise": {
+            "type": "string",
+            "title": "Exercise"
+          },
+          "set_number": {
+            "type": "integer",
+            "title": "Set Number",
+            "description": "1-based position of the set in the lift's week"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SetOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SetOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "week",
+          "exercise",
+          "set_number",
+          "before",
+          "after"
+        ],
+        "title": "SetChange",
+        "description": "One set line that differs. ``before`` or ``after`` is null when only one side has the set."
+      },
+      "SetOut": {
+        "properties": {
+          "set_rep": {
+            "type": "string",
+            "title": "Set Rep"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight"
+          },
+          "plate_breakdown": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plate Breakdown"
+          },
+          "is_top_set": {
+            "type": "boolean",
+            "title": "Is Top Set"
+          }
+        },
+        "type": "object",
+        "required": [
+          "set_rep",
+          "weight",
+          "plate_breakdown",
+          "is_top_set"
+        ],
+        "title": "SetOut"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "WeekOut": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "percent": {
+            "type": "integer",
+            "title": "Percent"
+          },
+          "lifts": {
+            "items": {
+              "$ref": "#/components/schemas/LiftWeekOut"
+            },
+            "type": "array",
+            "title": "Lifts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "percent",
+          "lifts"
+        ],
+        "title": "WeekOut"
+      }
+    }
+  }
+}
