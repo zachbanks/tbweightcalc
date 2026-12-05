@@ -16,6 +16,7 @@ from .models import Block
 from .output import FILE_RESPONSES, file_response
 from .programs import program_out
 from .schemas import BlockIn, BlockOut, BlockSummary, LiftSummary, SavedLift
+from .settings import OutputSettings, SettingsDep
 
 router = APIRouter(prefix="/blocks", tags=["blocks"])
 
@@ -25,13 +26,13 @@ def core_version() -> str:
 
 
 @router.post("", operation_id="createBlock", status_code=status.HTTP_201_CREATED)
-def create_block(body: BlockIn, session: SessionDep, user: UserDep) -> BlockOut:
+def create_block(body: BlockIn, session: SessionDep, user: UserDep, settings: SettingsDep) -> BlockOut:
     start = body.start_date or date.today()
     lifts = [lift.to_core() for lift in body.lifts]
     program = build_program(lifts, weeks=body.weeks)
     block = Block(
         user_id=user.id,
-        title=(body.title or "").strip() or f"Block {start.isoformat()}",
+        title=(body.title or "").strip() or settings.title_for(start),
         start_date=start,
         template_id=MAX_STRENGTH.id,
         template_version=MAX_STRENGTH.version,
@@ -44,7 +45,7 @@ def create_block(body: BlockIn, session: SessionDep, user: UserDep) -> BlockOut:
     session.flush()
     record_block(session, block)
     session.commit()
-    return block_out(block)
+    return block_out(block, settings)
 
 
 @router.get("", operation_id="listBlocks")
@@ -65,17 +66,21 @@ def list_blocks(session: SessionDep, user: UserDep) -> list[BlockSummary]:
 
 
 @router.get("/{block_id}", operation_id="getBlock")
-def get_block(block_id: int, session: SessionDep, user: UserDep) -> BlockOut:
-    return block_out(owned_block(session, user, block_id))
+def get_block(block_id: int, session: SessionDep, user: UserDep, settings: SettingsDep) -> BlockOut:
+    return block_out(owned_block(session, user, block_id), settings)
 
 
 @router.get("/{block_id}/export", operation_id="exportBlock", responses=FILE_RESPONSES, response_class=Response)
 def export_block(
-    block_id: int, session: SessionDep, user: UserDep, format: Literal["text", "markdown", "pdf"] = "pdf"
+    block_id: int,
+    session: SessionDep,
+    user: UserDep,
+    settings: SettingsDep,
+    format: Literal["text", "markdown", "pdf"] = "pdf",
 ) -> Response:
-    """The saved program as a file, rendered from the snapshot."""
+    """The saved program as a file, rendered from the snapshot in the user's output settings."""
     block = owned_block(session, user, block_id)
-    return file_response(program_from_dict(block.program), block.title, format)
+    return file_response(program_from_dict(block.program), block.title, format, settings.formatting())
 
 
 @router.delete("/{block_id}", operation_id="deleteBlock", status_code=status.HTTP_204_NO_CONTENT)
@@ -92,7 +97,7 @@ def owned_block(session: SessionDep, user: UserDep, block_id: int) -> Block:
     return block
 
 
-def block_out(block: Block) -> BlockOut:
+def block_out(block: Block, settings: OutputSettings) -> BlockOut:
     program = program_from_dict(block.program)
     return BlockOut(
         id=block.id,
@@ -105,7 +110,7 @@ def block_out(block: Block) -> BlockOut:
         core_version=block.core_version,
         weeks=block.weeks,
         lifts=_saved_lifts(block),
-        program=program_out(program, block.title),
+        program=program_out(program, block.title, settings.formatting()),
     )
 
 

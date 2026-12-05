@@ -15,7 +15,9 @@ export interface paths {
         put?: never;
         /**
          * Calculate
-         * @description Calculate a Max Strength program. Nothing is saved.
+         * @description Calculate a Max Strength program in the user's output settings. Nothing is saved.
+         *
+         *     An untitled PDF gets the title from the settings' title template.
          */
         post: operations["calculateProgram"];
         delete?: never;
@@ -89,7 +91,7 @@ export interface paths {
         };
         /**
          * Export Block
-         * @description The saved program as a file, rendered from the snapshot.
+         * @description The saved program as a file, rendered from the snapshot in the user's output settings.
          */
         get: operations["exportBlock"];
         put?: never;
@@ -232,6 +234,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["getSettings"];
+        /** Update Settings */
+        put: operations["updateSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/about": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** About */
+        get: operations["getAbout"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -253,6 +290,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AboutOut */
+        AboutOut: {
+            /** Version */
+            version: string;
+            /** Repository Url */
+            repository_url: string;
+            /** Official Url */
+            official_url: string;
+        };
         /** BarIn */
         BarIn: {
             /** Name */
@@ -532,6 +578,44 @@ export interface components {
              * @description 70% to 100% of the 1RM, rounded to 5 lb
              */
             percentages: components["schemas"]["PercentOut"][];
+        };
+        /**
+         * OutputSettings
+         * @description How text, Markdown and PDF output looks. The defaults match the CLI.
+         */
+        OutputSettings: {
+            /**
+             * Weight Unit
+             * @description lbs: '135 lbs', pounds_sign: '135#', pounds: '135 pounds'
+             * @default lbs
+             * @enum {string}
+             */
+            weight_unit?: "lbs" | "pounds_sign" | "pounds";
+            /**
+             * Show Weight Decimals
+             * @description Show 135 as '135.0'
+             * @default false
+             */
+            show_weight_decimals?: boolean;
+            /**
+             * Bar Indicator
+             * @description 'SQUAT (35 lbs bar)'
+             * @default bar
+             */
+            bar_indicator?: string;
+            /**
+             * Title Template
+             * @description Title for an untitled Block or PDF; {date} becomes the date
+             * @default Tactical Barbell Max Strength: {date}
+             */
+            title_template?: string;
+            /**
+             * Date Format
+             * @description strftime format for the date in the title
+             * @default %Y-%m-%d
+             * @enum {string}
+             */
+            date_format?: "%Y-%m-%d" | "%m/%d/%Y" | "%d/%m/%Y" | "%B %d, %Y" | "%b %d, %Y" | "%d %B %Y";
         };
         /** PercentOut */
         PercentOut: {
@@ -1201,6 +1285,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeOut"];
+                };
+            };
+        };
+    };
+    getSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutputSettings"];
+                };
+            };
+        };
+    };
+    updateSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutputSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutputSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getAbout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AboutOut"];
                 };
             };
         };

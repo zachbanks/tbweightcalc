@@ -22,5 +22,9 @@ test('screenshots', async ({ page }, info) => {
     await page.getByTestId('one-rm').waitFor()
     await page.getByTestId('plate-text').waitFor()
     await page.screenshot({ path: `test-results/screens/${info.project.name}-tools-${scheme}.png`, fullPage: true })
+
+    await page.goto('/settings')
+    await page.getByTestId('app-version').getByText(/\d/).waitFor()
+    await page.screenshot({ path: `test-results/screens/${info.project.name}-settings-${scheme}.png`, fullPage: true })
   }
 })

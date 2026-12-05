@@ -9,7 +9,7 @@ const NAV = [
   { label: 'Blocks', icon: LayoutList, to: '/blocks', enabled: true },
   { label: 'History', icon: History, to: '/history', enabled: true },
   { label: 'Tools', icon: Wrench, to: '/tools', enabled: true },
-  { label: 'Settings', icon: Settings, to: '/settings', enabled: false },
+  { label: 'Settings', icon: Settings, to: '/settings', enabled: true },
 ] as const
 
 /** Mobile-first shell: bottom navigation on phones, sidebar from md up. */

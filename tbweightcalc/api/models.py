@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 from typing import Any
 
-from sqlalchemy import Date, DateTime, Float, ForeignKey, Integer, JSON, String, UniqueConstraint
+from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, JSON, String, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -93,3 +93,16 @@ class OneRmEntry(Base):
         Integer, ForeignKey("block.id", ondelete="SET NULL"), nullable=True, index=True
     )
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class UserSettings(Base):
+    """How one user's text, Markdown and PDF output looks. No row means the defaults."""
+
+    __tablename__ = "user_settings"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), primary_key=True)
+    weight_unit: Mapped[str] = mapped_column(String(20))
+    show_weight_decimals: Mapped[bool] = mapped_column(Boolean)
+    bar_indicator: Mapped[str] = mapped_column(String(40))
+    title_template: Mapped[str] = mapped_column(String(120))
+    date_format: Mapped[str] = mapped_column(String(40))

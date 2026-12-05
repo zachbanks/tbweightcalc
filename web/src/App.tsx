@@ -11,6 +11,7 @@ import { BlocksScreen } from '@/features/blocks/blocks-screen'
 import { HistoryScreen } from '@/features/history/history-screen'
 import { SaveBlockButton } from '@/features/blocks/save-block-button'
 import { NewBlockScreen } from '@/features/new-block/new-block-screen'
+import { SettingsScreen } from '@/features/settings/settings-screen'
 import { ToolsScreen } from '@/features/tools/tools-screen'
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } })
@@ -32,6 +33,7 @@ export default function App() {
               <Route path="/bodyweight" element={<BodyweightScreen />} />
               <Route path="/history" element={<HistoryScreen />} />
               <Route path="/tools" element={<ToolsScreen />} />
+              <Route path="/settings" element={<SettingsScreen />} />
             </Routes>
           </AppShell>
         </BrowserRouter>

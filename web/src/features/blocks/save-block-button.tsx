@@ -16,6 +16,8 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { CalculateRequest } from '@/features/new-block/request'
+import { formatTitle } from '@/features/settings/preview'
+import { useSettings } from '@/features/settings/queries'
 import { today } from '@/lib/dates'
 
 import { useCreateBlock } from './queries'
@@ -26,6 +28,7 @@ export function SaveBlockButton({ request }: { request: CalculateRequest }) {
   const [title, setTitle] = useState(request.title ?? '')
   const [startDate, setStartDate] = useState(today())
   const create = useCreateBlock()
+  const settings = useSettings()
   const navigate = useNavigate()
 
   const save = () => {
@@ -72,7 +75,7 @@ export function SaveBlockButton({ request }: { request: CalculateRequest }) {
             <Input
               id="save-title"
               className="h-11"
-              placeholder={`Block ${startDate}`}
+              placeholder={settings.data ? formatTitle(settings.data, startDate) : 'Title'}
               value={title}
               onChange={(e) => {
                 setTitle(e.target.value)

@@ -11,7 +11,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, bars, blocks, bodyweight, history, programs, tools
+from . import about, auth, bars, blocks, bodyweight, history, programs, settings, tools
 from .auth import DEFAULT_TRUSTED_PROXIES, AuthConfig, parse_auth_mode, parse_trusted_proxies
 from .db import default_database_path, make_engine, migrate
 
@@ -77,6 +77,8 @@ def _api_router() -> APIRouter:
     router.include_router(history.router)
     router.include_router(tools.router)
     router.include_router(auth.router)
+    router.include_router(settings.router)
+    router.include_router(about.router)
 
     @router.get("/health", operation_id="health")
     def health() -> dict[str, str]:
