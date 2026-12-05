@@ -17,7 +17,8 @@ export interface paths {
          * Calculate
          * @description Calculate a Max Strength program in the user's output settings. Nothing is saved.
          *
-         *     An untitled PDF gets the title from the settings' title template.
+         *     Lifts can be built-in or the user's custom exercises. An untitled PDF gets the title from the settings'
+         *     title template.
          */
         post: operations["calculateProgram"];
         delete?: never;
@@ -35,7 +36,7 @@ export interface paths {
         };
         /**
          * Lifts
-         * @description Lifts the template supports, and the lift presets.
+         * @description Lifts the template supports, then your custom exercises; the lift presets, then yours.
          */
         get: operations["listLifts"];
         put?: never;
@@ -112,6 +113,8 @@ export interface paths {
         /**
          * Preview Regenerate
          * @description Build the Block again with the current math. Nothing is saved.
+         *
+         *     422 when a lift is a custom exercise that no longer exists.
          */
         get: operations["previewRegenerateBlock"];
         put?: never;
@@ -157,6 +160,90 @@ export interface paths {
         post?: never;
         /** Delete Bar */
         delete: operations["deleteBar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Exercises
+         * @description Your custom exercises, oldest first.
+         */
+        get: operations["listExercises"];
+        put?: never;
+        /** Create Exercise */
+        post: operations["createExercise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exercises/{exercise_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Exercise
+         * @description Rename an exercise or change its kind. Presets and 1RM history follow a new name; saved Blocks keep theirs.
+         */
+        put: operations["updateExercise"];
+        post?: never;
+        /**
+         * Delete Exercise
+         * @description Delete an exercise no preset uses. Saved Blocks and 1RM history keep it by name.
+         */
+        delete: operations["deleteExercise"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lift-presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Presets
+         * @description Your custom Lift presets, oldest first.
+         */
+        get: operations["listLiftPresets"];
+        put?: never;
+        /** Create Preset */
+        post: operations["createLiftPreset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lift-presets/{preset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Preset */
+        put: operations["updateLiftPreset"];
+        post?: never;
+        /** Delete Preset */
+        delete: operations["deleteLiftPreset"];
         options?: never;
         head?: never;
         patch?: never;
@@ -517,6 +604,29 @@ export interface components {
             /** Title */
             title?: string | null;
         };
+        /** ExerciseIn */
+        ExerciseIn: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @description barbell: bar and plates. bodyweight: added weight over bodyweight
+             * @enum {string}
+             */
+            kind: "barbell" | "bodyweight";
+        };
+        /** ExerciseOut */
+        ExerciseOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "barbell" | "bodyweight";
+        };
         /** ExportBar */
         ExportBar: {
             /** Name */
@@ -573,6 +683,16 @@ export interface components {
             /** Weight */
             weight: number;
         };
+        /** ExportExercise */
+        ExportExercise: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "barbell" | "bodyweight";
+        };
         /**
          * ExportFile
          * @description Everything one user owns. Import accepts this file, or the CLI's sessions.json.
@@ -597,12 +717,23 @@ export interface components {
             settings: components["schemas"]["OutputSettings"] | null;
             /** Bars */
             bars: components["schemas"]["ExportBar"][];
+            /** Exercises */
+            exercises?: components["schemas"]["ExportExercise"][];
+            /** Lift Presets */
+            lift_presets?: components["schemas"]["ExportLiftPreset"][];
             /** Bodyweight */
             bodyweight: components["schemas"]["ExportBodyweight"][];
             /** One Rm Entries */
             one_rm_entries: components["schemas"]["ExportOneRmEntry"][];
             /** Blocks */
             blocks: components["schemas"]["ExportBlock"][];
+        };
+        /** ExportLiftPreset */
+        ExportLiftPreset: {
+            /** Name */
+            name: string;
+            /** Exercises */
+            exercises: string[];
         };
         /** ExportOneRmEntry */
         ExportOneRmEntry: {
@@ -671,6 +802,8 @@ export interface components {
             applied: boolean;
             blocks: components["schemas"]["ImportCount"];
             bars: components["schemas"]["ImportCount"];
+            exercises?: components["schemas"]["ImportCount"];
+            lift_presets?: components["schemas"]["ImportCount"];
             bodyweight: components["schemas"]["ImportCount"];
             one_rm_entries: components["schemas"]["ImportCount"];
             /**
@@ -712,8 +845,41 @@ export interface components {
         LiftInfo: {
             /** Exercise */
             exercise: string;
-            /** Kind */
+            /**
+             * Kind
+             * @description 'barbell', or 'wpu' for added weight over bodyweight
+             */
             kind: string;
+            /**
+             * Custom
+             * @description One of your exercises
+             * @default false
+             */
+            custom?: boolean;
+        };
+        /** LiftPresetIn */
+        LiftPresetIn: {
+            /** Name */
+            name: string;
+            /**
+             * Exercises
+             * @description In order
+             */
+            exercises: string[];
+        };
+        /** LiftPresetOut */
+        LiftPresetOut: {
+            /** Id */
+            id: number;
+            /**
+             * Key
+             * @description The preset's key in /lifts
+             */
+            key: string;
+            /** Name */
+            name: string;
+            /** Exercises */
+            exercises: string[];
         };
         /** LiftSummary */
         LiftSummary: {
@@ -764,7 +930,8 @@ export interface components {
          *     - ``estimated``: ``weight`` x ``reps`` (Epley).
          *     - ``adjusted``: ``weight`` is the base; add ``change`` lb or percent.
          *
-         *     For the weighted pull-up, ``weight`` is the added weight and ``body_weight`` is required.
+         *     For the weighted pull-up (and custom bodyweight exercises), ``weight`` is the added weight and
+         *     ``body_weight`` is required.
          */
         OneRmEntryIn: {
             /** Exercise */
@@ -961,6 +1128,12 @@ export interface components {
             name: string;
             /** Exercises */
             exercises: string[];
+            /**
+             * Custom
+             * @description One of your lift presets
+             * @default false
+             */
+            custom?: boolean;
         };
         /** ProgramOut */
         ProgramOut: {
@@ -1436,6 +1609,240 @@ export interface operations {
             header?: never;
             path: {
                 bar_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listExercises: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseOut"][];
+                };
+            };
+        };
+    };
+    createExercise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExerciseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    updateExercise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExerciseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleteExercise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listLiftPresets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiftPresetOut"][];
+                };
+            };
+        };
+    };
+    createLiftPreset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiftPresetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiftPresetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    updateLiftPreset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                preset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiftPresetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiftPresetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleteLiftPreset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                preset_id: number;
             };
             cookie?: never;
         };

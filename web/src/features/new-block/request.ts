@@ -5,6 +5,16 @@ type LiftRequest = components['schemas']['LiftIn']
 
 export const WEIGHTED_PULLUP = 'weighted pullup'
 export const STANDARD_BAR = 45
+/** The catalog kind of lifts loaded over bodyweight: the weighted pull-up and custom bodyweight lifts. */
+export const BODYWEIGHT_KIND = 'wpu'
+
+const PULLUP_ONLY: ReadonlySet<string> = new Set([WEIGHTED_PULLUP])
+
+/** Lifts that take bodyweight (added weight over bodyweight), from the lift catalog. */
+export function bodyweightLifts(lifts: readonly { exercise: string; kind: string }[] | undefined): ReadonlySet<string> {
+  if (!lifts) return PULLUP_ONLY
+  return new Set([WEIGHTED_PULLUP, ...lifts.filter((l) => l.kind === BODYWEIGHT_KIND).map((l) => l.exercise)])
+}
 
 export type WeekChoice = 'all' | 1 | 2 | 3 | 4 | 5 | 6
 
@@ -23,12 +33,15 @@ export interface LiftEntry {
 export interface BlockOptions {
   title: string
   week: WeekChoice
+  /** Lifts that take bodyweight; the weighted pull-up when not given. */
+  bodyweight?: ReadonlySet<string>
 }
 
 /** Turn form rows into a calculate request; null when nothing can be calculated yet. */
 export function buildCalculateRequest(entries: LiftEntry[], options: BlockOptions): CalculateRequest | null {
+  const bodyweight = options.bodyweight ?? PULLUP_ONLY
   const lifts = entries.flatMap((entry) => {
-    const lift = toLiftRequest(entry)
+    const lift = toLiftRequest(entry, bodyweight.has(entry.exercise))
     return lift ? [lift] : []
   })
   if (lifts.length === 0) return null
@@ -40,7 +53,7 @@ export function buildCalculateRequest(entries: LiftEntry[], options: BlockOption
   return request
 }
 
-function toLiftRequest(entry: LiftEntry): LiftRequest | null {
+function toLiftRequest(entry: LiftEntry, isBodyweight: boolean): LiftRequest | null {
   const text = entry.oneRm.trim()
   if (!text) return null
 
@@ -53,7 +66,7 @@ function toLiftRequest(entry: LiftEntry): LiftRequest | null {
     bar_weight: nonNegativeNumber(entry.barWeight) ?? STANDARD_BAR,
   }
   if (entry.barLabel) lift.bar_label = entry.barLabel
-  if (entry.exercise !== WEIGHTED_PULLUP) return lift
+  if (!isBodyweight) return lift
 
   const bodyWeight = positiveNumber(entry.bodyWeight)
   return bodyWeight === null ? null : { ...lift, body_weight: bodyWeight }

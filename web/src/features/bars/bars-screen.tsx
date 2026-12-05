@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { WeightInput } from '@/components/weight-input'
 import { formatWeight } from '@/lib/lifts'
 import { useOnline } from '@/lib/use-online'
 
@@ -91,7 +92,7 @@ function BarForm({ bar, onDone }: { bar: Bar | null; onDone: () => void }) {
       </CardHeader>
       <CardContent>
         <form
-          className="grid grid-cols-[1fr_6rem] items-end gap-2 sm:grid-cols-[1fr_6rem_auto]"
+          className="grid items-end gap-2 sm:grid-cols-[1fr_11rem_auto]"
           onSubmit={(e) => {
             e.preventDefault()
             submit()
@@ -109,16 +110,9 @@ function BarForm({ bar, onDone }: { bar: Bar | null; onDone: () => void }) {
           </div>
           <div className="flex flex-col gap-1">
             <Label htmlFor="bar-weight">Weight (lb)</Label>
-            <Input
-              id="bar-weight"
-              className="h-11 tabular-nums"
-              inputMode="decimal"
-              value={weight}
-              onChange={(e) => setWeight(e.target.value)}
-              placeholder="25"
-            />
+            <WeightInput id="bar-weight" name="bar weight" value={weight} onChange={setWeight} placeholder="25" />
           </div>
-          <div className="col-span-2 flex gap-2 sm:col-span-1">
+          <div className="flex gap-2">
             <Button
               type="submit"
               className="h-11 flex-1 gap-2"

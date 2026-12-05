@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { WeightInput } from '@/components/weight-input'
 import { formatWeight } from '@/lib/lifts'
 
 import { STANDARD_BAR } from '../new-block/request'
@@ -37,9 +38,24 @@ function PlateCalculator() {
         <CardDescription>Plates for each side of the bar</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="grid grid-cols-[1fr_6rem] gap-2">
-          <NumberField id="plates-weight" label="Total weight" value={weight} onChange={setWeight} placeholder="225" />
-          <NumberField id="plates-bar" label="Bar weight" value={bar} onChange={setBar} />
+        <div className="grid gap-2 sm:grid-cols-2">
+          <NumberField
+            id="plates-weight"
+            label="Total weight"
+            value={weight}
+            onChange={setWeight}
+            placeholder="225"
+            weight
+          />
+          <NumberField
+            id="plates-bar"
+            label="Bar weight"
+            value={bar}
+            onChange={setBar}
+            placeholder={String(STANDARD_BAR)}
+            weight
+            min={0}
+          />
         </div>
         <div aria-live="polite" aria-busy={plates.isFetching} className="flex min-h-20 flex-col gap-3">
           {request && plates.isError ? (
@@ -101,8 +117,15 @@ function OneRmEstimator() {
         <CardDescription>Weight x reps (Epley)</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="grid grid-cols-[1fr_6rem] gap-2">
-          <NumberField id="one-rm-weight" label="Weight lifted" value={weight} onChange={setWeight} placeholder="315" />
+        <div className="grid grid-cols-[1fr_5rem] gap-2">
+          <NumberField
+            id="one-rm-weight"
+            label="Weight lifted"
+            value={weight}
+            onChange={setWeight}
+            placeholder="315"
+            weight
+          />
           <NumberField id="one-rm-reps" label="Reps" value={reps} onChange={setReps} placeholder="1" integer />
         </div>
         <div aria-live="polite" aria-busy={oneRm.isFetching} className="flex min-h-20 flex-col gap-3">
@@ -150,25 +173,49 @@ interface NumberFieldProps {
   placeholder?: string
   /** Whole numbers only (reps): numeric keypad without a decimal point. */
   integer?: boolean
+  /** A weight: -/+ 5 lb buttons around the input. */
+  weight?: boolean
+  min?: number
 }
 
-function NumberField({ id, label, value, onChange, placeholder, integer = false }: NumberFieldProps) {
+function NumberField({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  integer = false,
+  weight = false,
+  min,
+}: NumberFieldProps) {
   return (
     <div className="flex flex-col gap-1">
       <Label htmlFor={id} className="text-xs text-muted-foreground">
         {label}
       </Label>
-      <Input
-        id={id}
-        inputMode={integer ? 'numeric' : 'decimal'}
-        autoComplete="off"
-        placeholder={placeholder}
-        value={value}
-        onChange={(e) => {
-          onChange(e.target.value)
-        }}
-        className="h-11 text-lg tabular-nums"
-      />
+      {weight ? (
+        <WeightInput
+          id={id}
+          name={label}
+          min={min}
+          placeholder={placeholder}
+          value={value}
+          onChange={onChange}
+          inputClassName="text-lg"
+        />
+      ) : (
+        <Input
+          id={id}
+          inputMode={integer ? 'numeric' : 'decimal'}
+          autoComplete="off"
+          placeholder={placeholder}
+          value={value}
+          onChange={(e) => {
+            onChange(e.target.value)
+          }}
+          className="h-11 text-lg tabular-nums"
+        />
+      )}
     </div>
   )
 }

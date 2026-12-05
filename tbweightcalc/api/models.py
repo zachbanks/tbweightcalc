@@ -58,6 +58,32 @@ class Bar(Base):
     weight: Mapped[float] = mapped_column(Float)
 
 
+class Exercise(Base):
+    """A custom exercise. ``kind`` is 'barbell' or 'bodyweight'; ``name_key`` is the case-folded name."""
+
+    __tablename__ = "exercise"
+    __table_args__ = (UniqueConstraint("user_id", "name_key"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(40))
+    name_key: Mapped[str] = mapped_column(String(40))
+    kind: Mapped[str] = mapped_column(String(20))
+
+
+class CustomLiftPreset(Base):
+    """A custom Lift preset: a name and an ordered list of exercise names (built-in or custom)."""
+
+    __tablename__ = "lift_preset"
+    __table_args__ = (UniqueConstraint("user_id", "name_key"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(40))
+    name_key: Mapped[str] = mapped_column(String(40))
+    exercises: Mapped[list[str]] = mapped_column(JSON)
+
+
 class BodyweightEntry(Base):
     """A dated bodyweight (lb). The weighted pull-up uses the latest one."""
 

@@ -5,7 +5,7 @@ returns bytes for the caller to write.
 """
 
 # template must load before program: exercise_cluster imports core.template.
-from .template import MAX_STRENGTH, LiftRule, SetScheme, Template  # isort: skip
+from .template import EXERCISE_KINDS, MAX_STRENGTH, LiftRule, SetScheme, Template  # isort: skip
 from .parsing import (
     evaluate_weight_expression,
     parse_one_rm_string,
@@ -18,6 +18,7 @@ from .render import FORMATS, render
 from .snapshot import program_from_dict, program_to_dict
 
 __all__ = [
+    "EXERCISE_KINDS",
     "FORMATS",
     "LIFT_PRESETS",
     "MAX_STRENGTH",
