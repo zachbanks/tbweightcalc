@@ -14,5 +14,13 @@ test('screenshots', async ({ page }, info) => {
     await page.getByLabel('Bodyweight').fill('200')
     await page.getByTestId('week-6').waitFor()
     await page.screenshot({ path: `test-results/screens/${info.project.name}-${scheme}.png`, fullPage: true })
+
+    await page.goto('/tools')
+    await page.getByLabel('Total weight').fill('187')
+    await page.getByLabel('Weight lifted').fill('315')
+    await page.getByLabel('Reps', { exact: true }).fill('5')
+    await page.getByTestId('one-rm').waitFor()
+    await page.getByTestId('plate-text').waitFor()
+    await page.screenshot({ path: `test-results/screens/${info.project.name}-tools-${scheme}.png`, fullPage: true })
   }
 })

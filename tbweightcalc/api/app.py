@@ -11,7 +11,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import blocks, programs
+from . import blocks, programs, tools
 from .db import make_engine, migrate
 
 SUPPORTED_AUTH_MODES = ("single",)
@@ -59,6 +59,7 @@ def _api_router() -> APIRouter:
     router = APIRouter()
     router.include_router(programs.router)
     router.include_router(blocks.router)
+    router.include_router(tools.router)
 
     @router.get("/health", operation_id="health")
     def health() -> dict[str, str]:

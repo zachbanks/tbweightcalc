@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from ..core import MAX_STRENGTH, LiftInput, parse_one_rm_string, parse_weighted_pullup_string
 from ..core.program import STANDARD_BAR_WEIGHT
@@ -117,6 +117,52 @@ class PresetOut(BaseModel):
 class LiftsOut(BaseModel):
     lifts: list[LiftInfo]
     presets: list[PresetOut]
+
+
+class PlatesIn(BaseModel):
+    weight: float = Field(gt=0, le=2000, description="Total weight to load, bar included (lb)")
+    bar_weight: float = Field(default=STANDARD_BAR_WEIGHT, ge=0, le=100)
+
+    @model_validator(mode="after")
+    def _check(self) -> PlatesIn:
+        if self.weight < self.bar_weight:
+            raise ValueError(f"Weight must be at least the bar ({self.bar_weight:g} lb)")
+        return self
+
+
+class PlatesOut(BaseModel):
+    weight: float
+    bar_weight: float
+    per_side: list[float] = Field(description="Plates on each side of the bar, heaviest first")
+    loaded_weight: float = Field(description="What the bar and plates actually weigh")
+    remainder: float = Field(description="Weight the plates can't make (weight - loaded_weight)")
+    text: str = Field(description="Plate breakdown as the program prints it, e.g. '(45 x 3) 2.5' or 'Bar'")
+
+
+MAX_REPS = 30
+
+
+class OneRmIn(BaseModel):
+    weight: float = Field(gt=0, le=2000)
+    reps: int = Field(description=f"1 to {MAX_REPS}")
+
+    @field_validator("reps")
+    @classmethod
+    def _check_reps(cls, reps: int) -> int:
+        if not 1 <= reps <= MAX_REPS:
+            raise ValueError(f"Reps must be 1 to {MAX_REPS}")
+        return reps
+
+
+class PercentOut(BaseModel):
+    percent: int
+    weight: float
+
+
+class OneRmOut(BaseModel):
+    one_rm: float = Field(description="Estimated 1RM, rounded to the pound as programs use it")
+    one_rm_exact: float
+    percentages: list[PercentOut] = Field(description="70% to 100% of the 1RM, rounded to 5 lb")
 
 
 class BlockIn(CalculateIn):
