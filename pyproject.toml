@@ -14,6 +14,7 @@ requires-python = ">=3.10"
 dependencies = [
     "pyyaml>=6.0",
     "textual>=0.80.0",
+    "typst>=0.15.2",
 ]
 
 [project.optional-dependencies]
@@ -29,7 +30,7 @@ tbcalc = "tbweightcalc.cli:main"
 include = ["tbweightcalc*"]
 
 [tool.setuptools.package-data]
-tbweightcalc = ["default_config.yaml"]
+tbweightcalc = ["default_config.yaml", "core/pdf/program.typ", "core/pdf/fonts/*"]
 
 [dependency-groups]
 dev = [
@@ -39,6 +40,9 @@ dev = [
     "basedpyright>=1.31",
     "httpx2",
     "tbweightcalc[api]",
+    "pypdf>=7.2.0",
+    "pypdfium2>=5.15.2",
+    "pillow>=12.3.0",
 ]
 
 # ---------------------------------------------------------------------------
@@ -62,7 +66,6 @@ select = ["E", "F", "W", "I", "UP", "B", "RUF"]
 "tbweightcalc/exercise_set.py" = ["E712", "F401", "I001", "RUF005", "UP006", "UP031", "UP035", "UP045"]
 "tbweightcalc/formatting.py" = ["E402", "RUF100", "UP037"]
 "tbweightcalc/onerm.py" = ["RUF046"]
-"tbweightcalc/program.py" = ["E402", "F401", "F821", "I001", "RUF001", "UP031", "UP037"]
 "tbweightcalc/sessions.py" = ["I001", "UP045"]
 "tbweightcalc/tui.py" = ["E501", "E741", "F841", "I001", "RUF012", "UP045"]
 "tests/test_cli.py" = ["B905", "E501", "E741", "I001", "RUF002", "RUF012"]
@@ -81,7 +84,6 @@ exclude = [
     "tbweightcalc/config.py",
     "tbweightcalc/exercise_cluster.py",
     "tbweightcalc/exercise_set.py",
-    "tbweightcalc/program.py",
     "tbweightcalc/tui.py",
     "tests/test_cli.py",
     "tests/test_config.py",

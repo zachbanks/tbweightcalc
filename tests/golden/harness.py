@@ -10,7 +10,7 @@ Case input shapes:
   calls ``build_program_markdown`` the way ``main()`` does (plain = screen
   output, markdown = the PDF source). ``formatting`` holds config overrides.
 - ``{"kind": "cli", "argv": [...]}`` runs ``main()`` with flags and records
-  stdout plus the Markdown handed to the PDF step.
+  stdout plus the program handed to the PDF step, rendered as Markdown.
 - ``{"kind": "interactive", "answers": [...]}`` runs the interactive prompt
   flow with these answers. It records the screen text (as copied to the
   clipboard) plus the PDF Markdown. Menu and prompt text is not recorded:
@@ -33,7 +33,8 @@ from typing import Any
 from unittest import mock
 
 from tbweightcalc import cli
-from tbweightcalc.config import Config
+from tbweightcalc.config import Config, FormattingConfig
+from tbweightcalc.core import Program, render
 from tbweightcalc.formatting import MarkdownFormatter, PlainFormatter
 from tbweightcalc.sessions import SessionStore
 
@@ -116,15 +117,19 @@ def _isolated_run() -> Generator[tuple[str, list[str], list[str]]]:
     pdf_sources: list[str] = []
     copied: list[str] = []
 
-    def fake_markdown_to_pdf(markdown: str, output_path: str, title: str | None = None) -> None:
-        pdf_sources.append(markdown)
+    def fake_save_program_pdf(
+        program: Program, pdf_path: Path, title: str | None, formatting: FormattingConfig
+    ) -> None:
+        # Record the program as Markdown: the fixtures predate Typst (#8) and
+        # pin the PDF content in that form.
+        pdf_sources.append(render(program, "markdown", formatting=formatting))
 
     with tempfile.TemporaryDirectory() as tmp:
         store = SessionStore(path=Path(tmp) / "sessions.json")
         with (
             mock.patch.dict(os.environ, {"HOME": tmp, "XDG_CONFIG_HOME": tmp}),
             mock.patch.object(cli, "copy_to_clipboard", copied.append),
-            mock.patch.object(cli, "markdown_to_pdf", fake_markdown_to_pdf),
+            mock.patch.object(cli, "save_program_pdf", fake_save_program_pdf),
             mock.patch.object(cli, "SessionStore", lambda: store),
         ):
             yield tmp, pdf_sources, copied

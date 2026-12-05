@@ -2,12 +2,12 @@
 set -euo pipefail
 
 # ============================================================
-# tbcalc install script (lightweight LaTeX version)
+# tbcalc install script
 # ============================================================
-# - Detects macOS or Ubuntu/Debian Linux
-# - Installs system dependencies:
-#       pandoc, XeLaTeX (minimal), JetBrainsMono Nerd Font
+# - Detects macOS or Linux
+# - Installs Homebrew on macOS (if missing), used for pipx
 # - Installs pipx (if missing)
+# - PDFs use the bundled Typst package and font: no TeX or font install
 # - Installs tbcalc globally so `tbcalc` works anywhere
 # ============================================================
 
@@ -47,62 +47,6 @@ if [ "$PLATFORM" = "macos" ]; then
   else
     echo "==> ✔ Homebrew already installed."
   fi
-fi
-
-# ------------------------------------------------------------
-# System dependencies
-# ------------------------------------------------------------
-if [ "$PLATFORM" = "macos" ]; then
-  echo "==> Installing pandoc..."
-  brew install pandoc || true
-
-  echo "==> Installing BasicTeX (minimal LaTeX with XeLaTeX)..."
-  brew install --cask basictex || true
-
-  echo "==> Ensuring TeX bin directory is on PATH..."
-  TEXBIN="/Library/TeX/texbin"
-  if ! echo "$PATH" | grep -q "$TEXBIN"; then
-    echo "export PATH=\"$TEXBIN:\$PATH\"" >> "${HOME}/.zshrc"
-    export PATH="$TEXBIN:$PATH"
-  fi
-
-  echo "==> Updating tlmgr and installing required LaTeX packages..."
-  sudo tlmgr update --self || true
-  sudo tlmgr install fancyhdr titling || true
-
-  echo "==> Installing JetBrainsMono Nerd Font..."
-  brew tap homebrew/cask-fonts || true
-  brew install --cask font-jetbrains-mono-nerd-font || true
-
-else
-  # Linux (Debian/Ubuntu assumed)
-  if ! command_exists apt && ! command_exists apt-get; then
-    echo "❌ ERROR: Non-apt Linux detected."
-    echo "Install manually:"
-    echo "  sudo apt install pandoc texlive-xetex texlive-latex-recommended texlive-latex-extra"
-    echo "  (optional) install JetBrainsMono Nerd Font"
-    echo "Then:"
-    echo "  pipx install \"git+https://github.com/${GITHUB_REPO}.git\""
-    exit 1
-  fi
-
-  echo "==> Updating apt package lists..."
-  sudo apt update -y
-
-  echo "==> Installing pandoc + minimal LaTeX with XeLaTeX..."
-  sudo apt install -y pandoc texlive-xetex texlive-latex-recommended texlive-latex-extra
-
-  echo "==> Installing JetBrainsMono Nerd Font (user-local)..."
-  FONT_DIR="${HOME}/.local/share/fonts"
-  mkdir -p "$FONT_DIR"
-  TMP_DIR="$(mktemp -d)"
-  (
-    cd "$TMP_DIR"
-    curl -LO https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.zip
-    unzip -o JetBrainsMono.zip -d "$FONT_DIR"
-  )
-  rm -rf "$TMP_DIR"
-  fc-cache -fv || true
 fi
 
 # ------------------------------------------------------------

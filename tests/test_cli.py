@@ -6,7 +6,8 @@ import builtins
 import pytest
 
 from tbweightcalc import cli
-from tbweightcalc.core import evaluate_weight_expression
+from tbweightcalc.config import Config, FormattingConfig
+from tbweightcalc.core import Program, evaluate_weight_expression
 
 
 # -------------------------------------------------------------------
@@ -132,7 +133,9 @@ def test_build_program_markdown_pdf_uses_pagebreaks():
 # -------------------------------------------------------------------
 
 
-def test_main_prints_title_and_calls_markdown_to_pdf(monkeypatch, capsys, tmp_path):
+def test_main_prints_title_and_saves_pdf(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
     """
     Test the full CLI main() without actually generating a PDF or hitting pbcopy.
     """
@@ -157,22 +160,27 @@ def test_main_prints_title_and_calls_markdown_to_pdf(monkeypatch, capsys, tmp_pa
         str(pdf_path),
     ]
 
+    def no_clipboard(_text: str) -> None:
+        return None
+
     # Avoid real clipboard and keep argparse/os/Path in module
-    monkeypatch.setattr(cli, "copy_to_clipboard", lambda text: None)
+    monkeypatch.setattr(cli, "copy_to_clipboard", no_clipboard)
     monkeypatch.setattr(sys, "argv", argv)
 
-    # Capture the args passed into markdown_to_pdf instead of actually running it
+    # Capture the args passed into save_program_pdf instead of running Typst
     called = {}
 
-    def fake_markdown_to_pdf(markdown: str, output_path: str, title: str | None = None):
-        called["markdown"] = markdown
+    def fake_save_program_pdf(
+        program: Program, output_path: Path, title: str | None, formatting: FormattingConfig
+    ) -> None:
+        called["weeks"] = len(program.weeks)
         called["output_path"] = output_path
         called["title"] = title
 
         # Simulate creating a file so tests can assert existence if desired
         Path(output_path).write_bytes(b"%PDF-FAKE%")
 
-    monkeypatch.setattr(cli, "markdown_to_pdf", fake_markdown_to_pdf)
+    monkeypatch.setattr(cli, "save_program_pdf", fake_save_program_pdf)
 
     cli.main()
 
@@ -183,11 +191,11 @@ def test_main_prints_title_and_calls_markdown_to_pdf(monkeypatch, capsys, tmp_pa
     assert "CLI Test" in stdout
     assert "[PDF saved to:" in stdout
 
-    # Verify markdown_to_pdf was called with expected title and path
+    # Verify save_program_pdf was called with expected title and path
     assert called["title"] == "CLI Test"
     assert Path(called["output_path"]) == pdf_path
     assert pdf_path.exists()
-    assert called["markdown"]  # non-empty markdown content
+    assert called["weeks"] == 6
 
 
 def test_main_uses_default_title_when_not_provided(monkeypatch, capsys, tmp_path):
@@ -216,13 +224,14 @@ def test_main_uses_default_title_when_not_provided(monkeypatch, capsys, tmp_path
 
     called = {}
 
-    def fake_markdown_to_pdf(markdown: str, output_path: str, title: str | None = None):
-        called["markdown"] = markdown
+    def fake_save_program_pdf(
+        program: Program, output_path: Path, title: str | None, formatting: FormattingConfig
+    ) -> None:
         called["output_path"] = output_path
         called["title"] = title
         Path(output_path).write_bytes(b"%PDF-FAKE%")
 
-    monkeypatch.setattr(cli, "markdown_to_pdf", fake_markdown_to_pdf)
+    monkeypatch.setattr(cli, "save_program_pdf", fake_save_program_pdf)
 
     cli.main()
 
@@ -668,7 +677,7 @@ class TestPromptWeightedPullupInteractive:
 
 
 @pytest.fixture
-def no_side_effects(monkeypatch, tmp_path):
+def no_side_effects(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict[str, argparse.Namespace]:
     """
     Disable clipboard + PDF side effects, and capture args passed into
     build_program_markdown for inspection. Also isolates the session store
@@ -681,8 +690,13 @@ def no_side_effects(monkeypatch, tmp_path):
     def fake_copy_to_clipboard(_text: str) -> None:
         return
 
-    def fake_markdown_to_pdf(_md: str, _path: str, title: str | None = None) -> None:
+    def fake_save_program_pdf(
+        _program: Program, _path: Path, _title: str | None, _formatting: FormattingConfig
+    ) -> None:
         return
+
+    def empty_config(*_args: object, **_kwargs: object) -> Config:
+        return Config.from_dict({})
 
     def fake_build_program_markdown(
         args: argparse.Namespace, for_pdf: bool = False
@@ -695,7 +709,8 @@ def no_side_effects(monkeypatch, tmp_path):
     monkeypatch.setattr(cli, "SessionStore", lambda: empty_store)
 
     monkeypatch.setattr(cli, "copy_to_clipboard", fake_copy_to_clipboard)
-    monkeypatch.setattr(cli, "markdown_to_pdf", fake_markdown_to_pdf)
+    monkeypatch.setattr(cli, "save_program_pdf", fake_save_program_pdf)
+    monkeypatch.setattr(cli, "load_config", empty_config)
     monkeypatch.setattr(cli, "build_program_markdown", fake_build_program_markdown)
 
     return captured
