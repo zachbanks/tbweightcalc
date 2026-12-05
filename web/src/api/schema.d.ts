@@ -81,13 +81,18 @@ export interface components {
         };
         /**
          * LiftIn
-         * @description One lift. ``one_rm`` is the total 1RM in lb (bodyweight + added for a weighted pull-up).
+         * @description One lift. Give ``one_rm`` (total lb) or ``one_rm_input`` (text, as typed in the CLI).
+         *
+         *     For a weighted pull-up, ``one_rm`` is bodyweight + added weight, while ``one_rm_input``
+         *     is the added weight only (``45x3``, ``bw``) and needs ``body_weight``.
          */
         LiftIn: {
             /** Exercise */
             exercise: string;
             /** One Rm */
-            one_rm: number;
+            one_rm?: number | null;
+            /** One Rm Input */
+            one_rm_input?: string | null;
             /** Body Weight */
             body_weight?: number | null;
             /**

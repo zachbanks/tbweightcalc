@@ -1,81 +1,177 @@
-import { Check, ClipboardCopy, Loader2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { toast } from 'sonner'
 
-import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Toggle } from '@/components/ui/toggle'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { liftName } from '@/lib/lifts'
 
+import { type BlockDraft, EMPTY_DRAFT } from './draft'
 import { LiftInputRow } from './lift-input-row'
-import { type LiftCatalog, useLiftCatalog, useProgram } from './queries'
-import { buildCalculateRequest, type LiftEntry, WEIGHTED_PULLUP } from './request'
-import { WeekCard } from './week-card'
+import { ProgramResults } from './program-results'
+import { CalculateError, type LiftCatalog, useLiftCatalog, useProgram } from './queries'
+import {
+  buildCalculateRequest,
+  type CalculateRequest,
+  type LiftEntry,
+  liftErrors,
+  STANDARD_BAR,
+  WEIGHTED_PULLUP,
+  type WeekChoice,
+} from './request'
 
-const DEFAULT_PRESET = 'classic'
+const CUSTOM = 'custom'
+const WEEKS: WeekChoice[] = ['all', 1, 2, 3, 4, 5, 6]
 
-export function NewBlockScreen() {
+interface Props {
+  initial?: BlockDraft
+  /** Rendered next to Copy for Notes once a program is shown (e.g. Save). */
+  actions?: (state: { request: CalculateRequest; draft: BlockDraft }) => React.ReactNode
+  /** Defaults for new lift rows (e.g. latest bodyweight). */
+  defaults?: Partial<LiftEntry>
+}
+
+export function NewBlockScreen({ initial = EMPTY_DRAFT, actions, defaults }: Props) {
   const catalog = useLiftCatalog()
-  const [presetKey, setPresetKey] = useState(DEFAULT_PRESET)
-  const [withPullup, setWithPullup] = useState(true)
-  const [values, setValues] = useState<Record<string, LiftEntry>>({})
-  const [title, setTitle] = useState('')
+  const [draft, setDraft] = useState(initial)
+  const patch = (p: Partial<BlockDraft>) => {
+    setDraft((d) => ({ ...d, ...p }))
+  }
 
   const entries = useMemo(
-    () => selectedExercises(catalog.data, presetKey, withPullup).map((e) => values[e] ?? emptyEntry(e)),
-    [catalog.data, presetKey, withPullup, values],
+    () => draft.exercises.map((e) => draft.values[e] ?? emptyEntry(e, defaults)),
+    [draft.exercises, draft.values, defaults],
   )
-  const request = useMemo(() => buildCalculateRequest(entries, title), [entries, title])
+  const request = useMemo(
+    () => buildCalculateRequest(entries, { title: draft.title, week: draft.week }),
+    [entries, draft.title, draft.week],
+  )
   const program = useProgram(request)
+  const issues = program.error instanceof CalculateError ? program.error.issues : []
+  const errors = liftErrors(program.request, issues)
+  const resolved = Object.fromEntries((program.data?.weeks[0]?.lifts ?? []).map((l) => [l.exercise, l.one_rm]))
 
-  const update = (entry: LiftEntry) => setValues((v) => ({ ...v, [entry.exercise]: entry }))
+  const update = (entry: LiftEntry) => {
+    patch({ values: { ...draft.values, [entry.exercise]: entry } })
+  }
+  const pickPreset = (key: string) => {
+    const preset = catalog.data?.presets.find((p) => p.key === key)
+    const keepPullup = draft.exercises.includes(WEIGHTED_PULLUP)
+    const lifts = preset ? [...preset.exercises] : draft.exercises.filter((e) => e !== WEIGHTED_PULLUP)
+    patch({ presetKey: key, exercises: keepPullup ? [...lifts, WEIGHTED_PULLUP] : lifts })
+  }
+  const toggleLift = (exercise: string, on: boolean) => {
+    const order = catalog.data?.lifts.map((l) => l.exercise) ?? []
+    const next = on ? [...draft.exercises, exercise] : draft.exercises.filter((e) => e !== exercise)
+    const sorted = order.filter((e) => next.includes(e))
+    patch({ exercises: sorted, presetKey: matchingPreset(catalog.data, sorted) })
+  }
+
+  const showProgram = request !== null && program.request !== null
+  const generalError = issues.length > 0 && Object.keys(errors).length > 0 ? null : (program.error?.message ?? null)
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl gap-6 lg:grid-cols-[22rem_1fr] lg:items-start">
+    <div className="mx-auto grid w-full max-w-6xl gap-6 lg:grid-cols-[24rem_1fr] lg:items-start">
       <Card className="lg:sticky lg:top-6">
         <CardHeader>
           <CardTitle className="text-xl">New Block</CardTitle>
-          <CardDescription>Max Strength · enter your 1RMs</CardDescription>
+          <CardDescription>Max Strength · 1RM, weight x reps, or 300 + 5%</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-5">
           <ToggleGroup
             type="single"
             variant="outline"
-            value={presetKey}
-            onValueChange={(key) => key && setPresetKey(key)}
+            value={draft.presetKey}
+            onValueChange={(key) => {
+              if (key) pickPreset(key)
+            }}
             aria-label="Lift preset"
-            className="w-full"
+            className="grid w-full grid-cols-4"
           >
             {catalog.data?.presets.map((preset) => (
-              <ToggleGroupItem key={preset.key} value={preset.key} className="h-11 flex-1 px-2 text-xs sm:text-sm">
+              <ToggleGroupItem key={preset.key} value={preset.key} className="h-11 px-1 text-xs sm:text-sm">
                 {preset.name.replace(' Block', '')}
               </ToggleGroupItem>
             ))}
+            <ToggleGroupItem value={CUSTOM} className="h-11 px-1 text-xs sm:text-sm">
+              Custom
+            </ToggleGroupItem>
           </ToggleGroup>
+
+          {draft.presetKey === CUSTOM && (
+            <fieldset className="grid grid-cols-2 gap-1" aria-label="Lifts">
+              {catalog.data?.lifts.map(({ exercise }) => (
+                <label key={exercise} className="flex h-11 items-center gap-2 rounded-md px-2 text-sm hover:bg-accent">
+                  <Checkbox
+                    checked={draft.exercises.includes(exercise)}
+                    onCheckedChange={(on) => {
+                      toggleLift(exercise, on === true)
+                    }}
+                  />
+                  {liftName(exercise)}
+                </label>
+              ))}
+            </fieldset>
+          )}
 
           <div className="flex flex-col gap-3">
             {entries.map((entry) => (
-              <LiftInputRow key={entry.exercise} entry={entry} onChange={update} />
+              <LiftInputRow
+                key={entry.exercise}
+                entry={entry}
+                resolved={resolved[entry.exercise]}
+                error={errors[entry.exercise]}
+                onChange={update}
+              />
             ))}
           </div>
 
-          <Toggle
-            variant="outline"
-            pressed={withPullup}
-            onPressedChange={setWithPullup}
-            className="h-11 justify-start gap-2"
-          >
-            {withPullup && <Check />} Weighted pull-up
-          </Toggle>
+          {draft.presetKey !== CUSTOM && (
+            <label className="flex h-11 items-center gap-2 text-sm">
+              <Checkbox
+                checked={draft.exercises.includes(WEIGHTED_PULLUP)}
+                onCheckedChange={(on) => {
+                  toggleLift(WEIGHTED_PULLUP, on === true)
+                }}
+              />
+              Weighted pull-up
+            </label>
+          )}
+
+          <div className="flex flex-col gap-2">
+            <Label id="weeks-label">Weeks</Label>
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              value={String(draft.week)}
+              onValueChange={(v) => {
+                if (v) patch({ week: v === 'all' ? 'all' : (Number(v) as WeekChoice) })
+              }}
+              aria-labelledby="weeks-label"
+              className="grid w-full grid-cols-7"
+            >
+              {WEEKS.map((w) => (
+                <ToggleGroupItem
+                  key={w}
+                  value={String(w)}
+                  aria-label={w === 'all' ? 'All weeks' : `Week ${String(w)}`}
+                  className="h-11 px-0"
+                >
+                  {w === 'all' ? 'All' : w}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
 
           <div className="flex flex-col gap-2">
             <Label htmlFor="title">Title (optional)</Label>
             <Input
               id="title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              value={draft.title}
+              onChange={(e) => {
+                patch({ title: e.target.value })
+              }}
               placeholder="Block 1"
               className="h-11"
             />
@@ -83,50 +179,22 @@ export function NewBlockScreen() {
         </CardContent>
       </Card>
 
-      <Results program={program} hasInput={request !== null} />
+      <ProgramResults
+        program={showProgram ? program.data : undefined}
+        pending={program.isFetching}
+        hasInput={request !== null}
+        error={generalError}
+        actions={request && program.data && actions ? actions({ request, draft }) : undefined}
+      />
     </div>
   )
 }
 
-function Results({ program, hasInput }: { program: ReturnType<typeof useProgram>; hasInput: boolean }) {
-  if (!hasInput) {
-    return <p className="py-12 text-center text-muted-foreground">Enter a 1RM to see your six weeks.</p>
-  }
-  if (program.isError) {
-    return <p className="py-12 text-center text-destructive">{program.error.message}</p>
-  }
-  if (!program.data) {
-    return <Loader2 aria-label="Calculating" className="mx-auto my-12 size-6 animate-spin text-muted-foreground" />
-  }
-
-  const copy = async () => {
-    await navigator.clipboard.writeText(program.data.text)
-    toast.success('Copied for Notes')
-  }
-
-  return (
-    <section aria-label="Program" className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Your Block</h2>
-        <Button variant="outline" className="h-11 gap-2" onClick={() => void copy()}>
-          <ClipboardCopy /> Copy for Notes
-        </Button>
-      </div>
-      <div className="grid gap-4 xl:grid-cols-2 2xl:grid-cols-3">
-        {program.data.weeks.map((week) => (
-          <WeekCard key={week.number} week={week} />
-        ))}
-      </div>
-    </section>
-  )
+function emptyEntry(exercise: string, defaults: Partial<LiftEntry> = {}): LiftEntry {
+  return { exercise, oneRm: '', reps: '', bodyWeight: '', barWeight: String(STANDARD_BAR), ...defaults }
 }
 
-function selectedExercises(catalog: LiftCatalog | undefined, presetKey: string, withPullup: boolean): string[] {
-  const preset = catalog?.presets.find((p) => p.key === presetKey)
-  const lifts = preset ? [...preset.exercises] : []
-  return withPullup ? [...lifts, WEIGHTED_PULLUP] : lifts
-}
-
-function emptyEntry(exercise: string): LiftEntry {
-  return { exercise, oneRm: '', bodyWeight: '' }
+function matchingPreset(catalog: LiftCatalog | undefined, exercises: string[]): string {
+  const lifts = exercises.filter((e) => e !== WEIGHTED_PULLUP).join('|')
+  return catalog?.presets.find((p) => p.exercises.join('|') === lifts)?.key ?? CUSTOM
 }

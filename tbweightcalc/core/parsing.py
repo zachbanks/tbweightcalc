@@ -107,11 +107,11 @@ def parse_one_rm_string(raw: str) -> int | None:
     return None
 
 
-def parse_weighted_pullup_string(bodyweight: int, raw: str) -> int | None:
+def parse_weighted_pullup_string(bodyweight: float, raw: str) -> int | None:
     """
     Parse weighted pull-up input given a bodyweight.
 
-    bodyweight: integer body weight in lb.
+    bodyweight: body weight in lb.
 
     raw: one of:
       - '' or whitespace                -> returns None

@@ -10,7 +10,7 @@ test('screenshots', async ({ page }, info) => {
     await page.getByLabel('Squat 1RM').fill('455')
     await page.getByLabel('Bench Press 1RM').fill('250')
     await page.getByLabel('Deadlift 1RM').fill('300')
-    await page.getByLabel('Weighted Pull-up 1RM').fill('267')
+    await page.getByLabel('Weighted Pull-up added weight').fill('67')
     await page.getByLabel('Bodyweight').fill('200')
     await page.getByTestId('week-6').waitFor()
     await page.screenshot({ path: `test-results/screens/${info.project.name}-${scheme}.png`, fullPage: true })
