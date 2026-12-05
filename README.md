@@ -2,6 +2,8 @@
 ### Tactical Barbell Max Strength Calculator + PDF Generator  
 **Command:** `tbcalc`
 
+> Unofficial. Not affiliated with or endorsed by Tactical Barbell or K. Black.
+
 TBWeightCalc is a command-line tool for generating *Tactical Barbell Max Strength* programming sheets from your 1RM values. It outputs:
 
 - Clean, readable **Markdown**
