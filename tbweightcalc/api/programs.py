@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 
 from ..core import LIFT_PRESETS, MAX_STRENGTH, Program, build_program, program_to_dict, render
+from .output import FILE_RESPONSES, OutputFormat, file_response
 from .schemas import CalculateIn, LiftInfo, LiftsOut, PresetOut, ProgramOut
 
 router = APIRouter()
@@ -21,11 +22,15 @@ def program_out(program: Program, title: str | None) -> ProgramOut:
     )
 
 
-@router.post("/programs/calculate", operation_id="calculateProgram")
-def calculate(body: CalculateIn) -> ProgramOut:
+@router.post(
+    "/programs/calculate", operation_id="calculateProgram", response_model=ProgramOut, responses=FILE_RESPONSES
+)
+def calculate(body: CalculateIn, format: OutputFormat = "json") -> ProgramOut | Response:
     """Calculate a Max Strength program. Nothing is saved."""
     program = build_program([lift.to_core() for lift in body.lifts], weeks=body.weeks)
-    return program_out(program, body.title)
+    if format == "json":
+        return program_out(program, body.title)
+    return file_response(program, body.title, format)
 
 
 @router.get("/lifts", operation_id="listLifts")
