@@ -1,8 +1,20 @@
 # Overlay: serve the app over HTTPS on your tailnet, at https://${TS_HOSTNAME:-tbcalc}.<tailnet>.ts.net.
 #   docker compose -f compose.yaml -f compose.tailscale.yaml up -d
+# (or set COMPOSE_FILE=compose.yaml:compose.tailscale.yaml in .env).
 # Sign-in: set TS_AUTHKEY in .env, or log the node in once by hand (see
-# deploy/homelab/README.md); the state volume keeps it signed in. `tailscale serve` proxies to the app and adds the
-# Tailscale identity headers; the app trusts them only from 127.0.0.1 (the sidecar).
+# deploy/homelab/README.md); the state volume keeps it signed in.
+#
+# The app shares the sidecar's network namespace. `tailscale serve`
+# (deploy/tailscale/serve.json) terminates HTTPS on :443, adds the Tailscale
+# identity headers and proxies to http://127.0.0.2:8000. The app listens on
+# 127.0.0.2 only, not 0.0.0.0 or 127.0.0.1: in userspace mode tailscaled
+# forwards any other inbound tailnet TCP (for example http://tbcalc:8000) by
+# dialing 127.0.0.1:<port>, so a peer could otherwise reach uvicorn from a
+# loopback address and forge Tailscale-User-Login. Nothing listens on
+# 127.0.0.1:8000, so such a connection is refused.
+# TRUSTED_PROXIES is 127.0.0.0/8: tailscaled's connection to 127.0.0.2 may come
+# from 127.0.0.1 or 127.0.0.2, and only processes in this namespace (the
+# sidecar and the app) can use loopback.
 # The app is not published on a host port in this mode: reach it via the tailnet only.
 # Dockge or other stack managers: put serve.json at deploy/tailscale/serve.json in the stack directory.
 services:
@@ -30,7 +42,9 @@ services:
       - tailscale
     environment:
       AUTH_MODE: tailscale
-      TRUSTED_PROXIES: 127.0.0.1
+      TRUSTED_PROXIES: 127.0.0.0/8
+      # Listen only where `tailscale serve` proxies to (see the top of this file).
+      UVICORN_HOST: 127.0.0.2
 
 volumes:
   tailscale-state:

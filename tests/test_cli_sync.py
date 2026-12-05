@@ -255,6 +255,158 @@ def test_sync_raises_when_the_server_is_not_reachable(store: SessionStore) -> No
         sync(store, ApiClient(API_URL, offline_transport))
 
 
+def scripted(inner: Transport, replies: dict[tuple[str, str], tuple[int, Any] | Exception]) -> Transport:
+    """Wrap a transport: (method, path) in replies returns that reply, or raises it, instead of calling inner."""
+
+    def send(method: str, url: str, body: object | None = None, timeout: float = 10.0) -> tuple[int, Any]:
+        path = url.removeprefix(f"{API_URL}/api/v1")
+        reply = replies.get((method, path))
+        if isinstance(reply, Exception):
+            raise reply
+        if reply is not None:
+            return reply
+        return inner(method, url, body, timeout)
+
+    return send
+
+
+def offline_after(inner: Transport, calls_before_offline: int) -> tuple[Transport, list[str]]:
+    """Answer the first calls with inner, then act as if the server went away."""
+    calls: list[str] = []
+
+    def send(method: str, url: str, body: object | None = None, timeout: float = 10.0) -> tuple[int, Any]:
+        calls.append(f"{method} {url}")
+        if len(calls) > calls_before_offline:
+            raise ApiUnreachable("timed out")
+        return inner(method, url, body, timeout)
+
+    return send, calls
+
+
+def test_sync_reports_a_bar_whose_weight_differs(store: SessionStore, api: ApiClient, client: TestClient) -> None:
+    store.save_bar("Trap Bar", 60)
+    client.post("/api/v1/bars", json={"name": "trap bar", "weight": 55})
+
+    report = sync(store, api)
+
+    assert (report.uploaded_bars, report.skipped, report.failures) == (0, 0, [])
+    assert report.lines() == [
+        "Uploaded 0 Blocks and 0 bars.",
+        "Not changed on the server:",
+        "  Bar 'Trap Bar': weight differs: server 55#, local 60#",
+    ]
+    assert [b["weight"] for b in client.get("/api/v1/bars").json()] == [55]
+
+
+def test_sync_stops_at_the_first_unreachable_and_keeps_what_it_uploaded(
+    store: SessionStore, client: TestClient
+) -> None:
+    store.save_session("First", SQUAT_BENCH)
+    store.save_session("Second", WITH_PULLUP)
+    store.save_session("Third", [{**SQUAT_BENCH[0], "one_rm": 465}])
+    # health, GET /bars, GET /blocks, one POST /blocks, then the server goes away
+    transport, calls = offline_after(client_transport(client), 4)
+
+    report = sync(store, ApiClient(API_URL, transport))
+
+    assert len(calls) == 5  # no more tries after the first timeout
+    assert report.uploaded_blocks == 1
+    assert report.unreachable == "timed out"
+    assert report.lines() == [
+        "Uploaded 1 Block and 0 bars.",
+        "Server stopped answering (timed out). Run 'tbcalc sync' again to upload the rest.",
+    ]
+    assert len(client.get("/api/v1/blocks").json()) == 1
+
+
+def test_sync_reports_uploads_when_the_server_goes_away_while_listing_blocks(
+    store: SessionStore, client: TestClient
+) -> None:
+    store.save_bar("Trap Bar", 60)
+    store.save_session("First", SQUAT_BENCH)
+    transport = scripted(client_transport(client), {("GET", "/blocks"): ApiUnreachable("timed out")})
+
+    report = sync(store, ApiClient(API_URL, transport))
+
+    assert (report.uploaded_bars, report.uploaded_blocks, report.unreachable) == (1, 0, "timed out")
+
+
+def test_sync_reports_an_error_from_a_list_call(store: SessionStore, client: TestClient) -> None:
+    store.save_bar("Trap Bar", 60)
+    store.save_session("First", SQUAT_BENCH)
+    transport = scripted(client_transport(client), {("GET", "/bars"): (500, {"detail": "database is locked"})})
+
+    report = sync(store, ApiClient(API_URL, transport))
+
+    assert report.uploaded_bars == 0
+    assert report.uploaded_blocks == 1  # Blocks still sync
+    assert report.failures == ["Bars: could not read them from the server: database is locked"]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        None,
+        {"items": []},
+        "oops",
+        [1, 2],
+        [{"name": "Trap Bar"}],  # no id or weight
+        [{"id": "x", "name": "Trap Bar", "weight": 60}],
+    ],
+)
+def test_sync_fails_cleanly_on_a_malformed_bar_list(store: SessionStore, client: TestClient, body: object) -> None:
+    store.save_bar("Trap Bar", 60)
+    transport = scripted(client_transport(client), {("GET", "/bars"): (200, body)})
+
+    report = sync(store, ApiClient(API_URL, transport))
+
+    assert report.failures == ["Bars: could not read them from the server: unexpected response from the server"]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [None, {"blocks": []}, [None], [{"id": 1, "title": "T"}], [{"id": 1, "title": "T", "start_date": "d", "lifts": 3}]],
+)
+def test_sync_fails_cleanly_on_a_malformed_block_list(store: SessionStore, client: TestClient, body: object) -> None:
+    store.save_session("First", SQUAT_BENCH)
+    transport = scripted(client_transport(client), {("GET", "/blocks"): (200, body)})
+
+    report = sync(store, ApiClient(API_URL, transport))
+
+    assert report.failures == ["Blocks: could not read them from the server: unexpected response from the server"]
+    assert client.get("/api/v1/blocks").json() == []
+
+
+def test_sync_fails_cleanly_on_a_malformed_create_reply(store: SessionStore, client: TestClient) -> None:
+    store.save_session("First", SQUAT_BENCH)
+    transport = scripted(client_transport(client), {("POST", "/blocks"): (201, {"title": "First"})})
+
+    report = sync(store, ApiClient(API_URL, transport))
+
+    assert report.failures == ["Block 'First': unexpected response from the server"]
+    assert "remote_id" not in store.list_sessions()[0]
+
+
+@pytest.mark.parametrize("body", [None, {"items": []}, [{"id": 1}]])
+def test_push_session_and_bar_handle_a_malformed_list(store: SessionStore, client: TestClient, body: object) -> None:
+    transport = scripted(client_transport(client), {("GET", "/blocks"): (200, body), ("GET", "/bars"): (200, body)})
+    link = ServerLink(ApiClient(API_URL, transport))
+
+    note = link.push_session(store, store.save_session("First", SQUAT_BENCH))
+    bar_note = link.push_bar(store, store.save_bar("Trap Bar", 60))
+
+    assert note == "[Server did not save it: unexpected response from the server. Saved on this computer only.]"
+    assert bar_note == (
+        "[Server did not save the bar: unexpected response from the server. Saved on this computer only.]"
+    )
+
+
+def test_push_session_handles_a_malformed_create_reply(store: SessionStore, client: TestClient) -> None:
+    transport = scripted(client_transport(client), {("POST", "/blocks"): (201, ["not", "a", "block"])})
+    note = ServerLink(ApiClient(API_URL, transport)).push_session(store, store.save_session("First", SQUAT_BENCH))
+    assert note == "[Server did not save it: unexpected response from the server. Saved on this computer only.]"
+
+
 def test_fingerprint_ignores_case_and_number_type() -> None:
     a = {"name": "Spring Block ", "created": "2026-12-05", "lifts": [{"exercise": "squat", "one_rm": 455}]}
     b = {"name": "spring block", "created": "2026-12-05", "lifts": [{"exercise": "squat", "one_rm": 455.0}]}
@@ -314,6 +466,51 @@ def test_tbcalc_sync_fails_when_the_server_is_not_reachable(
     monkeypatch.setattr(remote, "default_transport", offline_transport)
     assert run_main(monkeypatch, "sync", "--api-url", API_URL) == 1
     assert capsys.readouterr().out.splitlines()[-1] == f"Server not reachable at {API_URL}. Nothing uploaded."
+
+
+def test_tbcalc_sync_reports_what_it_uploaded_before_the_server_went_away(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], cli_env: SessionStore, client: TestClient
+) -> None:
+    cli_env.save_session("First", SQUAT_BENCH)
+    cli_env.save_session("Second", WITH_PULLUP)
+    transport, _calls = offline_after(client_transport(client), 4)
+    monkeypatch.setattr(remote, "default_transport", transport)
+
+    assert run_main(monkeypatch, "sync", "--api-url", API_URL) == 1
+    out = capsys.readouterr().out
+    assert "Nothing uploaded" not in out
+    assert out.splitlines()[1:] == [
+        "Uploaded 1 Block and 0 bars.",
+        "Server stopped answering (timed out). Run 'tbcalc sync' again to upload the rest.",
+    ]
+
+
+def test_tbcalc_sync_reports_a_server_error_without_a_traceback(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], cli_env: SessionStore, client: TestClient
+) -> None:
+    cli_env.save_session("First", SQUAT_BENCH)
+    error = (500, {"detail": "database is locked"})
+    transport = scripted(client_transport(client), {("GET", "/bars"): error, ("GET", "/blocks"): error})
+    monkeypatch.setattr(remote, "default_transport", transport)
+
+    assert run_main(monkeypatch, "sync", "--api-url", API_URL) == 1
+    assert capsys.readouterr().out.splitlines()[1:] == [
+        "Uploaded 0 Blocks and 0 bars.",
+        "Failed 2:",
+        "  Bars: could not read them from the server: database is locked",
+        "  Blocks: could not read them from the server: database is locked",
+    ]
+
+
+def test_tbcalc_sync_reports_a_malformed_list_without_a_traceback(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], cli_env: SessionStore, client: TestClient
+) -> None:
+    cli_env.save_session("First", SQUAT_BENCH)
+    transport = scripted(client_transport(client), {("GET", "/blocks"): (200, {"detail": "not a list"})})
+    monkeypatch.setattr(remote, "default_transport", transport)
+
+    assert run_main(monkeypatch, "sync", "--api-url", API_URL) == 1
+    assert "Blocks: could not read them from the server: unexpected response" in capsys.readouterr().out
 
 
 def test_tbcalc_sync_needs_an_api_url(

@@ -25,5 +25,12 @@ more users needs no data migration.
 - Header trust is the main risk: a request that reaches the API without the
   sidecar could forge the headers. The trusted-proxy check and a deploy-time
   header test (#25) cover this.
+- The trusted proxy is on loopback, so nothing else may reach the app from a
+  loopback address. In the Tailscale overlay (userspace networking),
+  tailscaled forwards direct tailnet connections to any port by dialing
+  127.0.0.1:<port>. The app therefore listens on 127.0.0.2 only
+  (`UVICORN_HOST`), `tailscale serve` proxies there, and the tailnet policy
+  should allow only tcp:443 to the node. CI checks that spoofed identity and
+  `X-Forwarded-For: 127.0.0.1` headers from a non-loopback peer get 401.
 - The CLI in `tailscale` mode reaches the API by tailnet hostname and needs
   no token. API tokens wait until `local` exists.

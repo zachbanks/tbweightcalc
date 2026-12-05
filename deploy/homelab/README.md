@@ -40,15 +40,41 @@ start uses the overlay.
 - From a tailnet device: `curl https://tbcalc.<tailnet>.ts.net/api/v1/me`
   returns your Tailscale login. This proves the identity headers arrive
   through the sidecar.
+- From another tailnet device, a direct connection to the app port must
+  fail to connect (the app listens on 127.0.0.2 only, so tailscaled's
+  forward to 127.0.0.1:8000 is refused):
+
+      curl -m5 -H 'Tailscale-User-Login: x@y' http://tbcalc.<tailnet>.ts.net:8000/api/v1/me
+
+  If this returns anything, even a 401, stop the stack: the identity
+  headers can be forged. Check that `UVICORN_HOST=127.0.0.2` reached the app
+  (`docker compose exec app env | grep UVICORN`).
 - From the homelab itself, `docker compose exec app python -c ...` against
-  `http://127.0.0.1:8000/api/v1/me` without headers returns 401.
+  `http://127.0.0.2:8000/api/v1/me` without headers returns 401.
+
+## Tailnet access policy
+
+Only `tailscale serve` on port 443 should be reachable. Allow only
+`tcp:443` to the node in the tailnet policy file, so other ports are
+blocked even if something listens on them. For example, with the node
+tagged `tag:tbcalc`:
+
+    "grants": [
+      {"src": ["autogroup:member"], "dst": ["tag:tbcalc"], "ip": ["tcp:443"]}
+    ]
+
+(or the ACL form: `{"action": "accept", "src": ["autogroup:member"], "dst": ["tag:tbcalc:443"]}`).
+Remove any broader rule (such as `*:*`) that also matches the node.
 
 ## Backups
 
 `backup.sh` makes a consistent copy of the database every night (online
 SQLite backup inside the container) in `~/backups/tbweightcalc`, and keeps
-30 days. Install the launchd job:
+30 days. The launchd job logs to `~/backups/tbweightcalc/backup.log`, and
+launchd opens that file before the script runs, so create the directory
+first. Install the launchd job:
 
+    mkdir -p ~/backups/tbweightcalc
     cp deploy/homelab/com.zachbanks.tbweightcalc-backup.plist ~/Library/LaunchAgents/
     launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.zachbanks.tbweightcalc-backup.plist
 

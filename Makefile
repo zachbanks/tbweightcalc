@@ -135,7 +135,8 @@ docker-build:
 .PHONY: docker-smoke
 docker-smoke: docker-build
 	docker rm -f tbcalc-smoke >/dev/null 2>&1 || true
-	docker run -d --name tbcalc-smoke -p $(SMOKE_PORT):8000 $(DOCKER_IMAGE)
+	docker run -d --name tbcalc-smoke -p $(SMOKE_PORT):8000 \
+		--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true $(DOCKER_IMAGE)
 	./scripts/smoke_test.sh http://127.0.0.1:$(SMOKE_PORT); status=$$?; \
 	docker rm -f tbcalc-smoke >/dev/null; exit $$status
 
