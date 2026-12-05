@@ -80,6 +80,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/blocks/{block_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Block
+         * @description The saved program as a file, rendered from the snapshot.
+         */
+        get: operations["exportBlock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Me */
+        get: operations["getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -241,6 +278,18 @@ export interface components {
             /** Presets */
             presets: components["schemas"]["PresetOut"][];
         };
+        /** MeOut */
+        MeOut: {
+            /** Login */
+            login: string;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Auth Mode
+             * @enum {string}
+             */
+            auth_mode: "single" | "tailscale";
+        };
         /** PresetOut */
         PresetOut: {
             /** Key */
@@ -331,7 +380,9 @@ export type $defs = Record<string, never>;
 export interface operations {
     calculateProgram: {
         parameters: {
-            query?: never;
+            query?: {
+                format?: "json" | "text" | "markdown" | "pdf";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -342,13 +393,16 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful Response */
+            /** @description The program as JSON (default), or as a file for format=text, markdown or pdf */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ProgramOut"];
+                    "text/plain": string;
+                    "text/markdown": string;
+                    "application/pdf": string;
                 };
             };
             /** @description Validation Error */
@@ -491,6 +545,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exportBlock: {
+        parameters: {
+            query?: {
+                format?: "text" | "markdown" | "pdf";
+            };
+            header?: never;
+            path: {
+                block_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The program as JSON (default), or as a file for format=text, markdown or pdf */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                    "text/markdown": string;
+                    "application/pdf": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
                 };
             };
         };
