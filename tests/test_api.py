@@ -106,3 +106,17 @@ def test_web_app_does_not_serve_files_outside_dist(make_app: AppFactory, web_dis
     client = TestClient(make_app(web_dist=web_dist))
 
     assert client.get("/..%2Fsecret.txt").text == "<div id=root></div>"
+
+
+def test_serves_the_pwa_files_with_the_right_types(make_app: AppFactory, web_dist: Path) -> None:
+    (web_dist / "sw.js").write_text("self.skipWaiting()")
+    (web_dist / "manifest.webmanifest").write_text("{}")
+    client = TestClient(make_app(web_dist=web_dist))
+
+    worker = client.get("/sw.js")
+    manifest = client.get("/manifest.webmanifest")
+
+    assert "javascript" in worker.headers["content-type"]
+    assert manifest.headers["content-type"].startswith("application/manifest+json")
+    assert worker.headers["cache-control"] == "no-cache"
+    assert client.get("/blocks/1").headers["cache-control"] == "no-cache"

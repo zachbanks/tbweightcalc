@@ -43,6 +43,8 @@ jobs:
       - run: pnpm test
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+      - name: PWA e2e (production build, service worker, offline)
+        run: pnpm test:e2e:pwa
       - run: pnpm build
       - uses: actions/upload-artifact@v4
         if: failure()

@@ -2,6 +2,7 @@ import { Dumbbell, History, LayoutList, Settings, Wrench } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router'
 
+import { OfflineBanner } from '@/components/offline-banner'
 import { cn } from '@/lib/utils'
 
 const NAV = [
@@ -30,6 +31,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="flex h-14 items-center border-b px-4 md:hidden">
           <Brand />
         </header>
+        <OfflineBanner />
         <main className="flex-1 px-4 pt-4 pb-24 md:p-8">{children}</main>
       </div>
 

@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button'
 import { ProgramResults } from '@/features/new-block/program-results'
 import { OutputActions } from '@/features/output/output-actions'
 import { formatDate } from '@/lib/dates'
+import { useOnline } from '@/lib/use-online'
 
 import { type BlockOut, useBlock, useDeleteBlock } from './queries'
 
@@ -80,11 +81,12 @@ function BlockHeader({ block }: { block: BlockOut }) {
 function DeleteBlockButton({ block }: { block: BlockOut }) {
   const remove = useDeleteBlock()
   const navigate = useNavigate()
+  const online = useOnline()
 
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="outline" className="h-11 gap-2 text-destructive">
+        <Button variant="outline" className="h-11 gap-2 text-destructive" disabled={!online}>
           <Trash2 /> Delete
         </Button>
       </AlertDialogTrigger>

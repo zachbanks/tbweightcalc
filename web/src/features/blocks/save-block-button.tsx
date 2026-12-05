@@ -19,6 +19,7 @@ import type { CalculateRequest } from '@/features/new-block/request'
 import { formatTitle } from '@/features/settings/preview'
 import { useSettings } from '@/features/settings/queries'
 import { today } from '@/lib/dates'
+import { useOnline } from '@/lib/use-online'
 
 import { useCreateBlock } from './queries'
 
@@ -29,6 +30,7 @@ export function SaveBlockButton({ request }: { request: CalculateRequest }) {
   const [startDate, setStartDate] = useState(today())
   const create = useCreateBlock()
   const settings = useSettings()
+  const online = useOnline()
   const navigate = useNavigate()
 
   const save = () => {
@@ -54,7 +56,7 @@ export function SaveBlockButton({ request }: { request: CalculateRequest }) {
       }}
     >
       <DialogTrigger asChild>
-        <Button className="h-11 gap-2">
+        <Button className="h-11 gap-2" disabled={!online}>
           <Save /> Save Block
         </Button>
       </DialogTrigger>
@@ -95,7 +97,7 @@ export function SaveBlockButton({ request }: { request: CalculateRequest }) {
             />
           </div>
           <DialogFooter>
-            <Button type="submit" className="h-11" disabled={create.isPending}>
+            <Button type="submit" className="h-11" disabled={create.isPending || !online}>
               Save
             </Button>
           </DialogFooter>

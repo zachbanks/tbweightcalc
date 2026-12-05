@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { today } from '@/lib/dates'
+import { useOnline } from '@/lib/use-online'
 
 import { AboutCard } from './about-card'
 import {
@@ -54,6 +55,7 @@ export function SettingsScreen() {
 function OutputForm({ initial }: { initial: OutputSettings }) {
   const [draft, setDraft] = useState(initial)
   const save = useSaveSettings()
+  const online = useOnline()
   const set = (change: Partial<OutputSettings>) => {
     setDraft((current) => ({ ...current, ...change }))
   }
@@ -139,7 +141,7 @@ function OutputForm({ initial }: { initial: OutputSettings }) {
 
           <Preview settings={draft} />
 
-          <Button type="submit" className="h-11 gap-2" disabled={save.isPending}>
+          <Button type="submit" className="h-11 gap-2" disabled={save.isPending || !online}>
             <Save /> Save settings
           </Button>
         </form>
