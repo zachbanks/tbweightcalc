@@ -65,8 +65,22 @@ CLI_CASES = {
     "readme-example": ["-sq", "455", "-bp", "250", "-dl", "300", "-wpu", "267", "200"],
     "single-week": ["-sq", "315", "-dl", "405", "-w", "3"],
     "all-flag-lifts": [
-        "-sq", "405", "-fsq", "315", "-zsq", "275", "-bp", "275", "-ohp", "165",
-        "-dl", "495", "-zdl", "385", "-tbdl", "545",
+        "-sq",
+        "405",
+        "-fsq",
+        "315",
+        "-zsq",
+        "275",
+        "-bp",
+        "275",
+        "-ohp",
+        "165",
+        "-dl",
+        "495",
+        "-zdl",
+        "385",
+        "-tbdl",
+        "545",
     ],
     "decimal-1rm": ["-sq", "332.5", "-bp", "227.5"],
     "wpu-only": ["-wpu", "250", "210", "-w", "6"],
@@ -76,10 +90,16 @@ INTERACTIVE_CASES = {
     "classic-labeled-bar-both-outputs": [
         "Golden Classic",  # program title
         "1",  # lift preset: Classic
-        "455", "35", "Buffalo Bar", "n",  # squat 1RM, bar weight, bar label, don't save bar
-        "240 5", "",  # bench from a 5-rep set, default bar
-        "500", "",  # deadlift, default bar
-        "200", "35 4",  # bodyweight, weighted pull-up set
+        "455",
+        "35",
+        "Buffalo Bar",
+        "n",  # squat 1RM, bar weight, bar label, don't save bar
+        "240 5",
+        "",  # bench from a 5-rep set, default bar
+        "500",
+        "",  # deadlift, default bar
+        "200",
+        "35 4",  # bodyweight, weighted pull-up set
         "c",  # review: continue
         "",  # week: all
         "b",  # output: text and PDF
@@ -88,9 +108,13 @@ INTERACTIVE_CASES = {
     "zercher-block-week3-text": [
         "Golden Zercher",
         "3",  # lift preset: Zercher Block
-        "300", "25", "",  # zercher squat, 25 lb bar, no label
-        "225", "",
-        "405", "",
+        "300",
+        "25",
+        "",  # zercher squat, 25 lb bar, no label
+        "225",
+        "",
+        "405",
+        "",
         "",  # no weighted pull-up
         "c",
         "3",  # week 3
@@ -100,10 +124,15 @@ INTERACTIVE_CASES = {
     "custom-week6-pdf": [
         "Golden Custom",
         "4",  # custom
-        "2", "315", "",  # lower body: front squat
+        "2",
+        "315",
+        "",  # lower body: front squat
         "s",  # upper body: skip
-        "4", "365", "",  # hinge: option 4
-        "200", "bw 6",  # bodyweight-only pull-up set
+        "4",
+        "365",
+        "",  # hinge: option 4
+        "200",
+        "bw 6",  # bodyweight-only pull-up set
         "n",  # no extra exercises
         "c",
         "6",
@@ -113,8 +142,9 @@ INTERACTIVE_CASES = {
 }
 
 
-def lift(exercise: str, one_rm: int, bar_weight: float = 45.0, bar_label: str | None = None,
-         body_weight: int | None = None) -> dict[str, Any]:
+def lift(
+    exercise: str, one_rm: int, bar_weight: float = 45.0, bar_label: str | None = None, body_weight: int | None = None
+) -> dict[str, Any]:
     """Return one lift entry in the ``args.lifts`` shape the CLI builds."""
     return {
         "exercise": exercise,
@@ -125,8 +155,12 @@ def lift(exercise: str, one_rm: int, bar_weight: float = 45.0, bar_label: str | 
     }
 
 
-def program(lifts: list[dict[str, Any]], week: str = "all", output_format: str = "plain",
-            formatting: dict[str, Any] | None = None) -> CaseInput:
+def program(
+    lifts: list[dict[str, Any]],
+    week: str = "all",
+    output_format: str = "plain",
+    formatting: dict[str, Any] | None = None,
+) -> CaseInput:
     """Return a ``program`` case input (see tests/golden/harness.py)."""
     return {"kind": "program", "lifts": lifts, "week": week, "format": output_format, "formatting": formatting or {}}
 
@@ -191,7 +225,7 @@ def bar_label_cases() -> Cases:
 
 def preset_lifts(preset: str, one_rms: tuple[int, int, int]) -> list[dict[str, Any]]:
     """Return the lifts of a lift preset plus a weighted pull-up."""
-    lifts = [lift(exercise, one_rm) for exercise, one_rm in zip(LIFT_PRESETS[preset], one_rms)]
+    lifts = [lift(exercise, one_rm) for exercise, one_rm in zip(LIFT_PRESETS[preset], one_rms, strict=True)]
     lifts.append(lift("weighted pullup", 250, body_weight=200))
     return lifts
 
@@ -230,16 +264,18 @@ def interactive_cases() -> Cases:
 def fixture_groups() -> dict[str, Cases]:
     """Return every fixture file name with its case inputs, in a fixed order."""
     groups: dict[str, Cases] = {f"barbell-{slug(exercise)}": barbell_cases(exercise) for exercise in BARBELL_LIFTS}
-    groups.update({
-        "single-weeks": single_week_cases(),
-        "markdown": markdown_cases(),
-        "weighted-pullup": weighted_pullup_cases(),
-        "bar-labels": bar_label_cases(),
-        "lift-presets": lift_preset_cases(),
-        "formatting": formatting_cases(),
-        "cli": cli_cases(),
-        "interactive": interactive_cases(),
-    })
+    groups.update(
+        {
+            "single-weeks": single_week_cases(),
+            "markdown": markdown_cases(),
+            "weighted-pullup": weighted_pullup_cases(),
+            "bar-labels": bar_label_cases(),
+            "lift-presets": lift_preset_cases(),
+            "formatting": formatting_cases(),
+            "cli": cli_cases(),
+            "interactive": interactive_cases(),
+        }
+    )
     return groups
 
 
@@ -258,8 +294,9 @@ def render_fixtures() -> dict[str, dict[str, Any]]:
     source = {"tbweightcalc_version": package_version()}
     fixtures = {}
     for name, cases in fixture_groups().items():
-        records = [{"id": case_id, "input": case_input, "output": render_case(case_input)}
-                   for case_id, case_input in cases]
+        records = [
+            {"id": case_id, "input": case_input, "output": render_case(case_input)} for case_id, case_input in cases
+        ]
         ids = [record["id"] for record in records]
         duplicates = sorted({case_id for case_id in ids if ids.count(case_id) > 1})
         if duplicates:

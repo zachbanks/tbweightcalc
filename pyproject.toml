@@ -16,11 +16,92 @@ dependencies = [
     "textual>=0.80.0",
 ]
 
+[project.optional-dependencies]
+api = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+]
+
 [project.scripts]
 tbcalc = "tbweightcalc.cli:main"
 
-[tool.setuptools]
-packages = ["tbweightcalc"]
+[tool.setuptools.packages.find]
+include = ["tbweightcalc*"]
 
 [tool.setuptools.package-data]
 tbweightcalc = ["default_config.yaml"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.14",
+    # pyright fork with a baseline file: old errors are recorded, new code must be clean.
+    "basedpyright>=1.31",
+    "httpx2",
+    "tbweightcalc[api]",
+]
+
+# ---------------------------------------------------------------------------
+# Lint and format. Legacy files keep their current style until they are
+# touched for a ticket; new and touched code must pass the full rule set.
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = ["venv", "build", "dist", ".agents", "agent"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+# Baseline: findings present when linting was adopted (#5). Remove a code when
+# its file is cleaned up; never add one for new code.
+"tbweightcalc/cli.py" = ["E501", "E741", "F541", "I001", "RUF001", "UP045"]
+"tbweightcalc/config.py" = ["UP006", "UP015", "UP035", "UP045"]
+"tbweightcalc/exercise_cluster.py" = ["B905", "W293"]
+"tbweightcalc/exercise_set.py" = ["E712", "F401", "I001", "RUF005", "UP006", "UP031", "UP035", "UP045"]
+"tbweightcalc/formatting.py" = ["E402", "RUF100", "UP037"]
+"tbweightcalc/onerm.py" = ["RUF046"]
+"tbweightcalc/program.py" = ["E402", "F401", "F821", "I001", "RUF001", "UP031", "UP037"]
+"tbweightcalc/sessions.py" = ["I001", "UP045"]
+"tbweightcalc/tui.py" = ["E501", "E741", "F841", "I001", "RUF012", "UP045"]
+"tests/test_cli.py" = ["B905", "E501", "E741", "I001", "RUF002", "RUF012"]
+"tests/test_config.py" = ["F401", "I001", "UP015"]
+"tests/test_exercise_cluster.py" = ["E402", "F401", "F811", "I001", "RUF003"]
+"tests/test_exercise_set.py" = ["E402", "F811", "I001", "RUF003"]
+"tests/test_program.py" = ["B011", "E741", "F401", "I001", "RUF003"]
+"tests/test_sessions.py" = ["F401", "I001"]
+"tests/test_warmup_progression.py" = ["I001", "RUF003", "RUF005"]
+"yaml.py" = ["F401", "RUF034", "UP035"]
+
+[tool.ruff.format]
+# Baseline: files not yet formatted with ruff. Remove a path once it is formatted.
+exclude = [
+    "tbweightcalc/cli.py",
+    "tbweightcalc/config.py",
+    "tbweightcalc/exercise_cluster.py",
+    "tbweightcalc/exercise_set.py",
+    "tbweightcalc/program.py",
+    "tbweightcalc/tui.py",
+    "tests/test_cli.py",
+    "tests/test_config.py",
+    "tests/test_exercise_cluster.py",
+    "tests/test_exercise_set.py",
+    "tests/test_program.py",
+    "tests/test_sessions.py",
+    "tests/test_warmup_progression.py",
+]
+
+# ---------------------------------------------------------------------------
+# Type checking: strict. Existing errors live in .basedpyright/baseline.json.
+# ---------------------------------------------------------------------------
+[tool.basedpyright]
+include = ["tbweightcalc", "tests"]
+exclude = ["**/__pycache__", ".venv", "venv", "build", "dist"]
+extraPaths = ["tests"]
+pythonVersion = "3.10"
+typeCheckingMode = "strict"
+reportMissingTypeStubs = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

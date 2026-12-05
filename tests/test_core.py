@@ -19,7 +19,7 @@ FIXTURE_DIR = Path(__file__).parent / "golden" / "fixtures"
 
 
 def _program_cases() -> list[dict[str, Any]]:
-    cases = []
+    cases: list[dict[str, Any]] = []
     for path in sorted(FIXTURE_DIR.glob("*.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
         cases.extend(c for c in data["cases"] if c["input"]["kind"] == "program")
@@ -46,7 +46,12 @@ def test_program_has_six_weeks_with_max_strength_percentages():
     program = build_program([LiftInput("squat", 455)])
 
     assert [(w.number, w.percent) for w in program.weeks] == [
-        (1, 70), (2, 80), (3, 90), (4, 75), (5, 85), (6, 95),
+        (1, 70),
+        (2, 80),
+        (3, 90),
+        (4, 75),
+        (5, 85),
+        (6, 95),
     ]
 
 

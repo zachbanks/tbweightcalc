@@ -14,6 +14,7 @@ import importlib.util
 import json
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 import pytest
 from golden.harness import render_case
@@ -32,7 +33,7 @@ def _load_generator() -> ModuleType:
     return module
 
 
-def _stored_inputs(fixture_file: Path) -> list[tuple[str, dict]]:
+def _stored_inputs(fixture_file: Path) -> list[tuple[str, dict[str, Any]]]:
     data = json.loads(fixture_file.read_text(encoding="utf-8"))
     return [(case["id"], case["input"]) for case in data["cases"]]
 
@@ -60,7 +61,7 @@ def test_current_code_reproduces_golden_fixture(fixture_file: Path):
     cases = data["cases"]
     assert cases, f"{fixture_file.name} has no cases"
 
-    mismatches = []
+    mismatches: list[tuple[str, str, str]] = []
     for case in cases:
         actual = render_case(case["input"])
         if actual != case["output"]:

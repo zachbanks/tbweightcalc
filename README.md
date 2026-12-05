@@ -2,6 +2,8 @@
 ### Tactical Barbell Max Strength Calculator + PDF Generator  
 **Command:** `tbcalc`
 
+> Unofficial. Not affiliated with or endorsed by Tactical Barbell or K. Black.
+
 TBWeightCalc is a command-line tool for generating *Tactical Barbell Max Strength* programming sheets from your 1RM values. It outputs:
 
 - Clean, readable **Markdown**
@@ -118,6 +120,36 @@ brew install --cask font-jetbrains-mono-nerd-font
 
 pipx install tbweightcalc
 ```
+
+## Development
+
+The project uses [uv](https://docs.astral.sh/uv/).
+
+```bash
+make venv       # uv sync: .venv with dev tools
+make check      # ruff lint + format check, basedpyright (strict), pytest — what CI runs
+make format     # ruff format
+make build      # wheel + sdist in dist/
+```
+
+Lint and type-check findings that existed when the tools were adopted are
+recorded (ruff `per-file-ignores` in `pyproject.toml`, `.basedpyright/baseline.json`).
+New code must be clean. When you fix old findings, run
+`uv run basedpyright --writebaseline` to shrink the baseline.
+
+## Web app (in development)
+
+Needs [uv](https://docs.astral.sh/uv/), Node 22+ and pnpm.
+
+```bash
+make web        # API on :8000 + web app with live reload on http://localhost:5173
+make serve      # production-style: built web app served by the API on http://localhost:8000
+make web-check  # lint, type check, unit and Playwright tests
+make openapi    # regenerate web/openapi.json and the typed client after API changes
+```
+
+The web dev server listens on all interfaces, so a phone on the same network
+or tailnet can open `http://<this-mac>:5173`. API docs: `/api/v1/docs`.
 
 ## Install script
 ```bash
