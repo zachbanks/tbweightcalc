@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Optional, cast
 
 from tbweightcalc.config import Config, FormattingConfig, load_config
 from tbweightcalc.core import (
@@ -24,7 +24,9 @@ from tbweightcalc.core import (
 from tbweightcalc.core.program import STANDARD_BAR_WEIGHT
 from tbweightcalc.formatting import Formatter, PlainFormatter
 from tbweightcalc.onerm import calculate_one_rm
+from tbweightcalc.remote import ApiClient, ApiUnreachable, resolve_api_url
 from tbweightcalc.sessions import SessionStore
+from tbweightcalc.sync import ServerLink, sync
 
 
 # -------------------------------------------------------------------
@@ -110,7 +112,7 @@ INTERACTIVE_LIFT_SLOTS = [
 ]
 
 
-def _prompt_for_exercise_1rm(exercise_name: str, store=None) -> tuple[int | None, float, str | None]:
+def _prompt_for_exercise_1rm(exercise_name: str, store: SessionStore | None = None, link: ServerLink | None = None) -> tuple[int | None, float, str | None]:
     """
     Look up the interactive prompt text for the given exercise_name
     from INTERACTIVE_LIFT_SLOTS and run prompt_lift_one_rm on it.
@@ -123,14 +125,14 @@ def _prompt_for_exercise_1rm(exercise_name: str, store=None) -> tuple[int | None
                 one_rm = prompt_lift_one_rm(opt["prompt"])
                 if one_rm is None:
                     return (None, 45.0, None)
-                bar_weight, bar_label = prompt_bar_weight(exercise_name, store=store)
+                bar_weight, bar_label = prompt_bar_weight(exercise_name, store=store, link=link)
                 return (one_rm, bar_weight, bar_label)
     # If not found in config, just fall back to a generic prompt.
     generic = f"{format_exercise_name(exercise_name)} 1RM or set (e.g. '225', '200 5', '200x5', blank to skip): "
     one_rm = prompt_lift_one_rm(generic)
     if one_rm is None:
         return (None, 45.0, None)
-    bar_weight, bar_label = prompt_bar_weight(exercise_name, store=store)
+    bar_weight, bar_label = prompt_bar_weight(exercise_name, store=store, link=link)
     return (one_rm, bar_weight, bar_label)
 
 
@@ -302,7 +304,7 @@ def _lift_summary_line(lift: dict) -> str:
     return f"{name}{bar_suffix}: {one_rm}#"
 
 
-def _review_and_edit_lifts(lifts: list[dict], store=None) -> list[dict]:
+def _review_and_edit_lifts(lifts: list[dict], store: SessionStore | None = None, link: ServerLink | None = None) -> list[dict[str, Any]]:
     """
     Show a numbered summary of all entered lifts and let the user
     re-enter any entry before continuing.
@@ -369,7 +371,7 @@ def _review_and_edit_lifts(lifts: list[dict], store=None) -> list[dict]:
                 print(f"Updated: {_lift_summary_line(lifts[idx - 1])}")
         else:
             print(f"\nRe-entering {format_exercise_name(ex_name)} (current: {lift['one_rm']}#)")
-            one_rm, bar_weight, bar_label = _prompt_for_exercise_1rm(ex_name, store=store)
+            one_rm, bar_weight, bar_label = _prompt_for_exercise_1rm(ex_name, store=store, link=link)
             if one_rm is not None:
                 lifts[idx - 1]["one_rm"] = one_rm
                 lifts[idx - 1]["bar_weight"] = bar_weight
@@ -381,7 +383,7 @@ def _review_and_edit_lifts(lifts: list[dict], store=None) -> list[dict]:
     return lifts
 
 
-def prompt_bar_weight(exercise_name: str, store=None) -> tuple[float, str | None]:
+def prompt_bar_weight(exercise_name: str, store: SessionStore | None = None, link: ServerLink | None = None) -> tuple[float, str | None]:
     """
     Prompt for bar weight with default of 45 pounds and optional label.
     If a SessionStore is provided, saved custom bars are shown for quick recall.
@@ -431,8 +433,9 @@ def prompt_bar_weight(exercise_name: str, store=None) -> tuple[float, str | None
         if store is not None and label and bar_weight != 45.0:
             save_raw = input(f"Save '{label}' ({int(bar_weight) if bar_weight == int(bar_weight) else bar_weight}#) as a custom bar for future use? (y/n): ").strip().lower()
             if save_raw in ("y", "yes"):
-                store.save_bar(label, bar_weight)
+                bar = store.save_bar(label, bar_weight)
                 print(f"[Saved bar '{label}']")
+                _print_note(link.push_bar(store, bar) if link is not None else "")
 
         return (bar_weight, label if label else None)
 
@@ -555,7 +558,7 @@ def prompt_one_rm() -> None:
         print("\n[Aborted by user]")
 
 
-def _prompt_save_session(lifts: list[dict], store: SessionStore, default_name: str | None = None) -> None:
+def _prompt_save_session(lifts: list[dict], store: SessionStore, default_name: str | None = None, link: ServerLink | None = None) -> None:
     """After generating a program, offer to save the lifts as a named session.
 
     If default_name is provided (e.g. the program title), it is pre-filled so
@@ -572,9 +575,47 @@ def _prompt_save_session(lifts: list[dict], store: SessionStore, default_name: s
     name = raw or default_name
     if not name:
         return
-    session = store.save_session(name, lifts)
+    session = store.save_session(name, cast("list[dict[str, Any]]", lifts))
     action = "Updated" if "updated" in session else "Saved"
     print(f"[{action} session '{session['name']}' ({session['id']})]")
+    _print_note(link.push_session(store, session) if link is not None else "")
+
+
+def _print_note(note: str) -> None:
+    if note:
+        print(note)
+
+
+def server_link(api_url_option: str | None, config: Config) -> ServerLink:
+    """Link to the server from --api-url, TBCALC_API_URL or the config. No URL: local only."""
+    url = resolve_api_url(api_url_option, config.api_url)
+    return ServerLink(ApiClient(url) if url else None)
+
+
+def run_sync(argv: list[str]) -> int:
+    """tbcalc sync: upload local sessions and bars that are not on the server yet."""
+    parser = argparse.ArgumentParser(
+        prog="tbcalc sync",
+        description="Upload saved sessions (Blocks) and custom bars that are not on the server yet.",
+    )
+    parser.add_argument("--api-url", help="Server URL (default: TBCALC_API_URL or api_url in the config)")
+    parser.add_argument("--config", type=Path, help="Path to custom config YAML file")
+    args = parser.parse_args(argv)
+
+    config = load_config(args.config)
+    url = resolve_api_url(args.api_url, config.api_url)
+    if not url:
+        print("No server URL. Set api_url in the config, TBCALC_API_URL, or --api-url.")
+        return 2
+    print(f"Syncing with {url}")
+    try:
+        report = sync(SessionStore(), ApiClient(url))
+    except ApiUnreachable:
+        print(f"Server not reachable at {url}. Nothing uploaded.")
+        return 1
+    for line in report.lines():
+        print(line)
+    return 1 if report.failures else 0
 
 
 _ADJUSTMENT_PRESETS = [
@@ -689,6 +730,7 @@ def run_interactive() -> None:
     print("Tactical Barbell Max Strength - Interactive Mode\n")
 
     store = SessionStore()
+    link = server_link(None, load_config())
 
     # --- Offer to load a saved session ---
     lifts: list[dict] = []
@@ -731,14 +773,14 @@ def run_interactive() -> None:
             # --- Title (edit mode only) ---
             raw_title = input(f"\nProgram title (Enter for '{loaded_session_name}'): ").strip()
             title = raw_title if raw_title else loaded_session_name
-            lifts = _review_and_edit_lifts(lifts, store=store)
+            lifts = _review_and_edit_lifts(lifts, store=store, link=link)
         elif mode == "d":
             # --- Duplicate: adjust, edit flow, save as a new session ---
             default_dup_title = f"Copy of {loaded_session_name}"
             raw_title = input(f"\nProgram title (Enter for '{default_dup_title}'): ").strip()
             title = raw_title if raw_title else default_dup_title
             lifts = _prompt_adjustment(lifts)
-            lifts = _review_and_edit_lifts(lifts, store=store)
+            lifts = _review_and_edit_lifts(lifts, store=store, link=link)
         else:
             title = loaded_session_name
             skip_save = True
@@ -766,7 +808,7 @@ def run_interactive() -> None:
         # ---------- Lift presets: quick combos ----------
         if preset_choice != custom_choice:
             for ex_name in LIFT_PRESETS[int(preset_choice) - 1].exercises:
-                one_rm, bar_weight, bar_label = _prompt_for_exercise_1rm(ex_name, store=store)
+                one_rm, bar_weight, bar_label = _prompt_for_exercise_1rm(ex_name, store=store, link=link)
                 if one_rm is not None:
                     lifts.append({"exercise": ex_name, "one_rm": one_rm, "body_weight": None, "bar_weight": bar_weight, "bar_label": bar_label})
 
@@ -803,7 +845,7 @@ def run_interactive() -> None:
                         print("No valid 1RM entered; skipping this lift.")
                         break
 
-                    bar_weight, bar_label = prompt_bar_weight(ex_name, store=store)
+                    bar_weight, bar_label = prompt_bar_weight(ex_name, store=store, link=link)
                     lifts.append({"exercise": ex_name, "one_rm": one_rm, "body_weight": None, "bar_weight": bar_weight, "bar_label": bar_label})
                     break  # only one selection per slot
 
@@ -881,7 +923,7 @@ def run_interactive() -> None:
                             print(f"Added {format_exercise_name(ex_name)} to your program.")
                             break
 
-                        one_rm, bar_weight, bar_label = _prompt_for_exercise_1rm(ex_name, store=store)
+                        one_rm, bar_weight, bar_label = _prompt_for_exercise_1rm(ex_name, store=store, link=link)
                         if one_rm is None:
                             print("No valid 1RM entered; skipping this exercise.")
                             break
@@ -895,7 +937,7 @@ def run_interactive() -> None:
                         break
 
         # ---------- Review & edit all lifts before generating output ----------
-        lifts = _review_and_edit_lifts(lifts, store=store)
+        lifts = _review_and_edit_lifts(lifts, store=store, link=link)
 
     # ---------- Week selection ----------
     week_input = input("\nWeek (1–6 or 'all', default 'all'): ").strip().lower()
@@ -936,7 +978,7 @@ def run_interactive() -> None:
 
     # ---------- Save session ----------
     if not skip_save:
-        _prompt_save_session(lifts, store, default_name=title)
+        _prompt_save_session(lifts, store, default_name=title, link=link)
 
 
 # -------------------------------------------------------------------
@@ -945,6 +987,10 @@ def run_interactive() -> None:
 
 
 def main() -> None:
+    # Subcommand: tbcalc sync
+    if sys.argv[1:2] == ["sync"]:
+        sys.exit(run_sync(sys.argv[2:]))
+
     parser = argparse.ArgumentParser(
         description="Calculates Tactical Barbell weight progression for getting swole."
     )
@@ -1005,6 +1051,12 @@ def main() -> None:
         "--config",
         help="Path to custom config YAML file (defaults to ~/.config/tbcalc/config.yaml)",
         type=Path,
+    )
+
+    parser.add_argument(
+        "--api-url",
+        help="Server URL for saved sessions and bars (default: TBCALC_API_URL or api_url in the config). "
+        "Run 'tbcalc sync' to upload what is saved on this computer only",
     )
 
     session_group = parser.add_argument_group("session management")
@@ -1079,9 +1131,10 @@ def main() -> None:
         except ValueError:
             print(f"Invalid weight '{weight_str}'. Must be a number.")
             return
-        store.save_bar(name, weight)
+        bar = store.save_bar(name, weight)
         w = int(weight) if weight == int(weight) else weight
         print(f"[Saved bar '{name}' ({w}#)]")
+        _print_note(server_link(args.api_url, config).push_bar(store, bar))
         return
 
     if args.delete_bar:
@@ -1172,11 +1225,12 @@ def main() -> None:
 
     # 4) Save session if requested
     if args.save_session:
-        lifts_list = args.lifts if hasattr(args, "lifts") and args.lifts else []
+        lifts_list = _lifts_from_args(args)
         if lifts_list:
             session = store.save_session(args.save_session, lifts_list)
             action = "Updated" if "updated" in session else "Saved"
             print(f"[{action} session '{session['name']}' ({session['id']})]")
+            _print_note(server_link(args.api_url, config).push_session(store, session))
 
 
 if __name__ == "__main__":

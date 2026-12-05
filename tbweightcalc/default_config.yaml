@@ -163,3 +163,17 @@ available_plates:
   - 10    # 10lb plates (change plates)
   - 5     # 5lb plates (small change)
   - 2.5   # 2.5lb fractional plates (microloading)
+
+# ----------------------------------------------------------------------------
+# SERVER (WEB APP)
+# ----------------------------------------------------------------------------
+# Base URL of your tbweightcalc server. When it answers, saved sessions
+# (Blocks) and custom bars also go to the server. When it does not answer,
+# they stay on this computer. Run 'tbcalc sync' to upload them later.
+#
+# The TBCALC_API_URL environment variable and the --api-url option
+# override this setting. In AUTH_MODE=tailscale no token is necessary.
+#
+# Example: "https://tbcalc.example-tailnet.ts.net"
+# Default: null (save on this computer only)
+api_url: null
