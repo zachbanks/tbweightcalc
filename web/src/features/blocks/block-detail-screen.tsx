@@ -1,4 +1,4 @@
-import { ArrowLeft, Trash2 } from 'lucide-react'
+import { ArrowLeft, GitCompare, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 
@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { ProgramResults } from '@/features/new-block/program-results'
+import { NextBlockButton } from '@/features/next-block/next-block-button'
 import { OutputActions } from '@/features/output/output-actions'
 import { formatDate } from '@/lib/dates'
 
@@ -71,6 +72,12 @@ function BlockHeader({ block }: { block: BlockOut }) {
         <p className="text-sm text-muted-foreground">Starts {formatDate(block.start_date)}</p>
       </div>
       <div className="flex flex-wrap gap-2">
+        <NextBlockButton block={block} />
+        <Button asChild variant="outline" className="h-11 gap-2">
+          <Link to={`/blocks/compare?to=${String(block.id)}`}>
+            <GitCompare /> Compare
+          </Link>
+        </Button>
         <DeleteBlockButton block={block} />
       </div>
     </header>

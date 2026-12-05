@@ -1,0 +1,96 @@
+import type { components } from '@/api/schema'
+import type { BlockDraft } from '@/features/new-block/draft'
+import { type LiftEntry, STANDARD_BAR, WEIGHTED_PULLUP, type WeekChoice } from '@/features/new-block/request'
+import { liftName } from '@/lib/lifts'
+
+type BlockOut = components['schemas']['BlockOut']
+type Preset = components['schemas']['PresetOut']
+
+/** Quick picks for the change to every 1RM, in percent. */
+export const PERCENT_PRESETS = [2.5, 5, 10, -2.5, -5, -10] as const
+
+/** The change to each 1RM in percent: one for all lifts, with per-lift overrides. */
+export interface PercentChanges {
+  all: number
+  lifts: Record<string, number>
+}
+
+const CUSTOM = 'custom'
+const LIFT_PREFIX = 'lift.'
+
+/** The 1RM after a change in percent, to the nearest pound (the program reads whole-pound 1RMs). */
+export function adjustOneRm(oneRm: number, percent: number): number {
+  return Math.round(oneRm * (1 + percent / 100))
+}
+
+/** A New Block draft that copies the Block with each 1RM changed. */
+export function nextDraft(
+  block: Pick<BlockOut, 'title' | 'weeks' | 'lifts'>,
+  changes: PercentChanges,
+  presets: Preset[],
+): BlockDraft {
+  const exercises = block.lifts.map((l) => l.exercise)
+  const values: Record<string, LiftEntry> = {}
+  for (const lift of block.lifts) {
+    const total = adjustOneRm(lift.one_rm, changes.lifts[lift.exercise] ?? changes.all)
+    const isPullup = lift.exercise === WEIGHTED_PULLUP
+    const bodyWeight = lift.body_weight ?? 0
+    values[lift.exercise] = {
+      exercise: lift.exercise,
+      oneRm: String(isPullup ? Math.max(0, total - bodyWeight) : total),
+      reps: '',
+      bodyWeight: isPullup ? String(bodyWeight) : '',
+      barWeight: String(lift.bar_weight ?? STANDARD_BAR),
+      barLabel: lift.bar_label ?? '',
+    }
+  }
+  const weeks = block.weeks ?? []
+  const barbell = exercises.filter((e) => e !== WEIGHTED_PULLUP).join('|')
+  return {
+    presetKey: presets.find((p) => p.exercises.join('|') === barbell)?.key ?? CUSTOM,
+    exercises,
+    values,
+    title: nextTitle(block.title),
+    week: weeks.length === 1 ? (weeks[0] as WeekChoice) : 'all',
+  }
+}
+
+/** "Block 1" -> "Block 2". Other titles give '' so the start date names the new Block. */
+export function nextTitle(title: string): string {
+  const match = /^(.*\D)(\d{1,3})$/.exec(title)
+  if (!match || match[1]?.endsWith('-')) return ''
+  return `${match[1] ?? ''}${String(Number(match[2]) + 1)}`
+}
+
+export function percentsToSearch(changes: PercentChanges): URLSearchParams {
+  const search = new URLSearchParams({ all: String(changes.all) })
+  for (const [exercise, percent] of Object.entries(changes.lifts)) search.set(LIFT_PREFIX + exercise, String(percent))
+  return search
+}
+
+export function percentsFromSearch(search: URLSearchParams): PercentChanges {
+  const changes: PercentChanges = { all: finite(search.get('all')) ?? 0, lifts: {} }
+  for (const [key, value] of search) {
+    const percent = finite(value)
+    if (key.startsWith(LIFT_PREFIX) && percent !== null) changes.lifts[key.slice(LIFT_PREFIX.length)] = percent
+  }
+  return changes
+}
+
+/** "All lifts +5%. Bench Press -2.5%." */
+export function describeChanges(changes: PercentChanges): string {
+  const parts = [`All lifts ${signed(changes.all)}%.`]
+  for (const [exercise, percent] of Object.entries(changes.lifts))
+    parts.push(`${liftName(exercise)} ${signed(percent)}%.`)
+  return parts.join(' ')
+}
+
+export function signed(value: number): string {
+  return value < 0 ? `-${String(Math.abs(value))}` : `+${String(value)}`
+}
+
+function finite(text: string | null): number | null {
+  if (text === null || text.trim() === '') return null
+  const value = Number(text)
+  return Number.isFinite(value) ? value : null
+}
