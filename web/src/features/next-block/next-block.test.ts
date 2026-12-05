@@ -56,6 +56,12 @@ describe('nextDraft', () => {
     expect(draft.values['weighted pullup']).toMatchObject({ oneRm: '70', bodyWeight: '200' })
   })
 
+  it('uses the latest logged bodyweight and keeps the pull-up total', () => {
+    const draft = nextDraft(block, { all: 10, lifts: {} }, PRESETS, 190)
+    // 270 total at 190 lb bodyweight: 80 added.
+    expect(draft.values['weighted pullup']).toMatchObject({ oneRm: '80', bodyWeight: '190' })
+  })
+
   it('never asks for less than bodyweight on the pull-up', () => {
     const light = { ...block, lifts: [{ exercise: 'weighted pullup', one_rm: 205, body_weight: 200, bar_weight: 45 }] }
     expect(nextDraft(light, { all: -10, lifts: {} }, PRESETS).values['weighted pullup']?.oneRm).toBe('0')

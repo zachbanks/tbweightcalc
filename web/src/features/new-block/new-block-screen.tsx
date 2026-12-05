@@ -9,7 +9,7 @@ import { liftName } from '@/lib/lifts'
 
 import { type BlockDraft, EMPTY_DRAFT } from './draft'
 import { useBars } from '@/features/bars/queries'
-import { bodyweightDefaults } from '@/features/bodyweight/latest'
+import { bodyweightDefaults, latestBodyweight } from '@/features/bodyweight/latest'
 import { useBodyweight } from '@/features/bodyweight/queries'
 import { OutputActions } from '@/features/output/output-actions'
 
@@ -136,6 +136,7 @@ export function NewBlockScreen({ initial = EMPTY_DRAFT, actions, defaults }: Pro
                 error={errors[entry.exercise]}
                 onChange={update}
                 bars={bars.data ?? []}
+                latestBodyweight={latestBodyweight(bodyweight.data)}
               />
             ))}
           </div>

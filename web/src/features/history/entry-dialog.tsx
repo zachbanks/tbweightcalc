@@ -13,6 +13,8 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { BodyweightHint } from '@/features/bodyweight/bodyweight-hint'
+import type { BodyweightEntry } from '@/features/bodyweight/queries'
 import { Field } from '@/features/new-block/lift-input-row'
 import { WEIGHTED_PULLUP } from '@/features/new-block/request'
 import { liftName } from '@/lib/lifts'
@@ -31,11 +33,13 @@ interface Props {
   /** The form to start from; null closes the dialog. */
   initial: EntryForm | null
   entryId?: number
+  /** The latest logged bodyweight, for the hint under the pull-up bodyweight. */
+  latestBodyweight?: BodyweightEntry
   onClose: () => void
 }
 
 /** Add or edit one 1RM entry: tested, estimated (weight x reps) or adjusted (base + change). */
-export function EntryDialog({ initial, entryId, onClose }: Props) {
+export function EntryDialog({ initial, entryId, latestBodyweight, onClose }: Props) {
   return (
     <Dialog
       open={initial !== null}
@@ -44,13 +48,15 @@ export function EntryDialog({ initial, entryId, onClose }: Props) {
       }}
     >
       <DialogContent>
-        {initial && <EntryFormBody initial={initial} entryId={entryId} onClose={onClose} />}
+        {initial && (
+          <EntryFormBody initial={initial} entryId={entryId} latestBodyweight={latestBodyweight} onClose={onClose} />
+        )}
       </DialogContent>
     </Dialog>
   )
 }
 
-function EntryFormBody({ initial, entryId, onClose }: { initial: EntryForm; entryId?: number; onClose: () => void }) {
+function EntryFormBody({ initial, entryId, latestBodyweight, onClose }: Props & { initial: EntryForm }) {
   const [form, setForm] = useState(initial)
   const save = useSaveEntry()
   const online = useOnline()
@@ -153,7 +159,13 @@ function EntryFormBody({ initial, entryId, onClose }: { initial: EntryForm; entr
         )}
         {isPullup && (
           <Field id="entry-bw" label="Bodyweight (lb)">
-            <NumberInput id="entry-bw" value={form.bodyWeight} onChange={(bodyWeight) => set({ bodyWeight })} />
+            <NumberInput
+              id="entry-bw"
+              describedBy="entry-bw-hint"
+              value={form.bodyWeight}
+              onChange={(bodyWeight) => set({ bodyWeight })}
+            />
+            <BodyweightHint id="entry-bw-hint" value={form.bodyWeight} latest={latestBodyweight} />
           </Field>
         )}
         <Field id="entry-date" label="Date">
@@ -192,12 +204,14 @@ interface NumberInputProps {
   value: string
   onChange: (value: string) => void
   numeric?: boolean
+  describedBy?: string
 }
 
-function NumberInput({ id, value, onChange, numeric = false }: NumberInputProps) {
+function NumberInput({ id, value, onChange, numeric = false, describedBy }: NumberInputProps) {
   return (
     <Input
       id={id}
+      aria-describedby={describedBy}
       inputMode={numeric ? 'numeric' : 'decimal'}
       autoComplete="off"
       className="h-11 text-lg tabular-nums"

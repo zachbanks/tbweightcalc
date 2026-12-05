@@ -3,6 +3,8 @@ import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { Bar } from '@/features/bars/queries'
+import { BodyweightHint } from '@/features/bodyweight/bodyweight-hint'
+import type { BodyweightEntry } from '@/features/bodyweight/queries'
 import { Label } from '@/components/ui/label'
 import { formatWeight, liftName } from '@/lib/lifts'
 
@@ -16,10 +18,12 @@ interface Props {
   error: string | undefined
   onChange: (entry: LiftEntry) => void
   bars: Bar[]
+  /** The latest logged bodyweight, for the hint under the pull-up bodyweight. */
+  latestBodyweight?: BodyweightEntry
 }
 
 /** Inputs for one lift: 1RM (or weight x reps), bar weight, and bodyweight for the weighted pull-up. */
-export function LiftInputRow({ entry, resolved, error, onChange, bars }: Props) {
+export function LiftInputRow({ entry, resolved, error, onChange, bars, latestBodyweight }: Props) {
   const id = entry.exercise.replace(/\s+/g, '-')
   const name = liftName(entry.exercise)
   const isPullup = entry.exercise === WEIGHTED_PULLUP
@@ -68,6 +72,7 @@ export function LiftInputRow({ entry, resolved, error, onChange, bars }: Props) 
             <Input
               id={`${id}-bw`}
               aria-label="Bodyweight"
+              aria-describedby={`${id}-bw-hint`}
               inputMode="decimal"
               placeholder="lb"
               value={entry.bodyWeight}
@@ -76,6 +81,7 @@ export function LiftInputRow({ entry, resolved, error, onChange, bars }: Props) 
               }}
               className="h-11 tabular-nums"
             />
+            <BodyweightHint id={`${id}-bw-hint`} value={entry.bodyWeight} latest={latestBodyweight} />
           </Field>
         ) : (
           <BarPicker id={id} name={name} entry={entry} bars={bars} onChange={set} />
