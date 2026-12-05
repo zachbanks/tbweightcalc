@@ -1,3 +1,6 @@
+import { Link } from 'react-router'
+
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { Bar } from '@/features/bars/queries'
 import { Label } from '@/components/ui/label'
@@ -83,6 +86,11 @@ export function LiftInputRow({ entry, resolved, error, onChange, bars }: Props) 
             : resolved !== undefined && <span className="text-muted-foreground">1RM {formatWeight(resolved)}</span>}
         </p>
       </div>
+      {isPullup && (
+        <Button asChild variant="link" className="h-11 w-fit px-1">
+          <Link to="/bodyweight">Bodyweight log</Link>
+        </Button>
+      )}
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
