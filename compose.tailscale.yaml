@@ -7,7 +7,7 @@
 # Dockge or other stack managers: put serve.json at deploy/tailscale/serve.json in the stack directory.
 services:
   tailscale:
-    image: tailscale/tailscale:latest
+    image: tailscale/tailscale:${TS_VERSION:-v1.104.7}
     hostname: ${TS_HOSTNAME:-tbcalc}
     restart: unless-stopped
     environment:

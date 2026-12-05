@@ -9,9 +9,10 @@ services:
     image: ghcr.io/zachbanks/tbweightcalc:${TBCALC_TAG:-latest}
     build: .
     restart: unless-stopped
-    env_file:
-      - path: .env
-        required: false
+    # Only the app's own settings. Do not use env_file: .env also holds TS_AUTHKEY.
+    environment:
+      AUTH_MODE: ${AUTH_MODE:-single}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1,::1}
     ports:
       - "${TBCALC_PORT:-8000}:8000"
     volumes:
