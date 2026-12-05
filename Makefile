@@ -88,11 +88,37 @@ run:
 	python -m tbweightcalc.cli
 
 # -------------------------
+# Web app + API (uv + pnpm)
+# -------------------------
+.PHONY: web
+web:
+	./scripts/dev.sh
+
+.PHONY: serve
+serve:
+	uv sync --quiet
+	cd web && pnpm install --frozen-lockfile && pnpm build
+	WEB_DIST=web/dist uv run uvicorn tbweightcalc.api:create_app --factory --host 0.0.0.0 --port 8000
+
+.PHONY: web-check
+web-check:
+	cd web && pnpm install --frozen-lockfile && pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e
+
+.PHONY: openapi
+openapi:
+	uv run python -c "import json; from tbweightcalc.api import create_app; \
+	open('web/openapi.json', 'w').write(json.dumps(create_app().openapi(), indent=2) + '\n')"
+	cd web && pnpm gen:api
+
+# -------------------------
 # Help
 # -------------------------
 .PHONY: help
 help:
 	@echo "Makefile commands:"
+	@echo "  make web        - Run the API + web app with live reload (http://localhost:5173)"
+	@echo "  make serve      - Build the web app and serve it from the API (http://localhost:8000)"
+	@echo "  make web-check  - Web lint, type check, unit tests and Playwright tests"
 	@echo "  make venv       - Create .venv and install dev deps (editable + pytest)"
 	@echo "  make dev        - Install package in editable mode via pipx (global tbcalc)"
 	@echo "  make test       - Run pytest in .venv"

@@ -16,11 +16,24 @@ dependencies = [
     "textual>=0.80.0",
 ]
 
+[project.optional-dependencies]
+api = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "httpx>=0.27",
+    "tbweightcalc[api]",
+]
+
 [project.scripts]
 tbcalc = "tbweightcalc.cli:main"
 
-[tool.setuptools]
-packages = ["tbweightcalc"]
+[tool.setuptools.packages.find]
+include = ["tbweightcalc*"]
 
 [tool.setuptools.package-data]
 tbweightcalc = ["default_config.yaml"]

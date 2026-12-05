@@ -119,6 +119,20 @@ brew install --cask font-jetbrains-mono-nerd-font
 pipx install tbweightcalc
 ```
 
+## Web app (in development)
+
+Needs [uv](https://docs.astral.sh/uv/), Node 22+ and pnpm.
+
+```bash
+make web        # API on :8000 + web app with live reload on http://localhost:5173
+make serve      # production-style: built web app served by the API on http://localhost:8000
+make web-check  # lint, type check, unit and Playwright tests
+make openapi    # regenerate web/openapi.json and the typed client after API changes
+```
+
+The web dev server listens on all interfaces, so a phone on the same network
+or tailnet can open `http://<this-mac>:5173`. API docs: `/api/v1/docs`.
+
 ## Install script
 ```bash
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/zachbanks/tbweightcalc/main/install_tbcalc.sh)"
