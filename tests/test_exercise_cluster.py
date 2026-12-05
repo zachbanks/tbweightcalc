@@ -187,16 +187,17 @@ class TestExerciseCluster(unittest.TestCase):
 
 
 import pytest
-from tbweightcalc.exercise_cluster import ExerciseCluster, EXERCISE_PROFILES
+from tbweightcalc.core import MAX_STRENGTH
+from tbweightcalc.exercise_cluster import ExerciseCluster
 
 
 def test_profile_exists_for_new_exercises():
-    assert "overhead press" in EXERCISE_PROFILES
-    assert "front squat" in EXERCISE_PROFILES
-    assert "zercher squat" in EXERCISE_PROFILES
-    assert "zercher deadlift" in EXERCISE_PROFILES
-    assert "trap bar deadlift" in EXERCISE_PROFILES
-    assert "rdl" in EXERCISE_PROFILES
+    assert "overhead press" in MAX_STRENGTH.lifts
+    assert "front squat" in MAX_STRENGTH.lifts
+    assert "zercher squat" in MAX_STRENGTH.lifts
+    assert "zercher deadlift" in MAX_STRENGTH.lifts
+    assert "trap bar deadlift" in MAX_STRENGTH.lifts
+    assert "rdl" in MAX_STRENGTH.lifts
 
 
 def test_front_squat_generates_sets():

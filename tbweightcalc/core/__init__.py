@@ -1,0 +1,35 @@
+"""The tbweightcalc core: lift inputs in, structured program and text out.
+
+Every client (CLI, TUI, API) uses this package. It has no I/O.
+"""
+
+# template must load before program: exercise_cluster imports core.template.
+from .template import MAX_STRENGTH, LiftRule, SetScheme, Template  # isort: skip
+from .parsing import (
+    evaluate_weight_expression,
+    parse_one_rm_string,
+    parse_weighted_pullup_string,
+)
+from .presets import LIFT_PRESETS, LiftPreset
+from .program import LiftInput, LiftWeek, Program, SetLine, Week, build_program
+from .render import FORMATS, render
+
+__all__ = [
+    "FORMATS",
+    "LIFT_PRESETS",
+    "MAX_STRENGTH",
+    "LiftInput",
+    "LiftPreset",
+    "LiftRule",
+    "LiftWeek",
+    "Program",
+    "SetLine",
+    "SetScheme",
+    "Template",
+    "Week",
+    "build_program",
+    "evaluate_weight_expression",
+    "parse_one_rm_string",
+    "parse_weighted_pullup_string",
+    "render",
+]

@@ -6,6 +6,7 @@ import builtins
 import pytest
 
 from tbweightcalc import cli
+from tbweightcalc.core import evaluate_weight_expression
 
 
 # -------------------------------------------------------------------
@@ -474,10 +475,10 @@ class TestMathExpressions:
         assert cli.parse_one_rm_string("300 - 100") == 200
 
     def test_evaluate_weight_expression_directly(self):
-        assert cli.evaluate_weight_expression(240, "+ 10%") == 264.0
-        assert cli.evaluate_weight_expression(240, "- 5%") == 228.0
-        assert cli.evaluate_weight_expression(240, "+ 20") == 260.0
-        assert cli.evaluate_weight_expression(240, "- 10 lbs") == 230.0
+        assert evaluate_weight_expression(240, "+ 10%") == 264.0
+        assert evaluate_weight_expression(240, "- 5%") == 228.0
+        assert evaluate_weight_expression(240, "+ 20") == 260.0
+        assert evaluate_weight_expression(240, "- 10 lbs") == 230.0
 
 
 # -------------------------------------------------------------------
@@ -662,7 +663,7 @@ class TestPromptWeightedPullupInteractive:
 
 
 # -------------------------------------------------------------------
-# Fixtures + tests for interactive templates (run_interactive)
+# Fixtures + tests for interactive lift presets (run_interactive)
 # -------------------------------------------------------------------
 
 
@@ -700,17 +701,17 @@ def no_side_effects(monkeypatch, tmp_path):
     return captured
 
 
-def test_interactive_template_classic_builds_expected_lifts(
+def test_interactive_lift_preset_classic_builds_expected_lifts(
     monkeypatch, no_side_effects
 ):
     """
-    Template 1: Classic – Squat / Bench / Deadlift / (optional) WPU
+    Lift preset 1: Classic – Squat / Bench / Deadlift / (optional) WPU
     """
     captured = no_side_effects
 
     # Inputs sequence:
     # 1.  title (blank -> default)
-    # 2.  template = "1"
+    # 2.  lift preset = "1"
     # 3.  squat 1RM
     # 4.  squat bar weight (blank -> 45, no label prompt when blank)
     # 5.  bench 1RM
@@ -725,7 +726,7 @@ def test_interactive_template_classic_builds_expected_lifts(
     inputs = iter(
         [
             "",  # title
-            "1",  # template choice -> Classic
+            "1",  # lift preset choice -> Classic
             "455",  # squat 1RM
             "",  # squat bar weight -> default 45 (blank = default, no label prompt)
             "315",  # bench 1RM
@@ -757,18 +758,18 @@ def test_interactive_template_classic_builds_expected_lifts(
     assert "weighted pullup" not in lifts
 
 
-def test_interactive_template_front_squat_block_builds_expected_lifts(
+def test_interactive_lift_preset_front_squat_block_builds_expected_lifts(
     monkeypatch, no_side_effects
 ):
     """
-    Template 2: Front-squat Block – Front Squat / Overhead Press / Deadlift / (optional) WPU
+    Lift preset 2: Front-squat Block – Front Squat / Overhead Press / Deadlift / (optional) WPU
     """
     captured = no_side_effects
 
     inputs = iter(
         [
             "FS Block",  # title
-            "2",  # template choice -> Front-squat Block
+            "2",  # lift preset choice -> Front-squat Block
             "355",  # front squat 1RM
             "",  # front squat bar weight -> default 45 (blank = default, no label prompt)
             "185",  # overhead press 1RM
@@ -804,18 +805,18 @@ def test_interactive_template_front_squat_block_builds_expected_lifts(
     assert lifts["weighted pullup"]["body_weight"] == 200
 
 
-def test_interactive_template_zercher_block_builds_expected_lifts(
+def test_interactive_lift_preset_zercher_block_builds_expected_lifts(
     monkeypatch, no_side_effects
 ):
     """
-    Template 3: Zercher Block – Zercher Squat / Bench Press / Deadlift / (optional) WPU
+    Lift preset 3: Zercher Block – Zercher Squat / Bench Press / Deadlift / (optional) WPU
     """
     captured = no_side_effects
 
     inputs = iter(
         [
             "Zercher Block",  # title
-            "3",  # template choice -> Zercher Block
+            "3",  # lift preset choice -> Zercher Block
             "315",  # zercher squat 1RM
             "",  # zercher squat bar weight -> default 45 (blank = default, no label prompt)
             "225",  # bench press 1RM
@@ -849,18 +850,18 @@ def test_interactive_template_zercher_block_builds_expected_lifts(
     assert "weighted pullup" not in lifts
 
 
-def test_interactive_template_custom_with_extra_exercises(
+def test_interactive_lift_preset_custom_with_extra_exercises(
     monkeypatch, no_side_effects
 ):
     """
-    Template 4: Custom with extra exercises added
+    Lift preset 4: Custom with extra exercises added
     """
     captured = no_side_effects
 
     inputs = iter(
         [
             "Custom Program",  # title
-            "4",  # template choice -> Custom
+            "4",  # lift preset choice -> Custom
             # Lower-body main lift slot
             "1",  # choose squat
             "455",  # squat 1RM
@@ -876,11 +877,11 @@ def test_interactive_template_custom_with_extra_exercises(
             "",  # WPU bodyweight skip
             # Extra exercises
             "y",  # add extra exercises? yes
-            "5",  # select overhead press (5th in EXERCISE_PROFILES keys alphabetically)
+            "5",  # select overhead press (5th in the Max Strength lift list)
             "185",  # overhead press 1RM
             "",  # overhead press bar weight -> default 45
             "y",  # add another? yes
-            "2",  # select front squat (2nd in EXERCISE_PROFILES keys alphabetically)
+            "2",  # select front squat (2nd in the Max Strength lift list)
             "355",  # front squat 1RM
             "",  # front squat bar weight -> default 45
             "n",  # add another? no
@@ -1073,7 +1074,7 @@ def test_interactive_review_edits_squat_before_generating(
 
     inputs = iter([
         "",      # title -> default
-        "1",     # template -> Classic
+        "1",     # lift preset -> Classic
         "455",   # squat 1RM
         "",      # squat bar weight (blank -> 45, no label prompt)
         "275",   # bench 1RM
@@ -1215,7 +1216,7 @@ class TestPromptSaveSession:
 
         inputs = iter([
             "TB2026-02 Home",  # title
-            "1",               # template -> Classic
+            "1",               # lift preset -> Classic
             "455",             # squat 1RM
             "",                # squat bar weight (blank -> 45, no label prompt)
             "275",             # bench 1RM
@@ -1462,7 +1463,7 @@ def test_delete_session_by_number(monkeypatch, tmp_path, no_side_effects):
         "del 1",    # delete session 1 ("Home Block")
         "",         # re-shown list -> Enter to start fresh
         "",         # title -> default
-        "1",        # template -> Classic
+        "1",        # lift preset -> Classic
         "455",      # squat 1RM
         "",         # squat bar weight
         "275",      # bench 1RM
@@ -1496,7 +1497,7 @@ def test_delete_session_by_name(monkeypatch, tmp_path, no_side_effects):
         "del Gym Block",  # delete by name
         "",               # re-shown list -> Enter to start fresh
         "",               # title -> default
-        "1",              # template -> Classic
+        "1",              # lift preset -> Classic
         "455",            # squat 1RM
         "",               # squat bar weight
         "275",            # bench 1RM
@@ -1529,7 +1530,7 @@ def test_delete_session_not_found(monkeypatch, tmp_path, no_side_effects, capsys
         "del NoSuchSession",  # bad name
         "",                   # re-shown list -> Enter to start fresh
         "",                   # title -> default
-        "1",                  # template -> Classic
+        "1",                  # lift preset -> Classic
         "455",                # squat 1RM
         "",                   # squat bar weight
         "275",                # bench 1RM
