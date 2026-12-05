@@ -1,4 +1,4 @@
-from typing import Iterable, List, Optional, TYPE_CHECKING
+from typing import Iterable, List, Optional, Sequence, TYPE_CHECKING
 
 if TYPE_CHECKING:
     from .formatting import Formatter
@@ -164,15 +164,7 @@ class ExerciseSet:
                     plate_count[i] += 1
                     weight -= v
 
-        # Create string to return from function
-        final_string = ""
-
-        # Create string
-        for i, v in enumerate(plate_count):
-            if v > 1:
-                final_string += "(%s x %d) " % (plates[i], v)  # (45 x 2)
-            elif v == 1:
-                final_string += "%s " % (plates[i])
+        final_string = format_plates([p for p, n in zip(plates, plate_count, strict=True) for _ in range(n)])
 
         if self.bar == False and corrected_weight <= 0:
             final_string = "Bodyweight"
@@ -184,8 +176,17 @@ class ExerciseSet:
 
     # Round weight down to nearest multiple of 5
     @staticmethod
-    def round_weight(weight):
+    def round_weight(weight: float) -> int:
         return int(5 * round(weight / 5))
+
+
+def format_plates(per_side: Sequence[float]) -> str:
+    """Plate breakdown text for the plates on one side, heaviest first: ``(45 x 3) 2.5``; ``Bar`` if none."""
+    counts: dict[float, int] = {}
+    for plate in per_side:
+        counts[plate] = counts.get(plate, 0) + 1
+    parts = [f"({plate} x {n})" if n > 1 else f"{plate}" for plate, n in counts.items()]
+    return " ".join(parts) or "Bar"
 
 
 def optimize_lifting_weight(

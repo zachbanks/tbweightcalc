@@ -100,6 +100,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tools/plates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plates
+         * @description Plates per side for a total weight. ``remainder`` is what the plates can't make.
+         */
+        post: operations["calculatePlates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tools/one-rm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * One Rm
+         * @description Estimate a 1RM from weight x reps (Epley), with 70% to 100% of it.
+         */
+        post: operations["estimateOneRm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -289,6 +329,78 @@ export interface components {
              * @enum {string}
              */
             auth_mode: "single" | "tailscale";
+        };
+        /** OneRmIn */
+        OneRmIn: {
+            /** Weight */
+            weight: number;
+            /**
+             * Reps
+             * @description 1 to 30
+             */
+            reps: number;
+        };
+        /** OneRmOut */
+        OneRmOut: {
+            /**
+             * One Rm
+             * @description Estimated 1RM, rounded to the pound as programs use it
+             */
+            one_rm: number;
+            /** One Rm Exact */
+            one_rm_exact: number;
+            /**
+             * Percentages
+             * @description 70% to 100% of the 1RM, rounded to 5 lb
+             */
+            percentages: components["schemas"]["PercentOut"][];
+        };
+        /** PercentOut */
+        PercentOut: {
+            /** Percent */
+            percent: number;
+            /** Weight */
+            weight: number;
+        };
+        /** PlatesIn */
+        PlatesIn: {
+            /**
+             * Weight
+             * @description Total weight to load, bar included (lb)
+             */
+            weight: number;
+            /**
+             * Bar Weight
+             * @default 45
+             */
+            bar_weight?: number;
+        };
+        /** PlatesOut */
+        PlatesOut: {
+            /** Weight */
+            weight: number;
+            /** Bar Weight */
+            bar_weight: number;
+            /**
+             * Per Side
+             * @description Plates on each side of the bar, heaviest first
+             */
+            per_side: number[];
+            /**
+             * Loaded Weight
+             * @description What the bar and plates actually weigh
+             */
+            loaded_weight: number;
+            /**
+             * Remainder
+             * @description Weight the plates can't make (weight - loaded_weight)
+             */
+            remainder: number;
+            /**
+             * Text
+             * @description Plate breakdown as the program prints it, e.g. '(45 x 3) 2.5' or 'Bar'
+             */
+            text: string;
         };
         /** PresetOut */
         PresetOut: {
@@ -571,6 +683,72 @@ export interface operations {
                     "text/plain": string;
                     "text/markdown": string;
                     "application/pdf": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calculatePlates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    estimateOneRm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OneRmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OneRmOut"];
                 };
             };
             /** @description Validation Error */
