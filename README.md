@@ -119,6 +119,22 @@ brew install --cask font-jetbrains-mono-nerd-font
 pipx install tbweightcalc
 ```
 
+## Development
+
+The project uses [uv](https://docs.astral.sh/uv/).
+
+```bash
+make venv       # uv sync: .venv with dev tools
+make check      # ruff lint + format check, basedpyright (strict), pytest — what CI runs
+make format     # ruff format
+make build      # wheel + sdist in dist/
+```
+
+Lint and type-check findings that existed when the tools were adopted are
+recorded (ruff `per-file-ignores` in `pyproject.toml`, `.basedpyright/baseline.json`).
+New code must be clean. When you fix old findings, run
+`uv run basedpyright --writebaseline` to shrink the baseline.
+
 ## Install script
 ```bash
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/zachbanks/tbweightcalc/main/install_tbcalc.sh)"
