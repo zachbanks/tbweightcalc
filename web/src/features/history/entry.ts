@@ -30,7 +30,9 @@ export function buildEntryRequest(form: EntryForm): OneRmEntryIn | null {
   const weight = isPullup ? nonNegative(form.weight) : positiveNumber(form.weight)
   if (weight === null) return null
 
-  const request: OneRmEntryIn = { exercise: form.exercise, kind: form.kind, entry_date: form.date, weight }
+  // A blank date is null so the server defaults it to today.
+  const date = form.date.trim()
+  const request: OneRmEntryIn = { exercise: form.exercise, kind: form.kind, entry_date: date || null, weight }
   if (form.kind === 'estimated') {
     const reps = Number(form.reps)
     if (!form.reps.trim() || !Number.isInteger(reps) || reps < 1) return null

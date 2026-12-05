@@ -27,6 +27,7 @@ test('log, edit and delete a bodyweight entry', async ({ page }, testInfo) => {
   await expect(edited).toContainText('Jan 2, 2020')
 
   await edited.getByRole('button', { name: /^Delete/ }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
   await expect(edited).toHaveCount(0)
 })
 
@@ -54,6 +55,7 @@ test('New Block prefills the pull-up bodyweight with the latest entry', async ({
     .first()
     .getByRole('button', { name: /^Delete/ })
     .click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
 })
 
 test('the pull-up row links to the bodyweight log', async ({ page }) => {

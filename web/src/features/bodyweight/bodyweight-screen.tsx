@@ -1,13 +1,15 @@
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { ConfirmDeleteButton } from '@/components/confirm-delete-button'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatDate, today } from '@/lib/dates'
 import { formatWeight } from '@/lib/lifts'
+import { useOnline } from '@/lib/use-online'
 
 import { type BodyweightEntry, useBodyweight, useDeleteBodyweight, useSaveBodyweight } from './queries'
 
@@ -15,6 +17,7 @@ import { type BodyweightEntry, useBodyweight, useDeleteBodyweight, useSaveBodywe
 export function BodyweightScreen() {
   const entries = useBodyweight()
   const remove = useDeleteBodyweight()
+  const online = useOnline()
   const [editing, setEditing] = useState<BodyweightEntry | null>(null)
 
   return (
@@ -28,6 +31,11 @@ export function BodyweightScreen() {
         }}
       />
       <ul className="flex flex-col gap-2" aria-label="Bodyweight entries">
+        {entries.isError && (
+          <li role="alert" className="text-destructive">
+            Could not load your bodyweight log. {entries.error.message}
+          </li>
+        )}
         {entries.data?.length === 0 && <li className="text-muted-foreground">No entries yet.</li>}
         {entries.data?.map((entry) => {
           const label = `${formatWeight(entry.weight)} on ${formatDate(entry.measured_on)}`
@@ -40,26 +48,25 @@ export function BodyweightScreen() {
                 size="icon"
                 className="size-11"
                 aria-label={`Edit ${label}`}
+                disabled={!online}
                 onClick={() => {
                   setEditing(entry)
                 }}
               >
                 <Pencil />
               </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-11 text-destructive"
-                aria-label={`Delete ${label}`}
-                onClick={() => {
+              <ConfirmDeleteButton
+                label={`Delete ${label}`}
+                title={`Delete ${label}?`}
+                description="This removes the entry from your bodyweight log. You can't undo it."
+                disabled={!online}
+                onConfirm={() => {
                   remove.mutate(entry.id, {
                     onSuccess: () => toast.success(`Deleted ${label}`),
                     onError: (error) => toast.error(error.message),
                   })
                 }}
-              >
-                <Trash2 />
-              </Button>
+              />
             </li>
           )
         })}
@@ -70,6 +77,7 @@ export function BodyweightScreen() {
 
 function BodyweightForm({ entry, onDone }: { entry: BodyweightEntry | null; onDone: () => void }) {
   const save = useSaveBodyweight()
+  const online = useOnline()
   const [measuredOn, setMeasuredOn] = useState(entry?.measured_on ?? today())
   const [weight, setWeight] = useState(entry ? String(entry.weight) : '')
   const value = Number(weight)
@@ -130,7 +138,7 @@ function BodyweightForm({ entry, onDone }: { entry: BodyweightEntry | null; onDo
             />
           </div>
           <div className="col-span-2 flex gap-2 sm:col-span-1">
-            <Button type="submit" className="h-11 flex-1 gap-2" disabled={save.isPending || !valid}>
+            <Button type="submit" className="h-11 flex-1 gap-2" disabled={save.isPending || !valid || !online}>
               <Plus /> {entry ? 'Save' : 'Add'}
             </Button>
             {entry && (

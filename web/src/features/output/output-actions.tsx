@@ -62,8 +62,13 @@ export function OutputActions({ source, text, markdown }: Props) {
       await navigator.share({ files: [new File([pdf], filename, { type: 'application/pdf' })], title: title ?? '' })
     })
   const copy = async (value: string, message: string) => {
-    await navigator.clipboard.writeText(value)
-    toast.success(message)
+    try {
+      // navigator.clipboard is undefined outside secure contexts (plain http on the LAN); that TypeError lands here too.
+      await navigator.clipboard.writeText(value)
+      toast.success(message)
+    } catch {
+      toast.error('Could not copy. Your browser blocked the clipboard.')
+    }
   }
 
   return (

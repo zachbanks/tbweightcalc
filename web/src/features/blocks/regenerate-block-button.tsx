@@ -14,6 +14,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { liftName } from '@/lib/lifts'
+import { useOnline } from '@/lib/use-online'
 
 import { describeSet, groupChangesByWeek, type SetChange } from './diff'
 import type { BlockOut } from './queries'
@@ -22,6 +23,7 @@ import { useRegenerateBlock, useRegeneratePreview } from './regenerate-queries'
 /** Rebuild the Block with the current math. Shows the changed sets first; Replace saves, Cancel keeps the snapshot. */
 export function RegenerateBlockButton({ block }: { block: BlockOut }) {
   const [open, setOpen] = useState(false)
+  const online = useOnline()
   const preview = useRegeneratePreview(block.id, open)
   const regenerate = useRegenerateBlock()
   const changes = preview.data?.changes ?? []
@@ -39,7 +41,7 @@ export function RegenerateBlockButton({ block }: { block: BlockOut }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="h-11 gap-2">
+        <Button variant="outline" className="h-11 gap-2" disabled={!online}>
           <RefreshCw /> Regenerate
         </Button>
       </DialogTrigger>
@@ -71,7 +73,7 @@ export function RegenerateBlockButton({ block }: { block: BlockOut }) {
               Cancel
             </Button>
           </DialogClose>
-          <Button className="h-11" disabled={!preview.data || regenerate.isPending} onClick={replace}>
+          <Button className="h-11" disabled={!preview.data || regenerate.isPending || !online} onClick={replace}>
             Replace
           </Button>
         </DialogFooter>
