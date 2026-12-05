@@ -42,7 +42,7 @@ export default defineConfig({
             // Workbox copies this function into the service worker, so it must not use outside variables.
             urlPattern: ({ url, sameOrigin }) =>
               sameOrigin &&
-              /^\/api\/v1\/(blocks|settings|bars|lifts|about|me)(\/|$)/.test(url.pathname) &&
+              /^\/api\/v1\/(blocks|settings|bars|lifts|exercises|lift-presets|about|me)(\/|$)/.test(url.pathname) &&
               !/^\/api\/v1\/blocks\/[^/]+\/regenerate\/?$/.test(url.pathname),
             method: 'GET',
             handler: 'NetworkFirst',

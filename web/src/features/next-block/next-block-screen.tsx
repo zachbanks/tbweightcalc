@@ -6,6 +6,7 @@ import { useBlock } from '@/features/blocks/queries'
 import { SaveBlockButton } from '@/features/blocks/save-block-button'
 import { NewBlockScreen } from '@/features/new-block/new-block-screen'
 import { useLiftCatalog } from '@/features/new-block/queries'
+import { bodyweightLifts } from '@/features/new-block/request'
 
 import { describeChanges, nextDraft, percentsFromSearch } from './next-block'
 
@@ -40,7 +41,7 @@ export function NextBlockScreen() {
       </div>
       <NewBlockScreen
         key={search}
-        initial={nextDraft(block.data, changes, catalog.data.presets)}
+        initial={nextDraft(block.data, changes, catalog.data.presets, bodyweightLifts(catalog.data.lifts))}
         actions={({ request }) => <SaveBlockButton request={request} />}
       />
     </div>

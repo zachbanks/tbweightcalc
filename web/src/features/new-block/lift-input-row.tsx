@@ -16,13 +16,15 @@ interface Props {
   error: string | undefined
   onChange: (entry: LiftEntry) => void
   bars: Bar[]
+  /** Loaded over bodyweight, like the weighted pull-up (the default for it). */
+  bodyweight?: boolean
 }
 
 /** Inputs for one lift: 1RM (or weight x reps), bar weight, and bodyweight for the weighted pull-up. */
-export function LiftInputRow({ entry, resolved, error, onChange, bars }: Props) {
+export function LiftInputRow({ entry, resolved, error, onChange, bars, bodyweight }: Props) {
   const id = entry.exercise.replace(/\s+/g, '-')
   const name = liftName(entry.exercise)
-  const isPullup = entry.exercise === WEIGHTED_PULLUP
+  const isPullup = bodyweight ?? entry.exercise === WEIGHTED_PULLUP
   const set = (patch: Partial<LiftEntry>) => {
     onChange({ ...entry, ...patch })
   }

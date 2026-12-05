@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildEntryRequest, chartPoints, describeEntry, type EntryForm, formFromEntry, type OneRmEntry } from './entry'
+import {
+  buildEntryRequest,
+  chartPoints,
+  emptyForm,
+  describeEntry,
+  type EntryForm,
+  formFromEntry,
+  type OneRmEntry,
+} from './entry'
 
 const form = (patch: Partial<EntryForm> = {}): EntryForm => ({
   exercise: 'squat',
@@ -62,6 +70,12 @@ describe('buildEntryRequest', () => {
       weight: 0,
       body_weight: 200,
     })
+  })
+
+  it('sends bodyweight for a custom bodyweight lift', () => {
+    const form = { ...emptyForm('Weighted Dip', '2026-10-01', '200'), weight: '0' }
+    expect(buildEntryRequest(form, true)).toMatchObject({ exercise: 'Weighted Dip', weight: 0, body_weight: 200 })
+    expect(buildEntryRequest(form, false)).toBeNull()
   })
 
   it('sends a null date when the date is blank so the server uses today', () => {

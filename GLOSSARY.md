@@ -14,7 +14,8 @@ _Avoid_: program type, protocol. Do not use "template" for a **Lift preset**.
 **Lift preset**:
 A named set of **Lifts** that starts a **Block** fast: Classic, Front-Squat
 Block, Zercher Block, or Custom. A Lift preset picks lifts only; the
-**Template** sets the numbers.
+**Template** sets the numbers. A user can add their own Lift presets of 1 to
+10 Lifts, built-in or **Custom lifts**, in order.
 _Avoid_: template (the old CLI name)
 
 **Block**:
@@ -31,6 +32,13 @@ One week of a **Block**, with a fixed percentage of the 1RM, for example
 An exercise the **Template** knows, for example squat, bench press, deadlift
 or weighted pull-up.
 _Avoid_: exercise, movement (in UI text)
+
+**Custom lift**:
+A **Lift** a user adds: a name and a kind. A barbell Custom lift uses the
+**Bar** and plates and the sets of bench press; a bodyweight one is added
+weight over bodyweight with the sets of the weighted pull-up. Saved **Blocks**
+keep a Custom lift's name and output after it is renamed or deleted. The API
+calls it an exercise (`/exercises`).
 
 ## Sets
 

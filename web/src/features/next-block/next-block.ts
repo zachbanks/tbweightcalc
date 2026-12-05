@@ -1,5 +1,6 @@
 import type { components } from '@/api/schema'
 import type { BlockDraft } from '@/features/new-block/draft'
+import { matchingPreset } from '@/features/new-block/presets'
 import { type LiftEntry, STANDARD_BAR, WEIGHTED_PULLUP, type WeekChoice } from '@/features/new-block/request'
 import { liftName } from '@/lib/lifts'
 
@@ -15,7 +16,7 @@ export interface PercentChanges {
   lifts: Record<string, number>
 }
 
-const CUSTOM = 'custom'
+const PULLUP_ONLY: ReadonlySet<string> = new Set([WEIGHTED_PULLUP])
 const LIFT_PREFIX = 'lift.'
 
 /** The 1RM after a change in percent, to the nearest pound (the program reads whole-pound 1RMs). */
@@ -23,17 +24,18 @@ export function adjustOneRm(oneRm: number, percent: number): number {
   return Math.round(oneRm * (1 + percent / 100))
 }
 
-/** A New Block draft that copies the Block with each 1RM changed. */
+/** A New Block draft that copies the Block with each 1RM changed. ``bodyweight``: lifts loaded over bodyweight. */
 export function nextDraft(
   block: Pick<BlockOut, 'title' | 'weeks' | 'lifts'>,
   changes: PercentChanges,
   presets: Preset[],
+  bodyweight: ReadonlySet<string> = PULLUP_ONLY,
 ): BlockDraft {
   const exercises = block.lifts.map((l) => l.exercise)
   const values: Record<string, LiftEntry> = {}
   for (const lift of block.lifts) {
     const total = adjustOneRm(lift.one_rm, changes.lifts[lift.exercise] ?? changes.all)
-    const isPullup = lift.exercise === WEIGHTED_PULLUP
+    const isPullup = bodyweight.has(lift.exercise)
     const bodyWeight = lift.body_weight ?? 0
     values[lift.exercise] = {
       exercise: lift.exercise,
@@ -45,9 +47,8 @@ export function nextDraft(
     }
   }
   const weeks = block.weeks ?? []
-  const barbell = exercises.filter((e) => e !== WEIGHTED_PULLUP).join('|')
   return {
-    presetKey: presets.find((p) => p.exercises.join('|') === barbell)?.key ?? CUSTOM,
+    presetKey: matchingPreset(presets, exercises),
     exercises,
     values,
     title: nextTitle(block.title),
