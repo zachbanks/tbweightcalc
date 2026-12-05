@@ -13,9 +13,9 @@ shows it automatically. The app is only on the tailnet, at
 | `backup.sh` | `deploy/homelab/backup.sh` |
 | `.env` | `.env.example`, edited on the server |
 
-Dockge runs only `compose.yaml`. So `.env` sets
-`COMPOSE_FILE=compose.yaml:compose.tailscale.yaml`, and plain
-`docker compose` commands use the overlay too.
+Dockge edits `compose.yaml`; `docker compose` (also under Dockge) reads
+`COMPOSE_FILE=compose.yaml:compose.tailscale.yaml` from `.env`, so every
+start uses the overlay.
 
 ## First start
 
