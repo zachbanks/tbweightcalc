@@ -72,7 +72,7 @@ export function OutputActions({ source, text, markdown }: Props) {
   }
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="grid grid-cols-2 gap-2 *:w-full [&>*:last-child:nth-child(odd)]:col-span-2 sm:flex sm:flex-wrap sm:*:w-auto">
       {shareable && (
         <Button variant="outline" className="h-11 gap-2" disabled={busy} onClick={() => void share()}>
           <Share /> Share

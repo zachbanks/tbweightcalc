@@ -28,7 +28,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-h-dvh flex-col">
-        <header className="flex h-14 items-center border-b px-4 md:hidden">
+        <header className="sticky top-0 z-10 flex min-h-14 items-center border-b bg-background/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur md:hidden">
           <Brand />
         </header>
         <OfflineBanner />
@@ -49,11 +49,16 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 function Brand() {
   return (
-    <div className="flex items-center gap-2 font-semibold tracking-tight">
-      <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
+    <div className="flex items-center gap-2.5">
+      <span className="grid size-8 place-items-center rounded-sm bg-primary text-primary-foreground">
         <Dumbbell className="size-4" />
       </span>
-      tbweightcalc
+      <span className="flex flex-col leading-none">
+        <span className="font-heading text-lg font-bold tracking-[0.06em] uppercase">tbweightcalc</span>
+        <span className="font-heading text-[0.65rem] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
+          Max Strength
+        </span>
+      </span>
     </div>
   )
 }
@@ -68,8 +73,10 @@ interface NavItemProps {
 
 function NavItem({ label, icon: Icon, to, enabled, layout }: NavItemProps) {
   const base = cn(
-    'flex items-center rounded-lg text-muted-foreground transition-colors',
-    layout === 'row' ? 'h-11 gap-3 px-3 text-sm' : 'h-16 flex-col justify-center gap-1 text-[0.7rem]',
+    'relative flex items-center text-muted-foreground transition-colors font-heading font-semibold uppercase',
+    layout === 'row'
+      ? 'h-11 gap-3 rounded-md px-3 text-sm tracking-[0.06em]'
+      : 'h-16 flex-col justify-center gap-1 text-[0.68rem] tracking-[0.08em]',
   )
   if (!enabled) {
     return (
@@ -88,7 +95,11 @@ function NavItem({ label, icon: Icon, to, enabled, layout }: NavItemProps) {
           base,
           'hover:text-foreground',
           isActive && 'text-foreground',
-          isActive && layout === 'row' && 'bg-sidebar-accent font-medium',
+          isActive && layout === 'row' && 'bg-sidebar-accent',
+          // Tab bar: an olive bar across the top of the active tab.
+          isActive &&
+            layout === 'tab' &&
+            'text-primary before:absolute before:inset-x-5 before:top-0 before:h-0.5 before:bg-primary',
         )
       }
     >

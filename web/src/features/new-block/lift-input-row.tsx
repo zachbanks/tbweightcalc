@@ -28,8 +28,8 @@ export function LiftInputRow({ entry, resolved, error, onChange, bars }: Props) 
   }
 
   return (
-    <fieldset className="flex flex-col gap-2 rounded-lg border p-3" aria-describedby={`${id}-status`}>
-      <legend className="px-1 text-base font-semibold">{name}</legend>
+    <fieldset className="flex flex-col gap-2 rounded-md border bg-card p-3" aria-describedby={`${id}-status`}>
+      <legend className="px-1 text-lg font-bold">{name}</legend>
 
       <div className="grid grid-cols-[1fr_4.5rem] gap-2">
         <Field id={`${id}-1rm`} label={isPullup ? 'Added weight' : '1RM or weight'}>
@@ -39,7 +39,7 @@ export function LiftInputRow({ entry, resolved, error, onChange, bars }: Props) 
             aria-invalid={error ? true : undefined}
             inputMode="decimal"
             autoComplete="off"
-            placeholder={isPullup ? '0 = bodyweight' : '455'}
+            placeholder={isPullup ? '0 = bodyweight' : 'e.g. 315'}
             value={entry.oneRm}
             onChange={(e) => {
               set({ oneRm: e.target.value })
@@ -69,7 +69,7 @@ export function LiftInputRow({ entry, resolved, error, onChange, bars }: Props) 
               id={`${id}-bw`}
               aria-label="Bodyweight"
               inputMode="decimal"
-              placeholder="200"
+              placeholder="lb"
               value={entry.bodyWeight}
               onChange={(e) => {
                 set({ bodyWeight: e.target.value })

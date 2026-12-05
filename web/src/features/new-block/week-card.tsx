@@ -11,12 +11,10 @@ type SetLine = components['schemas']['SetOut']
 
 export function WeekCard({ week }: { week: Week }) {
   return (
-    <Card data-testid={`week-${week.number}`} className="gap-3">
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-lg">Week {week.number}</CardTitle>
-        <Badge variant="secondary" className="text-sm">
-          {week.percent}%
-        </Badge>
+    <Card data-testid={`week-${week.number}`} className="gap-3 overflow-hidden pt-0">
+      <CardHeader className="flex flex-row items-center justify-between border-b bg-muted/60 py-2.5">
+        <CardTitle className="text-xl font-bold tracking-[0.06em]">Week {week.number}</CardTitle>
+        <Badge className="rounded-sm px-2 font-mono text-sm font-semibold">{week.percent}%</Badge>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {week.lifts.map((lift, index) => (
@@ -35,8 +33,8 @@ function LiftBlock({ lift }: { lift: LiftWeek }) {
   return (
     <section aria-label={liftName(lift.exercise)}>
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="font-semibold">{liftName(lift.exercise)}</h3>
-        <span className="text-xs text-muted-foreground">
+        <h3 className="text-base font-semibold">{liftName(lift.exercise)}</h3>
+        <span className="font-mono text-xs text-muted-foreground">
           1RM {formatWeight(lift.one_rm)}
           {bar && ` · ${bar}`}
         </span>
@@ -55,12 +53,12 @@ function SetRow({ set }: { set: SetLine }) {
   return (
     <li
       className={cn(
-        'col-span-3 grid grid-cols-subgrid items-baseline gap-x-3 rounded-md px-2 py-1 font-mono text-sm tabular-nums',
-        set.is_top_set && 'bg-primary/10 font-bold',
+        'col-span-3 grid grid-cols-subgrid items-baseline gap-x-3 rounded-sm border-l-2 border-transparent px-2 py-1 font-mono text-sm tabular-nums',
+        set.is_top_set && 'border-signal bg-signal/15 py-1.5 text-base font-bold',
       )}
     >
       <span className="text-muted-foreground whitespace-nowrap">{set.set_rep}</span>
-      <span className="whitespace-nowrap">{bodyweightOnly ? 'BW' : formatWeight(set.weight)}</span>
+      <span className="font-semibold whitespace-nowrap">{bodyweightOnly ? 'BW' : formatWeight(set.weight)}</span>
       <span className="text-muted-foreground [overflow-wrap:anywhere]">
         {bodyweightOnly ? '' : (set.plate_breakdown ?? '')}
       </span>

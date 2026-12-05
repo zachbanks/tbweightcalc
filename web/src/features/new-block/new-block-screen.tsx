@@ -84,12 +84,13 @@ export function NewBlockScreen({ initial = EMPTY_DRAFT, actions, defaults }: Pro
 
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-6 lg:grid-cols-[24rem_1fr] lg:items-start">
-      <Card className="lg:sticky lg:top-6">
-        <CardHeader>
-          <CardTitle className="text-xl">New Block</CardTitle>
-          <CardDescription>Max Strength · 1RM, weight x reps, or 300 + 5%</CardDescription>
+      {/* Phone: a flat form (no card around the lift cards); desktop: a sticky panel. */}
+      <Card className="max-lg:gap-4 max-lg:overflow-visible max-lg:rounded-none max-lg:bg-transparent max-lg:py-0 max-lg:ring-0 lg:sticky lg:top-6">
+        <CardHeader className="max-lg:px-0">
+          <CardTitle className="text-2xl font-bold">New Block</CardTitle>
+          <CardDescription>Enter a 1RM, weight x reps (225x5), or 300 + 5%.</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-5">
+        <CardContent className="flex flex-col gap-5 max-lg:px-0">
           <ToggleGroup
             type="single"
             variant="outline"
