@@ -19,6 +19,7 @@ import { OutputActions } from '@/features/output/output-actions'
 import { formatDate } from '@/lib/dates'
 
 import { type BlockOut, useBlock, useDeleteBlock } from './queries'
+import { RegenerateBlockButton } from './regenerate-block-button'
 
 export function BlockDetailScreen() {
   const id = Number(useParams().blockId)
@@ -71,6 +72,7 @@ function BlockHeader({ block }: { block: BlockOut }) {
         <p className="text-sm text-muted-foreground">Starts {formatDate(block.start_date)}</p>
       </div>
       <div className="flex flex-wrap gap-2">
+        <RegenerateBlockButton block={block} />
         <DeleteBlockButton block={block} />
       </div>
     </header>
