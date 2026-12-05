@@ -7,12 +7,12 @@ test('tapping + and - steps the 1RM by 5 lb', async ({ page }) => {
   await page.goto('/')
   const input = page.getByLabel('Squat 1RM')
 
-  // An empty field starts from the placeholder.
+  // An empty field starts from the example in the placeholder ('e.g. 315').
   await step(page, 'Increase', 'Squat 1RM').click()
-  await expect(input).toHaveValue('455')
+  await expect(input).toHaveValue('315')
   await step(page, 'Increase', 'Squat 1RM').click()
-  await expect(input).toHaveValue('460')
-  await expect(page.getByTestId('week-1').getByRole('region', { name: 'Squat' })).toContainText('460 lb')
+  await expect(input).toHaveValue('320')
+  await expect(page.getByTestId('week-1').getByRole('region', { name: 'Squat' })).toContainText('320 lb')
 
   await input.fill('402.5')
   await step(page, 'Decrease', 'Squat 1RM').click()

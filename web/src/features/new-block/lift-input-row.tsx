@@ -47,6 +47,7 @@ export function LiftInputRow({ entry, resolved, error, onChange, bars, latestBod
             aria-label={`${name} ${isPullup ? 'added weight' : '1RM'}`}
             aria-invalid={error ? true : undefined}
             placeholder={isPullup ? '0 = bodyweight' : 'e.g. 315'}
+            fallback={isPullup ? undefined : 315}
             min={isPullup ? 0 : undefined}
             value={entry.oneRm}
             onChange={(oneRm) => {
@@ -79,6 +80,7 @@ export function LiftInputRow({ entry, resolved, error, onChange, bars, latestBod
               aria-label="Bodyweight"
               aria-describedby={`${id}-bw-hint`}
               placeholder="lb"
+              fallback={200}
               value={entry.bodyWeight}
               onChange={(bodyWeight) => {
                 set({ bodyWeight })
