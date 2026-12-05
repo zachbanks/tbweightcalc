@@ -4,22 +4,14 @@
 
 PACKAGE = tbweightcalc
 DIST_DIR = dist
-VENV_DIR = .venv
-PYTHON   = $(VENV_DIR)/bin/python
-
-# Internal helper: ensure venv exists
-$(PYTHON):
-	python3 -m venv $(VENV_DIR)
-	$(PYTHON) -m pip install --upgrade pip setuptools wheel
+UV       = uv
 
 # -------------------------
-# Create / update venv + dev deps
+# Create / update .venv with dev deps (uv.lock)
 # -------------------------
 .PHONY: venv
-venv: $(PYTHON)
-	$(PYTHON) -m pip install --upgrade pip
-	$(PYTHON) -m pip install -e .
-	$(PYTHON) -m pip install pytest
+venv:
+	$(UV) sync --locked
 
 # -------------------------
 # Editable install via pipx (for global tbcalc)
@@ -34,7 +26,27 @@ dev:
 # -------------------------
 .PHONY: test
 test: venv
-	$(PYTHON) -m pytest -vv
+	$(UV) run --locked pytest -vv
+
+# -------------------------
+# Lint, format check and strict type check (baseline: .basedpyright/)
+# -------------------------
+.PHONY: lint
+lint: venv
+	$(UV) run --locked ruff check .
+	$(UV) run --locked ruff format --check .
+
+.PHONY: format
+format: venv
+	$(UV) run --locked ruff format .
+
+.PHONY: typecheck
+typecheck: venv
+	$(UV) run --locked basedpyright
+
+# Everything CI runs
+.PHONY: check
+check: lint typecheck test
 
 # Shortcut alias
 .PHONY: pytest
@@ -45,7 +57,7 @@ pytest: test
 # -------------------------
 .PHONY: build
 build: venv
-	$(PYTHON) -m build
+	$(UV) build
 
 # -------------------------
 # Install built wheel via pipx
@@ -93,10 +105,14 @@ run:
 .PHONY: help
 help:
 	@echo "Makefile commands:"
-	@echo "  make venv       - Create .venv and install dev deps (editable + pytest)"
+	@echo "  make venv       - Create/update .venv with dev deps (uv sync)"
 	@echo "  make dev        - Install package in editable mode via pipx (global tbcalc)"
 	@echo "  make test       - Run pytest in .venv"
 	@echo "  make pytest     - Alias for make test"
+	@echo "  make lint       - ruff lint + format check"
+	@echo "  make format     - ruff format"
+	@echo "  make typecheck  - basedpyright (strict, with baseline)"
+	@echo "  make check      - lint + typecheck + test (what CI runs)"
 	@echo "  make build      - Build wheel + sdist (dist/)"
 	@echo "  make install    - Install built wheel via pipx"
 	@echo "  make uninstall  - Uninstall tbweightcalc from pipx"
