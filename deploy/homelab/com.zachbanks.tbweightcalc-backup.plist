@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Nightly tbweightcalc backup. Install: copy to ~/Library/LaunchAgents/, then
+     launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.zachbanks.tbweightcalc-backup.plist -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.zachbanks.tbweightcalc-backup</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/homelab/docker/tbweightcalc/backup.sh</string>
+    </array>
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>4</integer>
+        <key>Minute</key>
+        <integer>5</integer>
+    </dict>
+    <key>StandardOutPath</key>
+    <string>/Users/homelab/backups/tbweightcalc/backup.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/homelab/backups/tbweightcalc/backup.log</string>
+</dict>
+</plist>

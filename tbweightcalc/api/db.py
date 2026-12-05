@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -12,6 +13,12 @@ from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session
 
 MIGRATIONS = Path(__file__).parent / "migrations"
+DEFAULT_DATA_DIR = Path.home() / ".local" / "share" / "tbweightcalc"
+
+
+def default_database_path() -> Path:
+    """DATA_DIR/tbweightcalc.db (DATA_DIR defaults to ~/.local/share/tbweightcalc)."""
+    return Path(os.environ.get("DATA_DIR", DEFAULT_DATA_DIR)) / "tbweightcalc.db"
 
 
 def make_engine(database_path: Path) -> Engine:
