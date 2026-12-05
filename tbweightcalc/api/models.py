@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 from typing import Any
 
-from sqlalchemy import JSON, Float, ForeignKey, String, UniqueConstraint
+from sqlalchemy import JSON, Date, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -56,3 +56,29 @@ class Bar(Base):
     name: Mapped[str] = mapped_column(String(60))
     name_key: Mapped[str] = mapped_column(String(60))
     weight: Mapped[float] = mapped_column(Float)
+
+
+class OneRmEntry(Base):
+    """A dated 1RM for one lift. ``weight`` is the 1RM, or the added weight for the weighted pull-up.
+
+    ``base``, ``reps``, ``change`` and ``change_unit`` keep the inputs of estimated and adjusted entries.
+    """
+
+    __tablename__ = "one_rm_entry"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("user.id", ondelete="CASCADE"), index=True)
+    exercise: Mapped[str] = mapped_column(String(40))
+    entry_date: Mapped[date] = mapped_column(Date)
+    kind: Mapped[str] = mapped_column(String(20))
+    weight: Mapped[float] = mapped_column(Float)
+    body_weight: Mapped[float | None] = mapped_column(Float, nullable=True)
+    base: Mapped[float | None] = mapped_column(Float, nullable=True)
+    reps: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    change: Mapped[float | None] = mapped_column(Float, nullable=True)
+    change_unit: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    note: Mapped[str] = mapped_column(String(500), default="")
+    block_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("block.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
