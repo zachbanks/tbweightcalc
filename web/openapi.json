@@ -9,7 +9,7 @@
     "/api/v1/programs/calculate": {
       "post": {
         "summary": "Calculate",
-        "description": "Calculate a Max Strength program. Nothing is saved.",
+        "description": "Calculate a Max Strength program in the user's output settings. Nothing is saved.\n\nAn untitled PDF gets the title from the settings' title template.",
         "operationId": "calculateProgram",
         "parameters": [
           {
@@ -243,7 +243,7 @@
           "blocks"
         ],
         "summary": "Export Block",
-        "description": "The saved program as a file, rendered from the snapshot.",
+        "description": "The saved program as a file, rendered from the snapshot in the user's output settings.",
         "operationId": "exportBlock",
         "parameters": [
           {
@@ -554,6 +554,87 @@
         }
       }
     },
+    "/api/v1/settings": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Get Settings",
+        "operationId": "getSettings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutputSettings"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Update Settings",
+        "operationId": "updateSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutputSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutputSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/about": {
+      "get": {
+        "tags": [
+          "about"
+        ],
+        "summary": "About",
+        "operationId": "getAbout",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AboutOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "summary": "Health",
@@ -579,6 +660,29 @@
   },
   "components": {
     "schemas": {
+      "AboutOut": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "repository_url": {
+            "type": "string",
+            "title": "Repository Url"
+          },
+          "official_url": {
+            "type": "string",
+            "title": "Official Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "repository_url",
+          "official_url"
+        ],
+        "title": "AboutOut"
+      },
       "BarIn": {
         "properties": {
           "name": {
@@ -1115,6 +1219,60 @@
           "percentages"
         ],
         "title": "OneRmOut"
+      },
+      "OutputSettings": {
+        "properties": {
+          "weight_unit": {
+            "type": "string",
+            "enum": [
+              "lbs",
+              "pounds_sign",
+              "pounds"
+            ],
+            "title": "Weight Unit",
+            "description": "lbs: '135 lbs', pounds_sign: '135#', pounds: '135 pounds'",
+            "default": "lbs"
+          },
+          "show_weight_decimals": {
+            "type": "boolean",
+            "title": "Show Weight Decimals",
+            "description": "Show 135 as '135.0'",
+            "default": false
+          },
+          "bar_indicator": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Bar Indicator",
+            "description": "'SQUAT (35 lbs bar)'",
+            "default": "bar"
+          },
+          "title_template": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title Template",
+            "description": "Title for an untitled Block or PDF; {date} becomes the date",
+            "default": "Tactical Barbell Max Strength: {date}"
+          },
+          "date_format": {
+            "type": "string",
+            "enum": [
+              "%Y-%m-%d",
+              "%m/%d/%Y",
+              "%d/%m/%Y",
+              "%B %d, %Y",
+              "%b %d, %Y",
+              "%d %B %Y"
+            ],
+            "title": "Date Format",
+            "description": "strftime format for the date in the title",
+            "default": "%Y-%m-%d"
+          }
+        },
+        "type": "object",
+        "title": "OutputSettings",
+        "description": "How text, Markdown and PDF output looks. The defaults match the CLI."
       },
       "PercentOut": {
         "properties": {
