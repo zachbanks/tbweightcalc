@@ -8,6 +8,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { liftName } from '@/lib/lifts'
 
 import { type BlockDraft, EMPTY_DRAFT } from './draft'
+import { useBars } from '@/features/bars/queries'
 import { OutputActions } from '@/features/output/output-actions'
 
 import { LiftInputRow } from './lift-input-row'
@@ -36,6 +37,7 @@ interface Props {
 
 export function NewBlockScreen({ initial = EMPTY_DRAFT, actions, defaults }: Props) {
   const catalog = useLiftCatalog()
+  const bars = useBars()
   const [draft, setDraft] = useState(initial)
   const patch = (p: Partial<BlockDraft>) => {
     setDraft((d) => ({ ...d, ...p }))
@@ -125,6 +127,7 @@ export function NewBlockScreen({ initial = EMPTY_DRAFT, actions, defaults }: Pro
                 resolved={resolved[entry.exercise]}
                 error={errors[entry.exercise]}
                 onChange={update}
+                bars={bars.data ?? []}
               />
             ))}
           </div>
@@ -206,7 +209,7 @@ export function NewBlockScreen({ initial = EMPTY_DRAFT, actions, defaults }: Pro
 }
 
 function emptyEntry(exercise: string, defaults: Partial<LiftEntry> = {}): LiftEntry {
-  return { exercise, oneRm: '', reps: '', bodyWeight: '', barWeight: String(STANDARD_BAR), ...defaults }
+  return { exercise, oneRm: '', reps: '', bodyWeight: '', barWeight: String(STANDARD_BAR), barLabel: '', ...defaults }
 }
 
 function matchingPreset(catalog: LiftCatalog | undefined, exercises: string[]): string {

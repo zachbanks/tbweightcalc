@@ -1,7 +1,9 @@
 import { Input } from '@/components/ui/input'
+import type { Bar } from '@/features/bars/queries'
 import { Label } from '@/components/ui/label'
 import { formatWeight, liftName } from '@/lib/lifts'
 
+import { BarPicker } from './bar-picker'
 import { type LiftEntry, WEIGHTED_PULLUP } from './request'
 
 interface Props {
@@ -10,10 +12,11 @@ interface Props {
   resolved: number | undefined
   error: string | undefined
   onChange: (entry: LiftEntry) => void
+  bars: Bar[]
 }
 
 /** Inputs for one lift: 1RM (or weight x reps), bar weight, and bodyweight for the weighted pull-up. */
-export function LiftInputRow({ entry, resolved, error, onChange }: Props) {
+export function LiftInputRow({ entry, resolved, error, onChange, bars }: Props) {
   const id = entry.exercise.replace(/\s+/g, '-')
   const name = liftName(entry.exercise)
   const isPullup = entry.exercise === WEIGHTED_PULLUP
@@ -72,18 +75,7 @@ export function LiftInputRow({ entry, resolved, error, onChange }: Props) {
             />
           </Field>
         ) : (
-          <Field id={`${id}-bar`} label="Bar (lb)">
-            <Input
-              id={`${id}-bar`}
-              aria-label={`${name} bar weight`}
-              inputMode="decimal"
-              value={entry.barWeight}
-              onChange={(e) => {
-                set({ barWeight: e.target.value })
-              }}
-              className="h-11 tabular-nums"
-            />
-          </Field>
+          <BarPicker id={id} name={name} entry={entry} bars={bars} onChange={set} />
         )}
         <p id={`${id}-status`} className="self-end pb-2 text-right text-sm" aria-live="polite">
           {error
@@ -100,7 +92,7 @@ export function LiftInputRow({ entry, resolved, error, onChange }: Props) {
   )
 }
 
-function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
+export function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
       <Label htmlFor={id} className="text-xs text-muted-foreground">

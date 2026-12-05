@@ -15,6 +15,7 @@ from typing import Annotated, Literal, Union
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .db import get_session
@@ -79,11 +80,16 @@ def _decode(value: str) -> str:
 
 def get_or_create_user(session: Session, login: str, display_name: str = "") -> User:
     """Find the user by login, creating them on first sight; a new non-empty display name replaces the old one."""
-    user = session.scalars(select(User).where(User.login == login)).first()
+    query = select(User).where(User.login == login)
+    user = session.scalars(query).first()
     if user is None:
-        user = User(login=login, display_name=display_name or login)
-        session.add(user)
-        session.commit()
+        try:
+            user = User(login=login, display_name=display_name or login)
+            session.add(user)
+            session.commit()
+        except IntegrityError:  # a concurrent request created the user first
+            session.rollback()
+            user = session.scalars(query).one()
     elif display_name and user.display_name != display_name:
         user.display_name = display_name
         session.commit()

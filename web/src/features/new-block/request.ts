@@ -16,6 +16,8 @@ export interface LiftEntry {
   reps: string
   bodyWeight: string
   barWeight: string
+  /** Named bar shown in the lift heading; '' for none. */
+  barLabel: string
 }
 
 export interface BlockOptions {
@@ -49,6 +51,7 @@ function toLiftRequest(entry: LiftEntry): LiftRequest | null {
     one_rm_input: oneRmInput,
     bar_weight: positiveNumber(entry.barWeight) ?? STANDARD_BAR,
   }
+  if (entry.barLabel) lift.bar_label = entry.barLabel
   if (entry.exercise !== WEIGHTED_PULLUP) return lift
 
   const bodyWeight = positiveNumber(entry.bodyWeight)
