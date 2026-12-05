@@ -114,7 +114,7 @@ serve:
 
 .PHONY: web-check
 web-check:
-	cd web && pnpm install --frozen-lockfile && pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e
+	cd web && pnpm install --frozen-lockfile && pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e && pnpm test:e2e:pwa
 
 .PHONY: openapi
 openapi:

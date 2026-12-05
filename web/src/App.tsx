@@ -16,7 +16,8 @@ import { SettingsScreen } from '@/features/settings/settings-screen'
 import { NextBlockScreen } from '@/features/next-block/next-block-screen'
 import { ToolsScreen } from '@/features/tools/tools-screen'
 
-const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } })
+// offlineFirst: queries still fetch offline, so the service worker can answer from its cache.
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, networkMode: 'offlineFirst' } } })
 
 export default function App() {
   return (

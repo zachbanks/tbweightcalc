@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import mimetypes
 import os
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -88,8 +89,15 @@ def _api_router() -> APIRouter:
     return router
 
 
+NO_CACHE = {"Cache-Control": "no-cache"}
+
+
 def _mount_web(app: FastAPI, dist: Path) -> None:
-    """Serve the single-page app: real files as-is, every other path gets index.html."""
+    """Serve the single-page app: real files as-is, every other path gets index.html.
+
+    Only /assets has hashed names, so every other file (index.html, sw.js, the manifest) is revalidated.
+    """
+    mimetypes.add_type("application/manifest+json", ".webmanifest")
     app.mount("/assets", StaticFiles(directory=dist / "assets", check_dir=False), name="assets")
     index = dist / "index.html"
 
@@ -97,5 +105,5 @@ def _mount_web(app: FastAPI, dist: Path) -> None:
     def spa(path: str) -> FileResponse:
         candidate = (dist / path).resolve()
         if path and candidate.is_file() and candidate.is_relative_to(dist.resolve()):
-            return FileResponse(candidate)
-        return FileResponse(index)
+            return FileResponse(candidate, headers=NO_CACHE)
+        return FileResponse(index, headers=NO_CACHE)
