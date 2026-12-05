@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/api/client'
 import type { components } from '@/api/schema'
+import { historyKeys } from '@/features/history/queries'
 
 export type BlockIn = components['schemas']['BlockIn']
 export type BlockOut = components['schemas']['BlockOut']
@@ -46,6 +47,7 @@ export function useCreateBlock() {
     onSuccess: (block) => {
       queryClient.setQueryData(blockKeys.one(block.id), block)
       void queryClient.invalidateQueries({ queryKey: blockKeys.all })
+      void queryClient.invalidateQueries({ queryKey: historyKeys.all })
     },
   })
 }

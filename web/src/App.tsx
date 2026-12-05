@@ -7,6 +7,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { BarsScreen } from '@/features/bars/bars-screen'
 import { BlockDetailScreen } from '@/features/blocks/block-detail-screen'
 import { BlocksScreen } from '@/features/blocks/blocks-screen'
+import { HistoryScreen } from '@/features/history/history-screen'
 import { SaveBlockButton } from '@/features/blocks/save-block-button'
 import { NewBlockScreen } from '@/features/new-block/new-block-screen'
 import { ToolsScreen } from '@/features/tools/tools-screen'
@@ -27,6 +28,7 @@ export default function App() {
               <Route path="/blocks" element={<BlocksScreen />} />
               <Route path="/blocks/:blockId" element={<BlockDetailScreen />} />
               <Route path="/bars" element={<BarsScreen />} />
+              <Route path="/history" element={<HistoryScreen />} />
               <Route path="/tools" element={<ToolsScreen />} />
             </Routes>
           </AppShell>
