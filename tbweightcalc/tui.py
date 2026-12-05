@@ -137,7 +137,9 @@ from tbweightcalc.cli import (
     copy_to_clipboard,
     default_pdf_path,
     format_exercise_name,
-    markdown_to_pdf,
+    load_config,
+    program_from_args,
+    save_program_pdf,
     parse_one_rm_string,
     parse_weighted_pullup_string,
     INTERACTIVE_LIFT_SLOTS,
@@ -1318,10 +1320,8 @@ class OutputScreen(Screen):
     def _save_pdf(self) -> None:
         state = self.app.state
         try:
-            pdf_body = build_program_markdown(self._args, for_pdf=True)
             pdf_path = default_pdf_path(state.title)
-            pdf_path.parent.mkdir(parents=True, exist_ok=True)
-            markdown_to_pdf(pdf_body, str(pdf_path), title=state.title)
+            save_program_pdf(program_from_args(self._args), pdf_path, self._args.title, load_config().formatting)
             self.notify(f"PDF saved: {pdf_path.name}")
         except Exception as e:
             self.notify(f"PDF failed: {e}", severity="error")

@@ -8,22 +8,22 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
-from tbweightcalc.config import Config, load_config
+from tbweightcalc.config import Config, FormattingConfig, load_config
 from tbweightcalc.core import (
     LIFT_PRESETS,
     MAX_STRENGTH,
     LiftInput,
+    Program,
     build_program,
     parse_one_rm_string,
     parse_weighted_pullup_string,
     render,
 )
 from tbweightcalc.core.program import STANDARD_BAR_WEIGHT
-from tbweightcalc.formatting import Formatter, MarkdownFormatter, PlainFormatter
+from tbweightcalc.formatting import Formatter, PlainFormatter
 from tbweightcalc.onerm import calculate_one_rm
-from tbweightcalc.program import markdown_to_pdf
 from tbweightcalc.sessions import SessionStore
 
 
@@ -207,8 +207,19 @@ def build_program_markdown(
         config = load_config()
     formatting = formatter.formatting_config if formatter is not None else config.formatting
 
-    program = build_program([_lift_input(lift) for lift in _lifts_from_args(args)], weeks=_weeks_from_args(args))
+    program = program_from_args(args)
     return render(program, "markdown" if for_pdf else "plain", formatting=formatting)
+
+
+def program_from_args(args: argparse.Namespace) -> Program:
+    """Build the program for args.lifts (or the CLI lift flags) and args.week."""
+    return build_program([_lift_input(lift) for lift in _lifts_from_args(args)], weeks=_weeks_from_args(args))
+
+
+def save_program_pdf(program: Program, pdf_path: Path, title: str | None, formatting: FormattingConfig) -> None:
+    """Render the program with Typst and write the PDF, creating its folder."""
+    pdf_path.parent.mkdir(parents=True, exist_ok=True)
+    pdf_path.write_bytes(render(program, "pdf", formatting=formatting, title=title))
 
 
 def _weeks_from_args(args: argparse.Namespace) -> list[int] | None:
@@ -218,7 +229,7 @@ def _weeks_from_args(args: argparse.Namespace) -> list[int] | None:
     return None
 
 
-def _lifts_from_args(args: argparse.Namespace) -> list[dict]:
+def _lifts_from_args(args: argparse.Namespace) -> list[dict[str, Any]]:
     lifts = getattr(args, "lifts", None)
     if lifts:
         if isinstance(lifts, list):
@@ -246,7 +257,7 @@ def _lifts_from_args(args: argparse.Namespace) -> list[dict]:
     return from_flags
 
 
-def _lift_input(lift: dict) -> LiftInput:
+def _lift_input(lift: dict[str, Any]) -> LiftInput:
     return LiftInput(
         exercise=lift["exercise"],
         one_rm=lift["one_rm"],
@@ -919,10 +930,8 @@ def run_interactive() -> None:
 
     # ---------- PDF output ----------
     if out_mode in ("p", "b"):
-        pdf_body = build_program_markdown(args, for_pdf=True)
         pdf_path = default_pdf_path(title)
-        pdf_path.parent.mkdir(parents=True, exist_ok=True)
-        markdown_to_pdf(pdf_body, str(pdf_path), title=title)
+        save_program_pdf(program_from_args(args), pdf_path, args.title, load_config().formatting)
         print(f"\n[PDF saved to: {pdf_path}]")
 
     # ---------- Save session ----------
@@ -1133,7 +1142,6 @@ def main() -> None:
         title = f"Tactical Barbell Max Strength: {datetime.date.today():%Y-%m-%d}"
 
     screen_formatter = PlainFormatter(formatting_config=config.formatting)
-    pdf_formatter = MarkdownFormatter(formatting_config=config.formatting)
 
     # 1) Build plain text for screen (with visible ---)
     screen_body = build_program_markdown(
@@ -1148,10 +1156,7 @@ def main() -> None:
     if config.output.copy_to_clipboard:
         copy_to_clipboard(screen_output)
 
-    # 3) Build markdown for PDF (with page breaks, no visible hr)
-    pdf_body = build_program_markdown(args, for_pdf=True, formatter=pdf_formatter, config=config)
-
-    # Determine PDF path:
+    # 3) Determine PDF path:
     #   - If user passed --pdf, honor that
     #   - Otherwise, default to ~/Downloads/<title>.pdf
     if args.pdf:
@@ -1159,10 +1164,8 @@ def main() -> None:
     else:
         pdf_path = default_pdf_path(title)
 
-    pdf_path.parent.mkdir(parents=True, exist_ok=True)
-
-    # Generate the PDF
-    markdown_to_pdf(pdf_body, str(pdf_path), title=title)
+    # Generate the PDF (Typst, bundled font)
+    save_program_pdf(program_from_args(args), pdf_path, title, config.formatting)
 
     # Echo where the PDF went
     print(f"\n[PDF saved to: {pdf_path}]")
