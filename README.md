@@ -145,6 +145,23 @@ make openapi    # regenerate web/openapi.json and the typed client after API cha
 The web dev server listens on all interfaces, so a phone on the same network
 or tailnet can open `http://<this-mac>:5173`. API docs: `/api/v1/docs`.
 
+### API settings (environment)
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `DATA_DIR` | `~/.local/share/tbweightcalc` | Folder for the SQLite database (`tbweightcalc.db`) |
+| `WEB_DIST` | unset | Built web app to serve at `/` |
+| `AUTH_MODE` | `single` | `single`: one local user, no sign-in. `tailscale`: the user comes from the `Tailscale-User-Login` and `Tailscale-User-Name` headers that `tailscale serve` adds |
+| `TRUSTED_PROXIES` | `127.0.0.1,::1` | `tailscale` mode only: comma-separated IPs or CIDRs of the proxy (the Tailscale sidecar) allowed to send identity headers |
+
+In `tailscale` mode the identity headers count only when the direct peer
+address is in `TRUSTED_PROXIES` (`X-Forwarded-For` is ignored). Any other
+request, or one without `Tailscale-User-Login`, gets 401. Users are created on
+first sign-in and see only their own Blocks. `/api/v1/health` needs no sign-in;
+`/api/v1/me` returns the signed-in user. A bad `AUTH_MODE` or
+`TRUSTED_PROXIES` stops the app at startup. See
+[ADR 0004](docs/adr/0004-auth-mode.md).
+
 ## Install script
 ```bash
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/zachbanks/tbweightcalc/main/install_tbcalc.sh)"
