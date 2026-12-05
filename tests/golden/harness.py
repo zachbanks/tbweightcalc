@@ -26,7 +26,7 @@ import argparse
 import io
 import os
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager, redirect_stdout
 from pathlib import Path
 from typing import Any
@@ -85,11 +85,18 @@ def _render_interactive(answers: list[str]) -> str:
         except StopIteration:
             raise AssertionError(f"Interactive case ran out of answers at prompt: {prompt!r}") from None
 
+    def empty_config(*_args: object, **_kwargs: object) -> Config:
+        return Config.from_dict({})
+
     with _isolated_run() as (tmp, pdf_sources, copied):
+
+        def pdf_path(_title: str) -> Path:
+            return Path(tmp) / "out.pdf"
+
         with (
             mock.patch("builtins.input", fake_input),
-            mock.patch.object(cli, "load_config", lambda *args, **kwargs: Config.from_dict({})),
-            mock.patch.object(cli, "default_pdf_path", lambda title: Path(tmp) / "out.pdf"),
+            mock.patch.object(cli, "load_config", empty_config),
+            mock.patch.object(cli, "default_pdf_path", pdf_path),
             redirect_stdout(io.StringIO()),
         ):
             cli.run_interactive()
@@ -100,7 +107,7 @@ def _render_interactive(answers: list[str]) -> str:
 
 
 @contextmanager
-def _isolated_run() -> Iterator[tuple[str, list[str], list[str]]]:
+def _isolated_run() -> Generator[tuple[str, list[str], list[str]]]:
     """Stub the clipboard, the PDF engine and the session store.
 
     Yields the temp dir, the list of PDF Markdown sources and the list of

@@ -24,7 +24,7 @@ def evaluate_weight_expression(base_weight: float, expression: str) -> float:
     expr = expression.strip()
 
     # Match pattern: operator (+ or -), number, optional % or lbs
-    match = re.match(r'^([+\-])\s*(\d+(?:\.\d+)?)\s*(%|lbs?)?$', expr, re.IGNORECASE)
+    match = re.match(r"^([+\-])\s*(\d+(?:\.\d+)?)\s*(%|lbs?)?$", expr, re.IGNORECASE)
     if not match:
         raise ValueError(f"Invalid expression: {expression}")
 
@@ -32,14 +32,14 @@ def evaluate_weight_expression(base_weight: float, expression: str) -> float:
     value = float(match.group(2))
     unit = match.group(3)
 
-    if unit and unit.strip().lower().startswith('%'):
+    if unit and unit.strip().lower().startswith("%"):
         # Percentage calculation
         adjustment = base_weight * (value / 100.0)
     else:
         # Absolute value (lbs or no unit means lbs)
         adjustment = value
 
-    if operator == '+':
+    if operator == "+":
         return base_weight + adjustment
     else:  # operator == '-'
         return base_weight - adjustment
@@ -66,7 +66,7 @@ def parse_one_rm_string(raw: str) -> int | None:
 
     # Math expressions: '240 + 10%', '240-5%', '240 + 20', '240 - 10 lbs', etc.
     expr_match = re.match(
-        r'^(\d+(?:\.\d+)?)\s*([+\-]\s*\d+(?:\.\d+)?\s*(?:%|lbs?)?)$',
+        r"^(\d+(?:\.\d+)?)\s*([+\-]\s*\d+(?:\.\d+)?\s*(?:%|lbs?)?)$",
         raw,
         re.IGNORECASE,
     )

@@ -11,6 +11,10 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
+from typing import TypeVar
+
+K = TypeVar("K")
+V = TypeVar("V")
 
 
 @dataclass(frozen=True)
@@ -70,7 +74,7 @@ class Template:
         return [*warmups, *self.working_sets[rule.working][week]]
 
 
-def _frozen(mapping: dict) -> Mapping:
+def _frozen(mapping: dict[K, V]) -> Mapping[K, V]:
     return MappingProxyType(mapping)
 
 
@@ -115,18 +119,20 @@ MAX_STRENGTH = Template(
     version=1,
     name="Max Strength",
     week_percentages=_frozen({1: 70, 2: 80, 3: 90, 4: 75, 5: 85, 6: 95}),
-    lifts=_frozen({
-        "squat": LiftRule("barbell", "squat", "squat"),
-        "front squat": LiftRule("barbell", "squat", "squat"),
-        "zercher squat": LiftRule("barbell", "squat", "squat"),
-        "bench press": LiftRule("barbell", "press", "squat"),
-        "overhead press": LiftRule("barbell", "press", "squat"),
-        "deadlift": LiftRule("barbell", "deadlift", "deadlift"),
-        "zercher deadlift": LiftRule("barbell", "deadlift", "deadlift"),
-        "trap bar deadlift": LiftRule("barbell", "deadlift", "deadlift"),
-        "rdl": LiftRule("barbell", "deadlift", "deadlift"),
-        "weighted pullup": LiftRule("wpu", None, "squat"),
-    }),
+    lifts=_frozen(
+        {
+            "squat": LiftRule("barbell", "squat", "squat"),
+            "front squat": LiftRule("barbell", "squat", "squat"),
+            "zercher squat": LiftRule("barbell", "squat", "squat"),
+            "bench press": LiftRule("barbell", "press", "squat"),
+            "overhead press": LiftRule("barbell", "press", "squat"),
+            "deadlift": LiftRule("barbell", "deadlift", "deadlift"),
+            "zercher deadlift": LiftRule("barbell", "deadlift", "deadlift"),
+            "trap bar deadlift": LiftRule("barbell", "deadlift", "deadlift"),
+            "rdl": LiftRule("barbell", "deadlift", "deadlift"),
+            "weighted pullup": LiftRule("wpu", None, "squat"),
+        }
+    ),
     warmups=_frozen({"squat": _SQUAT_WARMUP, "press": _PRESS_WARMUP, "deadlift": _DEADLIFT_WARMUP}),
     working_sets=_frozen({"squat": _SQUAT_WORKING, "deadlift": _DEADLIFT_WORKING}),
 )
