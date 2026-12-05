@@ -4,17 +4,26 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field, model_validator
 
-from ..core import MAX_STRENGTH
+from ..core import MAX_STRENGTH, LiftInput, parse_one_rm_string, parse_weighted_pullup_string
 from ..core.program import STANDARD_BAR_WEIGHT
 
 WEIGHTED_PULLUP = "weighted pullup"
 
 
+ONE_RM_INPUT_HELP = "Use 455, 315x5, 300 + 5% or 300 - 10"
+WPU_INPUT_HELP = "Use added weight: 45, 45x3, bw or bwx5"
+
+
 class LiftIn(BaseModel):
-    """One lift. ``one_rm`` is the total 1RM in lb (bodyweight + added for a weighted pull-up)."""
+    """One lift. Give ``one_rm`` (total lb) or ``one_rm_input`` (text, as typed in the CLI).
+
+    For a weighted pull-up, ``one_rm`` is bodyweight + added weight, while ``one_rm_input``
+    is the added weight only (``45x3``, ``bw``) and needs ``body_weight``.
+    """
 
     exercise: str
-    one_rm: float = Field(gt=0, le=2000)
+    one_rm: float | None = Field(default=None, gt=0, le=2000)
+    one_rm_input: str | None = Field(default=None, max_length=40)
     body_weight: float | None = Field(default=None, gt=0, le=1000)
     bar_weight: float = Field(default=STANDARD_BAR_WEIGHT, ge=0, le=100)
     bar_label: str | None = Field(default=None, max_length=40)
@@ -24,8 +33,29 @@ class LiftIn(BaseModel):
         if MAX_STRENGTH.rule(self.exercise) is None:
             raise ValueError(f"Unknown lift {self.exercise!r}")
         if self.exercise == WEIGHTED_PULLUP and self.body_weight is None:
-            raise ValueError("A weighted pull-up needs body_weight")
+            raise ValueError("A weighted pull-up needs bodyweight")
+        if self.one_rm_input is not None:
+            self.one_rm = self._resolve(self.one_rm_input)
+        if self.one_rm is None:
+            raise ValueError("Enter a 1RM")
         return self
+
+    def _resolve(self, text: str) -> float:
+        is_pullup = self.exercise == WEIGHTED_PULLUP
+        try:
+            if is_pullup:
+                value = parse_weighted_pullup_string(self.body_weight or 0, text)
+            else:
+                value = parse_one_rm_string(text)
+        except ValueError:
+            value = None
+        if value is None or not 0 < value <= 2000:
+            raise ValueError(f"Can't read {text!r}. {WPU_INPUT_HELP if is_pullup else ONE_RM_INPUT_HELP}")
+        return value
+
+    def to_core(self) -> LiftInput:
+        assert self.one_rm is not None  # set by _check
+        return LiftInput(self.exercise, self.one_rm, self.body_weight, self.bar_weight, self.bar_label)
 
 
 class CalculateIn(BaseModel):

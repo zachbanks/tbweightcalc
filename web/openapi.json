@@ -153,10 +153,29 @@
             "title": "Exercise"
           },
           "one_rm": {
-            "type": "number",
-            "maximum": 2000.0,
-            "exclusiveMinimum": 0.0,
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 2000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "One Rm"
+          },
+          "one_rm_input": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "One Rm Input"
           },
           "body_weight": {
             "anyOf": [
@@ -193,11 +212,10 @@
         },
         "type": "object",
         "required": [
-          "exercise",
-          "one_rm"
+          "exercise"
         ],
         "title": "LiftIn",
-        "description": "One lift. ``one_rm`` is the total 1RM in lb (bodyweight + added for a weighted pull-up)."
+        "description": "One lift. Give ``one_rm`` (total lb) or ``one_rm_input`` (text, as typed in the CLI).\n\nFor a weighted pull-up, ``one_rm`` is bodyweight + added weight, while ``one_rm_input``\nis the added weight only (``45x3``, ``bw``) and needs ``body_weight``."
       },
       "LiftInfo": {
         "properties": {

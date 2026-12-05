@@ -1,42 +1,82 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildCalculateRequest, type LiftEntry } from './request'
+import { buildCalculateRequest, type LiftEntry, liftErrors } from './request'
 
-const squat = (oneRm: string): LiftEntry => ({ exercise: 'squat', oneRm, bodyWeight: '' })
+const entry = (exercise: string, patch: Partial<LiftEntry> = {}): LiftEntry => ({
+  exercise,
+  oneRm: '',
+  reps: '',
+  bodyWeight: '',
+  barWeight: '45',
+  ...patch,
+})
 
 describe('buildCalculateRequest', () => {
-  it('sends lifts with a 1RM, as numbers', () => {
-    expect(buildCalculateRequest([squat('455')], 'Block 1')).toEqual({
-      lifts: [{ exercise: 'squat', one_rm: 455 }],
+  it('sends the 1RM text for the server to read', () => {
+    expect(buildCalculateRequest([entry('squat', { oneRm: '455' })], { title: 'Block 1', week: 'all' })).toEqual({
+      lifts: [{ exercise: 'squat', one_rm_input: '455', bar_weight: 45 }],
       title: 'Block 1',
     })
   })
 
-  it('skips lifts with no 1RM yet', () => {
-    const request = buildCalculateRequest([squat('455'), { exercise: 'deadlift', oneRm: '', bodyWeight: '' }], '')
+  it('joins weight and reps as "weight x reps"', () => {
+    const request = buildCalculateRequest([entry('squat', { oneRm: '315', reps: '5' })], { title: '', week: 'all' })
 
-    expect(request?.lifts).toEqual([{ exercise: 'squat', one_rm: 455 }])
+    expect(request?.lifts[0]?.one_rm_input).toBe('315x5')
   })
 
-  it('returns null when no lift has a usable 1RM', () => {
-    expect(buildCalculateRequest([squat(''), squat('abc'), squat('0')], '')).toBeNull()
+  it('ignores reps of 1 or blank', () => {
+    const request = buildCalculateRequest([entry('squat', { oneRm: '315', reps: '1' })], { title: '', week: 'all' })
+
+    expect(request?.lifts[0]?.one_rm_input).toBe('315')
   })
 
-  it('omits an empty title', () => {
-    expect(buildCalculateRequest([squat('300')], '  ')).not.toHaveProperty('title')
+  it('skips lifts with no 1RM yet and returns null when none are left', () => {
+    const lifts = [entry('squat', { oneRm: '455' }), entry('deadlift')]
+
+    expect(buildCalculateRequest(lifts, { title: '', week: 'all' })?.lifts).toHaveLength(1)
+    expect(buildCalculateRequest([entry('squat', { oneRm: '  ' })], { title: '', week: 'all' })).toBeNull()
   })
 
-  it('adds bodyweight to the weighted pull-up', () => {
-    const wpu: LiftEntry = { exercise: 'weighted pullup', oneRm: '267', bodyWeight: '200' }
+  it('sends one week when a week is picked', () => {
+    expect(buildCalculateRequest([entry('squat', { oneRm: '300' })], { title: '', week: 3 })?.weeks).toEqual([3])
+  })
 
-    expect(buildCalculateRequest([wpu], '')?.lifts).toEqual([
-      { exercise: 'weighted pullup', one_rm: 267, body_weight: 200 },
+  it('sends bodyweight with the weighted pull-up and skips it until bodyweight is known', () => {
+    const wpu = entry('weighted pullup', { oneRm: '45', reps: '3', bodyWeight: '200' })
+
+    expect(buildCalculateRequest([wpu], { title: '', week: 'all' })?.lifts).toEqual([
+      { exercise: 'weighted pullup', one_rm_input: '45x3', body_weight: 200, bar_weight: 45 },
     ])
+    expect(buildCalculateRequest([{ ...wpu, bodyWeight: '' }], { title: '', week: 'all' })).toBeNull()
   })
 
-  it('skips a weighted pull-up without bodyweight', () => {
-    const wpu: LiftEntry = { exercise: 'weighted pullup', oneRm: '267', bodyWeight: '' }
+  it('accepts "bw" as a pull-up input', () => {
+    const wpu = entry('weighted pullup', { oneRm: 'bw', bodyWeight: '180' })
 
-    expect(buildCalculateRequest([wpu, squat('300')], '')?.lifts).toEqual([{ exercise: 'squat', one_rm: 300 }])
+    expect(buildCalculateRequest([wpu], { title: '', week: 'all' })?.lifts[0]?.one_rm_input).toBe('bw')
+  })
+
+  it('uses the bar weight, falling back to 45 lb', () => {
+    const lifts = [
+      entry('squat', { oneRm: '300', barWeight: '35' }),
+      entry('bench press', { oneRm: '200', barWeight: 'x' }),
+    ]
+
+    expect(buildCalculateRequest(lifts, { title: '', week: 'all' })?.lifts.map((l) => l.bar_weight)).toEqual([35, 45])
+  })
+})
+
+describe('liftErrors', () => {
+  it('maps API validation errors to the lift they belong to', () => {
+    const lifts = [entry('squat', { oneRm: '300' }), entry('deadlift', { oneRm: 'lots' })]
+    const request = buildCalculateRequest(lifts, { title: '', week: 'all' })
+    const detail = [{ loc: ['body', 'lifts', 1], msg: "Value error, Can't read 'lots'. Use 455, 315x5" }]
+
+    expect(liftErrors(request, detail)).toEqual({ deadlift: "Can't read 'lots'. Use 455, 315x5" })
+  })
+
+  it('ignores errors without a lift index', () => {
+    expect(liftErrors(null, [{ loc: ['body'], msg: 'bad' }])).toEqual({})
   })
 })

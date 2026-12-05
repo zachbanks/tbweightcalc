@@ -4,36 +4,75 @@ export type CalculateRequest = components['schemas']['CalculateIn']
 type LiftRequest = components['schemas']['LiftIn']
 
 export const WEIGHTED_PULLUP = 'weighted pullup'
+export const STANDARD_BAR = 45
 
-/** One lift row as typed in the form (raw strings). */
+export type WeekChoice = 'all' | 1 | 2 | 3 | 4 | 5 | 6
+
+/** One lift row as typed in the form (raw strings; the server reads the 1RM text). */
 export interface LiftEntry {
   exercise: string
+  /** 1RM, weight for reps, or an expression ("300 + 5%"). Pull-up: added weight or "bw". */
   oneRm: string
+  reps: string
   bodyWeight: string
+  barWeight: string
+}
+
+export interface BlockOptions {
+  title: string
+  week: WeekChoice
 }
 
 /** Turn form rows into a calculate request; null when nothing can be calculated yet. */
-export function buildCalculateRequest(entries: LiftEntry[], title: string): CalculateRequest | null {
+export function buildCalculateRequest(entries: LiftEntry[], options: BlockOptions): CalculateRequest | null {
   const lifts = entries.flatMap((entry) => {
     const lift = toLiftRequest(entry)
     return lift ? [lift] : []
   })
   if (lifts.length === 0) return null
 
-  const trimmed = title.trim()
-  return trimmed ? { lifts, title: trimmed } : { lifts }
+  const request: CalculateRequest = { lifts }
+  const title = options.title.trim()
+  if (title) request.title = title
+  if (options.week !== 'all') request.weeks = [options.week]
+  return request
 }
 
 function toLiftRequest(entry: LiftEntry): LiftRequest | null {
-  const oneRm = positiveNumber(entry.oneRm)
-  if (oneRm === null) return null
-  if (entry.exercise !== WEIGHTED_PULLUP) return { exercise: entry.exercise, one_rm: oneRm }
+  const text = entry.oneRm.trim()
+  if (!text) return null
+
+  const reps = Number(entry.reps)
+  const oneRmInput = Number.isInteger(reps) && reps > 1 ? `${text}x${String(reps)}` : text
+  const lift: LiftRequest = {
+    exercise: entry.exercise,
+    one_rm_input: oneRmInput,
+    bar_weight: positiveNumber(entry.barWeight) ?? STANDARD_BAR,
+  }
+  if (entry.exercise !== WEIGHTED_PULLUP) return lift
 
   const bodyWeight = positiveNumber(entry.bodyWeight)
-  return bodyWeight === null ? null : { exercise: entry.exercise, one_rm: oneRm, body_weight: bodyWeight }
+  return bodyWeight === null ? null : { ...lift, body_weight: bodyWeight }
 }
 
-function positiveNumber(text: string): number | null {
+export function positiveNumber(text: string): number | null {
   const value = Number(text.trim())
   return text.trim() !== '' && Number.isFinite(value) && value > 0 ? value : null
+}
+
+export interface ValidationIssue {
+  loc: (string | number)[]
+  msg: string
+}
+
+/** API validation errors keyed by the exercise they belong to. */
+export function liftErrors(request: CalculateRequest | null, detail: ValidationIssue[]): Record<string, string> {
+  const errors: Record<string, string> = {}
+  for (const issue of detail) {
+    const [, field, index] = issue.loc
+    if (field !== 'lifts' || typeof index !== 'number') continue
+    const exercise = request?.lifts[index]?.exercise
+    if (exercise) errors[exercise] = issue.msg.replace(/^Value error, /, '')
+  }
+  return errors
 }

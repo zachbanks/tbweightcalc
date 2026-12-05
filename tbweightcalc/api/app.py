@@ -10,7 +10,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from ..core import LIFT_PRESETS, MAX_STRENGTH, LiftInput, build_program, render
+from ..core import LIFT_PRESETS, MAX_STRENGTH, build_program, render
 from .schemas import CalculateIn, LiftInfo, LiftsOut, PresetOut, ProgramOut
 
 SUPPORTED_AUTH_MODES = ("single",)
@@ -44,7 +44,7 @@ def _api_router() -> APIRouter:
     @router.post("/programs/calculate", operation_id="calculateProgram")
     def calculate(body: CalculateIn) -> ProgramOut:
         """Calculate a Max Strength program. Nothing is saved."""
-        lifts = [LiftInput(**lift.model_dump()) for lift in body.lifts]
+        lifts = [lift.to_core() for lift in body.lifts]
         program = build_program(lifts, weeks=body.weeks)
         return ProgramOut.model_validate(
             {
