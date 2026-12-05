@@ -45,7 +45,7 @@ export function BodyweightCard() {
     <Card role="region" aria-label="Bodyweight">
       <CardHeader>
         <CardTitle>Bodyweight</CardTitle>
-        <CardDescription>Fills in the weighted pull-up everywhere. Saving logs it for today.</CardDescription>
+        <CardDescription>Fills in bodyweight lifts everywhere. Saving logs it for today.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div aria-live="polite" data-testid="current-bodyweight">
