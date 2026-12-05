@@ -5,6 +5,7 @@ import { BrowserRouter, Route, Routes } from 'react-router'
 import { AppShell } from '@/components/app-shell'
 import { Toaster } from '@/components/ui/sonner'
 import { BarsScreen } from '@/features/bars/bars-screen'
+import { BodyweightScreen } from '@/features/bodyweight/bodyweight-screen'
 import { BlockDetailScreen } from '@/features/blocks/block-detail-screen'
 import { BlocksScreen } from '@/features/blocks/blocks-screen'
 import { SaveBlockButton } from '@/features/blocks/save-block-button'
@@ -27,6 +28,7 @@ export default function App() {
               <Route path="/blocks" element={<BlocksScreen />} />
               <Route path="/blocks/:blockId" element={<BlockDetailScreen />} />
               <Route path="/bars" element={<BarsScreen />} />
+              <Route path="/bodyweight" element={<BodyweightScreen />} />
               <Route path="/tools" element={<ToolsScreen />} />
             </Routes>
           </AppShell>
