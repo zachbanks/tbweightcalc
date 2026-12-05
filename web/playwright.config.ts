@@ -16,7 +16,9 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `uv run uvicorn tbweightcalc.api:create_app --factory --port ${API_PORT}`,
+      // A fresh database per run so saved Blocks from earlier runs never leak into tests.
+      command: `rm -rf web/test-results/data && uv run uvicorn tbweightcalc.api:create_app --factory --port ${API_PORT}`,
+      env: { DATA_DIR: 'web/test-results/data' },
       cwd: '..',
       url: `http://127.0.0.1:${API_PORT}/api/v1/health`,
       reuseExistingServer: !process.env.CI,

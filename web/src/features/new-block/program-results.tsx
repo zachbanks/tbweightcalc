@@ -14,9 +14,10 @@ interface Props {
   error: string | null
   /** Extra buttons (Save, Download PDF, ...) shown next to Copy for Notes. */
   actions?: ReactNode
+  heading?: string
 }
 
-export function ProgramResults({ program, pending, hasInput, error, actions }: Props) {
+export function ProgramResults({ program, pending, hasInput, error, actions, heading = 'Your Block' }: Props) {
   if (!hasInput) {
     return <p className="py-12 text-center text-muted-foreground">Enter a 1RM to see your block.</p>
   }
@@ -33,7 +34,7 @@ export function ProgramResults({ program, pending, hasInput, error, actions }: P
   return (
     <section aria-label="Program" aria-busy={pending} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Your Block</h2>
+        <h2 className="text-lg font-semibold">{heading}</h2>
         <div className="flex flex-wrap gap-2">
           {actions}
           <Button variant="outline" className="h-11 gap-2" onClick={() => void copy()}>

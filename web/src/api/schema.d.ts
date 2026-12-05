@@ -44,6 +44,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Blocks */
+        get: operations["listBlocks"];
+        put?: never;
+        /** Create Block */
+        post: operations["createBlock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/blocks/{block_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Block */
+        get: operations["getBlock"];
+        put?: never;
+        post?: never;
+        /** Delete Block */
+        delete: operations["deleteBlock"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -65,6 +101,72 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * BlockIn
+         * @description A Block to save. ``start_date`` defaults to today.
+         */
+        BlockIn: {
+            /** Lifts */
+            lifts: components["schemas"]["LiftIn"][];
+            /** Weeks */
+            weeks?: number[] | null;
+            /** Title */
+            title?: string | null;
+            /** Start Date */
+            start_date?: string | null;
+        };
+        /** BlockOut */
+        BlockOut: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Template Id */
+            template_id: string;
+            /** Template Version */
+            template_version: number;
+            /** Core Version */
+            core_version: string;
+            /** Weeks */
+            weeks: number[] | null;
+            /** Lifts */
+            lifts: components["schemas"]["SavedLift"][];
+            program: components["schemas"]["ProgramOut"];
+        };
+        /** BlockSummary */
+        BlockSummary: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Lifts */
+            lifts: components["schemas"]["LiftSummary"][];
+        };
         /** CalculateIn */
         CalculateIn: {
             /** Lifts */
@@ -109,6 +211,13 @@ export interface components {
             exercise: string;
             /** Kind */
             kind: string;
+        };
+        /** LiftSummary */
+        LiftSummary: {
+            /** Exercise */
+            exercise: string;
+            /** One Rm */
+            one_rm: number;
         };
         /** LiftWeekOut */
         LiftWeekOut: {
@@ -156,6 +265,27 @@ export interface components {
             text: string;
             /** Markdown */
             markdown: string;
+        };
+        /**
+         * SavedLift
+         * @description A lift as saved: ``one_rm`` is the resolved total, ``one_rm_input`` the text as typed.
+         */
+        SavedLift: {
+            /** Exercise */
+            exercise: string;
+            /** One Rm */
+            one_rm: number;
+            /** One Rm Input */
+            one_rm_input?: string | null;
+            /** Body Weight */
+            body_weight?: number | null;
+            /**
+             * Bar Weight
+             * @default 45
+             */
+            bar_weight?: number;
+            /** Bar Label */
+            bar_label?: string | null;
         };
         /** SetOut */
         SetOut: {
@@ -248,6 +378,119 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LiftsOut"];
+                };
+            };
+        };
+    };
+    listBlocks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockSummary"][];
+                };
+            };
+        };
+    };
+    createBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                block_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleteBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                block_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

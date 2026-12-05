@@ -132,3 +132,6 @@ dmypy.json
 
 # Web source (the Python lib/ rule above must not hide it)
 !web/src/lib/
+
+# Local app data (make web / make serve)
+.data/

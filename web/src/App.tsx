@@ -1,8 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ThemeProvider } from 'next-themes'
+import { BrowserRouter, Route, Routes } from 'react-router'
 
 import { AppShell } from '@/components/app-shell'
 import { Toaster } from '@/components/ui/sonner'
+import { BlockDetailScreen } from '@/features/blocks/block-detail-screen'
+import { BlocksScreen } from '@/features/blocks/blocks-screen'
+import { SaveBlockButton } from '@/features/blocks/save-block-button'
 import { NewBlockScreen } from '@/features/new-block/new-block-screen'
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } })
@@ -11,9 +15,18 @@ export default function App() {
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
       <QueryClientProvider client={queryClient}>
-        <AppShell>
-          <NewBlockScreen />
-        </AppShell>
+        <BrowserRouter>
+          <AppShell>
+            <Routes>
+              <Route
+                path="/"
+                element={<NewBlockScreen actions={({ request }) => <SaveBlockButton request={request} />} />}
+              />
+              <Route path="/blocks" element={<BlocksScreen />} />
+              <Route path="/blocks/:blockId" element={<BlockDetailScreen />} />
+            </Routes>
+          </AppShell>
+        </BrowserRouter>
         <Toaster position="top-center" />
       </QueryClientProvider>
     </ThemeProvider>

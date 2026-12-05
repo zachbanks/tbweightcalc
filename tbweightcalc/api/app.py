@@ -2,28 +2,45 @@
 
 from __future__ import annotations
 
-import dataclasses
 import os
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import APIRouter, FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from ..core import LIFT_PRESETS, MAX_STRENGTH, build_program, render
-from .schemas import CalculateIn, LiftInfo, LiftsOut, PresetOut, ProgramOut
+from . import blocks, programs
+from .db import make_engine, migrate
 
 SUPPORTED_AUTH_MODES = ("single",)
 API_PREFIX = "/api/v1"
+DEFAULT_DATA_DIR = Path.home() / ".local" / "share" / "tbweightcalc"
 
 
-def create_app(web_dist: Path | None = None) -> FastAPI:
-    """Build the app. ``web_dist`` (or WEB_DIST) is the built web app to serve at /."""
+def create_app(web_dist: Path | None = None, database_path: Path | None = None) -> FastAPI:
+    """Build the app.
+
+    ``web_dist`` (or WEB_DIST) is the built web app to serve at /. ``database_path``
+    (or DATA_DIR/tbweightcalc.db) is the SQLite file; it is migrated on startup.
+    """
     auth_mode = os.environ.get("AUTH_MODE", "single")
     if auth_mode not in SUPPORTED_AUTH_MODES:
         raise ValueError(f"AUTH_MODE {auth_mode!r} is not supported; use one of {SUPPORTED_AUTH_MODES}")
 
+    db_path = database_path or Path(os.environ.get("DATA_DIR", DEFAULT_DATA_DIR)) / "tbweightcalc.db"
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+        engine = make_engine(db_path)
+        migrate(engine)
+        app.state.engine = engine
+        yield
+        engine.dispose()
+
     app = FastAPI(
+        lifespan=lifespan,
         title="tbweightcalc",
         summary="Tactical Barbell Max Strength calculator (unofficial)",
         openapi_url=f"{API_PREFIX}/openapi.json",
@@ -40,27 +57,8 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
 
 def _api_router() -> APIRouter:
     router = APIRouter()
-
-    @router.post("/programs/calculate", operation_id="calculateProgram")
-    def calculate(body: CalculateIn) -> ProgramOut:
-        """Calculate a Max Strength program. Nothing is saved."""
-        lifts = [lift.to_core() for lift in body.lifts]
-        program = build_program(lifts, weeks=body.weeks)
-        return ProgramOut.model_validate(
-            {
-                **dataclasses.asdict(program),
-                "text": render(program, "plain", title=body.title),
-                "markdown": render(program, "markdown", title=body.title),
-            }
-        )
-
-    @router.get("/lifts", operation_id="listLifts")
-    def lifts() -> LiftsOut:
-        """Lifts the template supports, and the lift presets."""
-        return LiftsOut(
-            lifts=[LiftInfo(exercise=name, kind=rule.kind) for name, rule in MAX_STRENGTH.lifts.items()],
-            presets=[PresetOut(key=p.key, name=p.name, exercises=list(p.exercises)) for p in LIFT_PRESETS],
-        )
+    router.include_router(programs.router)
+    router.include_router(blocks.router)
 
     @router.get("/health", operation_id="health")
     def health() -> dict[str, str]:

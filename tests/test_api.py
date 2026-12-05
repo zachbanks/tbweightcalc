@@ -5,17 +5,13 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from conftest import AppFactory
 from starlette.testclient import TestClient
 
 from tbweightcalc.api import create_app
 from tbweightcalc.core import LiftInput, build_program, render
 
 CALCULATE = "/api/v1/programs/calculate"
-
-
-@pytest.fixture
-def client() -> TestClient:
-    return TestClient(create_app())
 
 
 def test_calculate_returns_every_week_of_the_program(client: TestClient) -> None:
@@ -90,8 +86,8 @@ def web_dist(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def test_serves_the_web_app_for_client_side_routes(web_dist: Path) -> None:
-    client = TestClient(create_app(web_dist=web_dist))
+def test_serves_the_web_app_for_client_side_routes(make_app: AppFactory, web_dist: Path) -> None:
+    client = TestClient(make_app(web_dist=web_dist))
 
     assert client.get("/").text == "<div id=root></div>"
     assert client.get("/blocks/12").text == "<div id=root></div>"
@@ -99,14 +95,14 @@ def test_serves_the_web_app_for_client_side_routes(web_dist: Path) -> None:
     assert client.get("/favicon.svg").text == "<svg/>"
 
 
-def test_web_app_does_not_shadow_the_api(web_dist: Path) -> None:
-    client = TestClient(create_app(web_dist=web_dist))
+def test_web_app_does_not_shadow_the_api(make_app: AppFactory, web_dist: Path) -> None:
+    client = TestClient(make_app(web_dist=web_dist))
 
     assert client.get("/api/v1/health").json() == {"status": "ok"}
 
 
-def test_web_app_does_not_serve_files_outside_dist(web_dist: Path) -> None:
+def test_web_app_does_not_serve_files_outside_dist(make_app: AppFactory, web_dist: Path) -> None:
     (web_dist.parent / "secret.txt").write_text("secret")
-    client = TestClient(create_app(web_dist=web_dist))
+    client = TestClient(make_app(web_dist=web_dist))
 
     assert client.get("/..%2Fsecret.txt").text == "<div id=root></div>"
