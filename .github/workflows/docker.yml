@@ -1,8 +1,10 @@
 name: Docker
 
 # PRs: build the amd64 image and smoke test it.
-# Tags v*, published releases and manual runs: smoke test, then build
+# Tags v* and manual runs: smoke test, then build
 # linux/amd64 + linux/arm64 and push to ghcr.io/zachbanks/tbweightcalc.
+# A release creates its v* tag, so the tag push alone publishes it (a
+# `release` trigger as well would publish the same image twice).
 # A manual run on develop publishes `edge`; on another branch, the branch name.
 on:
   pull_request:
@@ -19,8 +21,6 @@ on:
       - .github/workflows/docker.yml
   push:
     tags: ["v*"]
-  release:
-    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -44,6 +44,7 @@ jobs:
       - name: Validate compose files
         run: |
           docker compose -f compose.yaml config -q
+          docker compose -f compose.yaml -f compose.build.yaml config -q
           TS_AUTHKEY=dummy docker compose -f compose.yaml -f compose.tailscale.yaml config -q
       - uses: docker/setup-buildx-action@v3
       - name: Build
@@ -56,7 +57,10 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Run container
-        run: docker run -d --name tbcalc -p 8000:8000 tbweightcalc:smoke
+        run: |
+          docker run -d --name tbcalc -p 8000:8000 \
+            --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true \
+            tbweightcalc:smoke
       - name: Smoke test
         run: scripts/smoke_test.sh http://127.0.0.1:8000
       - name: Container is healthy and non-root
@@ -69,9 +73,41 @@ jobs:
           echo "health: $status"
           [ "$status" = healthy ]
           [ "$(docker exec tbcalc id -u)" = 10001 ]
+      - name: Tailscale mode rejects spoofed identity headers from a non-loopback peer
+        # Through the port mapping the peer is the docker bridge gateway, not
+        # loopback, so forged identity and X-Forwarded-For headers must get 401.
+        run: |
+          docker run -d --name tbcalc-ts -p 8001:8000 -e AUTH_MODE=tailscale tbweightcalc:smoke
+          for _ in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:8001/api/v1/health >/dev/null 2>&1 && break
+            sleep 1
+          done
+          code="$(curl -sS -o /dev/null -w '%{http_code}' \
+            -H 'X-Forwarded-For: 127.0.0.1' \
+            -H 'Tailscale-User-Login: attacker@example.com' \
+            -H 'Tailscale-User-Name: Attacker' \
+            http://127.0.0.1:8001/api/v1/me)"
+          echo "spoofed /api/v1/me: HTTP $code"
+          [ "$code" = 401 ]
+      - name: Healthcheck follows UVICORN_HOST
+        run: |
+          docker run -d --name tbcalc-host -e UVICORN_HOST=127.0.0.2 tbweightcalc:smoke
+          for _ in $(seq 1 30); do
+            status="$(docker inspect -f '{{.State.Health.Status}}' tbcalc-host)"
+            [ "$status" = healthy ] && break
+            sleep 2
+          done
+          echo "health: $status"
+          [ "$status" = healthy ]
+          # Listens on 127.0.0.2 only: nothing answers on 127.0.0.1.
+          ! docker exec tbcalc-host python -c \
+            "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)" 2>/dev/null
       - name: Container logs
         if: always()
-        run: docker logs tbcalc || true
+        run: |
+          for name in tbcalc tbcalc-ts tbcalc-host; do
+            echo "::group::$name"; docker logs "$name" || true; echo "::endgroup::"
+          done
 
   publish:
     name: Publish multi-arch image to GHCR

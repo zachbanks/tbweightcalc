@@ -24,7 +24,7 @@ from tbweightcalc.core import (
 from tbweightcalc.core.program import STANDARD_BAR_WEIGHT
 from tbweightcalc.formatting import Formatter, PlainFormatter
 from tbweightcalc.onerm import calculate_one_rm
-from tbweightcalc.remote import ApiClient, ApiUnreachable, resolve_api_url
+from tbweightcalc.remote import ApiClient, ApiError, ApiUnreachable, resolve_api_url
 from tbweightcalc.sessions import SessionStore
 from tbweightcalc.sync import ServerLink, sync
 
@@ -613,9 +613,12 @@ def run_sync(argv: list[str]) -> int:
     except ApiUnreachable:
         print(f"Server not reachable at {url}. Nothing uploaded.")
         return 1
+    except ApiError as err:  # sync() reports server errors itself; this is a backstop against a traceback
+        print(f"Server error from {url}: {err.reason}")
+        return 1
     for line in report.lines():
         print(line)
-    return 1 if report.failures else 0
+    return 0 if report.ok else 1
 
 
 _ADJUSTMENT_PRESETS = [

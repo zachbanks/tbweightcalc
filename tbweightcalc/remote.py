@@ -32,6 +32,14 @@ class ApiError(Exception):
         self.reason = reason
 
 
+BAD_RESPONSE = "unexpected response from the server"
+
+
+def bad_response(status: int) -> ApiError:
+    """A 2xx answer whose body is not what the endpoint returns (wrong server, proxy page, newer API)."""
+    return ApiError(status, BAD_RESPONSE)
+
+
 class Transport(Protocol):
     """Send one request. Returns (status, JSON body or None). Raises ApiUnreachable."""
 
@@ -114,25 +122,39 @@ class ApiClient:
         return status == 200 and _field(body, "status") == "ok"
 
     def list_bars(self) -> list[dict[str, Any]]:
-        return self._call("GET", "/bars")
+        return self._call_list("GET", "/bars")
 
     def create_bar(self, name: str, weight: float) -> dict[str, Any]:
-        return self._call("POST", "/bars", {"name": name, "weight": weight})
+        return self._call_object("POST", "/bars", {"name": name, "weight": weight})
 
     def update_bar(self, bar_id: int, name: str, weight: float) -> dict[str, Any]:
-        return self._call("PUT", f"/bars/{bar_id}", {"name": name, "weight": weight})
+        return self._call_object("PUT", f"/bars/{bar_id}", {"name": name, "weight": weight})
 
     def list_blocks(self) -> list[dict[str, Any]]:
-        return self._call("GET", "/blocks")
+        return self._call_list("GET", "/blocks")
 
     def create_block(self, payload: dict[str, Any]) -> dict[str, Any]:
-        return self._call("POST", "/blocks", payload)
+        return self._call_object("POST", "/blocks", payload)
 
-    def _call(self, method: str, path: str, body: object | None = None) -> Any:
+    def _call_list(self, method: str, path: str) -> list[dict[str, Any]]:
+        """A 2xx JSON list of objects, else ApiError."""
+        status, data = self._call(method, path)
+        if not isinstance(data, list) or not all(isinstance(item, dict) for item in cast("list[Any]", data)):
+            raise bad_response(status)
+        return cast("list[dict[str, Any]]", data)
+
+    def _call_object(self, method: str, path: str, body: object | None = None) -> dict[str, Any]:
+        """A 2xx JSON object, else ApiError."""
+        status, data = self._call(method, path, body)
+        if not isinstance(data, dict):
+            raise bad_response(status)
+        return cast("dict[str, Any]", data)
+
+    def _call(self, method: str, path: str, body: object | None = None) -> tuple[int, Any]:
         status, data = self._send(method, path, body)
         if not 200 <= status < 300:
             raise ApiError(status, error_reason(status, data))
-        return data
+        return status, data
 
     def _send(
         self, method: str, path: str, body: object | None = None, timeout: float = REQUEST_TIMEOUT

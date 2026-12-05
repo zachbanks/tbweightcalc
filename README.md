@@ -176,7 +176,13 @@ Private HTTPS on your tailnet (`https://tbcalc.<tailnet>.ts.net`): set
 `TS_AUTHKEY` (and optionally `TS_HOSTNAME`) in `.env`, then add the overlay.
 It adds a Tailscale sidecar running `tailscale serve`
 (`deploy/tailscale/serve.json`), publishes no host port, and runs the app with
-`AUTH_MODE=tailscale` and `TRUSTED_PROXIES=127.0.0.1`.
+`AUTH_MODE=tailscale`, `TRUSTED_PROXIES=127.0.0.0/8` and `UVICORN_HOST=127.0.0.2`.
+The app listens on 127.0.0.2 only, where `tailscale serve` proxies to: in
+userspace mode tailscaled forwards other tailnet connections (such as
+`http://tbcalc:8000`) to 127.0.0.1, and a listener there would let a tailnet
+peer skip `serve` and forge the identity headers. To run the overlay on every
+`docker compose up`, set `COMPOSE_FILE=compose.yaml:compose.tailscale.yaml`
+in `.env`.
 
 ```bash
 docker compose -f compose.yaml -f compose.tailscale.yaml up -d
@@ -191,9 +197,16 @@ docker compose -f compose.yaml -f compose.tailscale.yaml up -d
 | `TS_AUTHKEY` | — | Tailscale auth key (overlay only; never commit it) |
 | `TS_HOSTNAME` | `tbcalc` | Machine name on the tailnet (overlay only) |
 
+The image reads `UVICORN_HOST` for the listen address (default `0.0.0.0`; the
+overlay sets it). The app container runs read-only, with no capabilities and
+`no-new-privileges`; it writes only to the `data` volume and a `/tmp` tmpfs.
+
 `make docker-build` builds the image locally; `make docker-smoke` builds it,
-runs it and checks the health, calculate and web endpoints
-(`scripts/smoke_test.sh <base-url>` works against any running instance).
+runs it (with the same hardening as `compose.yaml`) and checks the health,
+calculate and web endpoints (`scripts/smoke_test.sh <base-url>` works against
+any running instance). To run the stack from a local build instead of the
+published image, add the dev overlay:
+`docker compose -f compose.yaml -f compose.build.yaml up -d --build`.
 
 ## Install script
 ```bash

@@ -50,17 +50,22 @@ ENV PATH=/opt/venv/bin:$PATH \
     DATA_DIR=/data \
     WEB_DIST=/app/web \
     AUTH_MODE=single \
-    TRUSTED_PROXIES=127.0.0.1
+    TRUSTED_PROXIES=127.0.0.1 \
+    UVICORN_HOST=0.0.0.0
 
 USER app
 WORKDIR /data
 VOLUME ["/data"]
 EXPOSE 8000
 
+# Checks the address uvicorn listens on (UVICORN_HOST; 127.0.0.1 when it listens on all addresses).
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4)"]
+    CMD ["python", "-c", "import os, urllib.request; h = os.environ.get('UVICORN_HOST') or '0.0.0.0'; h = '127.0.0.1' if h == '0.0.0.0' else h; urllib.request.urlopen(f'http://{h}:8000/api/v1/health', timeout=4)"]
 
+# Listen address: UVICORN_HOST (uvicorn reads UVICORN_* env vars; a --host here
+# would override it). The Tailscale overlay sets 127.0.0.2 so only the sidecar's
+# `tailscale serve` reaches the app (see compose.tailscale.yaml).
 # --no-proxy-headers: uvicorn would otherwise replace the peer address with
 # X-Forwarded-For for requests from 127.0.0.1. AUTH_MODE=tailscale must see
-# the real peer (tailscale serve on 127.0.0.1) to trust the identity headers.
-CMD ["uvicorn", "tbweightcalc.api:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers"]
+# the real peer (tailscale serve on loopback) to trust the identity headers.
+CMD ["uvicorn", "tbweightcalc.api:create_app", "--factory", "--port", "8000", "--no-proxy-headers"]
