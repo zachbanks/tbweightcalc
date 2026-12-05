@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import cast
 
 from ..exercise_cluster import ExerciseCluster
 from ..exercise_set import ExerciseSet
@@ -122,9 +123,11 @@ def _build_lift_week(lift: LiftInput, week: int, template: Template) -> LiftWeek
 
 
 def _set_line(s: ExerciseSet, *, is_top_set: bool) -> SetLine:
-    info = s.describe()
-    if s.weight <= 0 and s.bar is False:
-        breakdown = s.plate_breakdown  # "Bodyweight" stands in for the weight
+    # ExerciseSet is untyped legacy code; pin the types at this boundary.
+    info = cast("dict[str, str]", s.describe())  # pyright: ignore[reportUnknownMemberType]
+    weight = cast(float, s.weight)
+    if weight <= 0 and s.bar is False:
+        breakdown = cast("str | None", s.plate_breakdown)  # "Bodyweight" stands in for the weight
     else:
         breakdown = info["plate_breakdown"] or None
-    return SetLine(set_rep=info["set_rep"], weight=s.weight, plate_breakdown=breakdown, is_top_set=is_top_set)
+    return SetLine(set_rep=info["set_rep"], weight=weight, plate_breakdown=breakdown, is_top_set=is_top_set)
