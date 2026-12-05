@@ -8,6 +8,9 @@ describe('liftName', () => {
     ['bench press', 'Bench Press'],
     ['rdl', 'RDL'],
     ['weighted pullup', 'Weighted Pull-up'],
+    ['pin press', 'Pin Press'],
+    ['SSB Squat', 'SSB Squat'],
+    ['Pin press phone', 'Pin press phone'],
   ])('%s -> %s', (exercise, name) => {
     expect(liftName(exercise)).toBe(name)
   })

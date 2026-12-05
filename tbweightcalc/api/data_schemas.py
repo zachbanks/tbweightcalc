@@ -5,13 +5,14 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, ValidationInfo, model_validator
 
-from ..core import MAX_STRENGTH, program_from_dict, program_to_dict, render
+from ..core import MAX_STRENGTH, LiftRule, program_from_dict, program_to_dict, render
 from ..core.program import STANDARD_BAR_WEIGHT
 from .bodyweight import BodyweightIn
+from .exercises import ExerciseKind
 from .history_schemas import ChangeUnit, EntryKind
-from .schemas import MAX_REPS, WEIGHTED_PULLUP, ProgramOut, SavedLift
+from .schemas import BODYWEIGHT_KIND, MAX_REPS, ProgramOut, SavedLift, lift_rule, needs_bodyweight
 from .settings import OutputSettings
 
 EXPORT_FORMAT = "tbweightcalc-export"
@@ -22,6 +23,16 @@ SettingsResult = Literal["replaced", "unchanged", "none"]
 class ExportBar(BaseModel):
     name: str
     weight: float
+
+
+class ExportExercise(BaseModel):
+    name: str
+    kind: ExerciseKind
+
+
+class ExportLiftPreset(BaseModel):
+    name: str
+    exercises: list[str]
 
 
 class ExportBodyweight(BaseModel):
@@ -64,6 +75,8 @@ class ExportFile(BaseModel):
     exported_at: datetime
     settings: OutputSettings | None
     bars: list[ExportBar]
+    exercises: list[ExportExercise] = Field(default_factory=list[ExportExercise])
+    lift_presets: list[ExportLiftPreset] = Field(default_factory=list[ExportLiftPreset])
     bodyweight: list[ExportBodyweight]
     one_rm_entries: list[ExportOneRmEntry]
     blocks: list[ExportBlock]
@@ -79,6 +92,8 @@ class ImportReport(BaseModel):
     applied: bool = Field(description="False for a preview: nothing was saved")
     blocks: ImportCount
     bars: ImportCount
+    exercises: ImportCount = Field(default_factory=ImportCount)
+    lift_presets: ImportCount = Field(default_factory=ImportCount)
     bodyweight: ImportCount
     one_rm_entries: ImportCount
     settings: SettingsResult
@@ -98,6 +113,8 @@ class ImportFile(BaseModel):
     exported_at: datetime
     settings: dict[str, Any] | None
     bars: list[Any]
+    exercises: list[Any] = Field(default_factory=list[Any])
+    lift_presets: list[Any] = Field(default_factory=list[Any])
     bodyweight: list[Any]
     one_rm_entries: list[Any]
     blocks: list[Any]
@@ -126,12 +143,19 @@ class ImportLift(SavedLift):
     bar_label: str | None = Field(default=None, max_length=40)
 
     @model_validator(mode="after")
-    def _check(self) -> ImportLift:
-        if MAX_STRENGTH.rule(self.exercise) is None:
-            raise ValueError(f"Unknown lift {self.exercise!r}")
-        if self.exercise == WEIGHTED_PULLUP and self.body_weight is None:
-            raise ValueError("A weighted pull-up needs bodyweight")
+    def _check(self, info: ValidationInfo) -> ImportLift:
+        rule = _known_rule(self.exercise, info)
+        if rule.kind == BODYWEIGHT_KIND and self.body_weight is None:
+            raise ValueError(needs_bodyweight(self.exercise))
         return self
+
+
+def _known_rule(exercise: str, info: ValidationInfo) -> LiftRule:
+    """The rule for a built-in lift or (in the import's context) one of the user's exercises."""
+    rule = lift_rule(exercise, info)
+    if rule is None:
+        raise ValueError(f"Unknown lift {exercise!r}")
+    return rule
 
 
 class ImportBlock(BaseModel):
@@ -190,12 +214,10 @@ class ImportOneRmEntry(BaseModel):
     block_ref: int | None = None
 
     @model_validator(mode="after")
-    def _check(self) -> ImportOneRmEntry:
-        if MAX_STRENGTH.rule(self.exercise) is None:
-            raise ValueError(f"Unknown lift {self.exercise!r}")
-        if self.exercise == WEIGHTED_PULLUP:
+    def _check(self, info: ValidationInfo) -> ImportOneRmEntry:
+        if _known_rule(self.exercise, info).kind == BODYWEIGHT_KIND:
             if self.body_weight is None:
-                raise ValueError("A weighted pull-up needs bodyweight")
+                raise ValueError(needs_bodyweight(self.exercise))
         elif self.weight <= 0:
             raise ValueError("Weight must be more than 0")
         else:

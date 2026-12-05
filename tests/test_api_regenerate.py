@@ -12,7 +12,7 @@ from starlette.testclient import TestClient
 
 from tbweightcalc.api import blocks as blocks_module
 from tbweightcalc.api.regenerate import diff_programs
-from tbweightcalc.core import LiftInput, Program, build_program, render
+from tbweightcalc.core import MAX_STRENGTH, LiftInput, Program, Template, build_program, render
 
 BLOCKS = "/api/v1/blocks"
 BLOCK = {
@@ -26,9 +26,11 @@ def _old_math(monkeypatch: pytest.MonkeyPatch, client: TestClient) -> int:
     """Save a Block as an older core would have: squat 20 lb heavier, an old version."""
     real_build = blocks_module.build_program
 
-    def heavier_squat(lifts: Sequence[LiftInput], weeks: Sequence[int] | None = None) -> Program:
+    def heavier_squat(
+        lifts: Sequence[LiftInput], weeks: Sequence[int] | None = None, template: Template = MAX_STRENGTH
+    ) -> Program:
         changed = [replace(lift, one_rm=lift.one_rm + 20) if lift.exercise == "squat" else lift for lift in lifts]
-        return real_build(changed, weeks=weeks)
+        return real_build(changed, weeks=weeks, template=template)
 
     with monkeypatch.context() as patch:
         patch.setattr(blocks_module, "build_program", heavier_squat)

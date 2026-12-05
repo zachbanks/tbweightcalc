@@ -3,13 +3,58 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from typing import Any, TypeVar, cast
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from fastapi.exceptions import RequestValidationError
+from pydantic import BaseModel, Field, ValidationError, ValidationInfo, field_validator, model_validator
 
-from ..core import MAX_STRENGTH, LiftInput, parse_one_rm_string, parse_weighted_pullup_string
+from ..core import MAX_STRENGTH, LiftInput, LiftRule, Template, parse_one_rm_string, parse_weighted_pullup_string
 from ..core.program import STANDARD_BAR_WEIGHT
 
 WEIGHTED_PULLUP = "weighted pullup"
+BODYWEIGHT_KIND = "wpu"
+MAX_EXERCISE_NAME = 40
+TEMPLATE_CONTEXT = "template"
+"""Validation context key: the Template (built-in plus the user's custom exercises) lifts are checked against."""
+
+M = TypeVar("M", bound=BaseModel)
+
+
+def context_template(info: ValidationInfo) -> Template | None:
+    context = cast(object, info.context)
+    if isinstance(context, dict):
+        template = cast("dict[str, object]", context).get(TEMPLATE_CONTEXT)
+        if isinstance(template, Template):
+            return template
+    return None
+
+
+def lift_rule(exercise: str, info: ValidationInfo) -> LiftRule | None:
+    """The rule for ``exercise`` in the context's Template; ValueError when that Template lacks it.
+
+    Without a context only built-in lifts are known, and any other name gives None: it may be a custom
+    exercise, which the endpoint checks again with ``for_template``.
+    """
+    template = context_template(info)
+    rule = (template or MAX_STRENGTH).rule(exercise)
+    if rule is None and template is not None:
+        raise ValueError(f"Unknown lift {exercise!r}")
+    return rule
+
+
+def needs_bodyweight(exercise: str) -> str:
+    return "A weighted pull-up needs bodyweight" if exercise == WEIGHTED_PULLUP else f"{exercise} needs bodyweight"
+
+
+def for_template(value: M, template: Template, loc: tuple[str | int, ...] = ("body",)) -> M:
+    """``value`` checked again against ``template`` (the user's exercises); a 422 like FastAPI's when it fails."""
+    try:
+        return type(value).model_validate(value.model_dump(), context={TEMPLATE_CONTEXT: template})
+    except ValidationError as err:
+        errors: list[dict[str, Any]] = [
+            {**issue, "loc": (*loc, *issue["loc"])} for issue in err.errors(include_url=False)
+        ]
+        raise RequestValidationError(errors) from err
 
 
 ONE_RM_INPUT_HELP = "Use 455, 315x5, 300 + 5% or 300 - 10"
@@ -23,7 +68,7 @@ class LiftIn(BaseModel):
     is the added weight only (``45x3``, ``bw``) and needs ``body_weight``.
     """
 
-    exercise: str
+    exercise: str = Field(max_length=MAX_EXERCISE_NAME)
     one_rm: float | None = Field(default=None, gt=0, le=2000)
     one_rm_input: str | None = Field(default=None, max_length=40)
     body_weight: float | None = Field(default=None, gt=0, le=1000)
@@ -31,19 +76,20 @@ class LiftIn(BaseModel):
     bar_label: str | None = Field(default=None, max_length=40)
 
     @model_validator(mode="after")
-    def _check(self) -> LiftIn:
-        if MAX_STRENGTH.rule(self.exercise) is None:
-            raise ValueError(f"Unknown lift {self.exercise!r}")
-        if self.exercise == WEIGHTED_PULLUP and self.body_weight is None:
-            raise ValueError("A weighted pull-up needs bodyweight")
+    def _check(self, info: ValidationInfo) -> LiftIn:
+        rule = lift_rule(self.exercise, info)
+        if rule is None:
+            return self  # maybe a custom exercise: checked with for_template
+        is_pullup = rule.kind == BODYWEIGHT_KIND
+        if is_pullup and self.body_weight is None:
+            raise ValueError(needs_bodyweight(self.exercise))
         if self.one_rm_input is not None:
-            self.one_rm = self._resolve(self.one_rm_input)
+            self.one_rm = self._resolve(self.one_rm_input, is_pullup)
         if self.one_rm is None:
             raise ValueError("Enter a 1RM")
         return self
 
-    def _resolve(self, text: str) -> float:
-        is_pullup = self.exercise == WEIGHTED_PULLUP
+    def _resolve(self, text: str, is_pullup: bool) -> float:
         try:
             if is_pullup:
                 value = parse_weighted_pullup_string(self.body_weight or 0, text)
@@ -105,13 +151,15 @@ class ProgramOut(BaseModel):
 
 class LiftInfo(BaseModel):
     exercise: str
-    kind: str
+    kind: str = Field(description="'barbell', or 'wpu' for added weight over bodyweight")
+    custom: bool = Field(default=False, description="One of your exercises")
 
 
 class PresetOut(BaseModel):
     key: str
     name: str
     exercises: list[str]
+    custom: bool = Field(default=False, description="One of your lift presets")
 
 
 class LiftsOut(BaseModel):

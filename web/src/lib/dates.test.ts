@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatDate, today } from './dates'
+import { daysAgo, daysBetween, formatDate, today } from './dates'
 
 describe('dates', () => {
   it('today is the local calendar date as YYYY-MM-DD', () => {
@@ -9,5 +9,35 @@ describe('dates', () => {
 
   it('formats an ISO date for display without shifting the day', () => {
     expect(formatDate('2026-12-07')).toBe('Dec 7, 2026')
+  })
+})
+
+describe('daysBetween', () => {
+  it('counts calendar days from one ISO date to another', () => {
+    expect(daysBetween('2026-12-01', '2026-12-05')).toBe(4)
+    expect(daysBetween('2026-12-05', '2026-12-05')).toBe(0)
+    expect(daysBetween('2026-12-05', '2026-12-01')).toBe(-4)
+  })
+
+  it('ignores daylight saving changes', () => {
+    expect(daysBetween('2026-03-07', '2026-03-09')).toBe(2)
+    expect(daysBetween('2026-10-31', '2026-11-02')).toBe(2)
+  })
+
+  it('spans months and years', () => {
+    expect(daysBetween('2025-12-31', '2026-03-01')).toBe(60)
+  })
+})
+
+describe('daysAgo', () => {
+  it('says today, yesterday or n days ago', () => {
+    expect(daysAgo(0)).toBe('today')
+    expect(daysAgo(1)).toBe('yesterday')
+    expect(daysAgo(4)).toBe('4 days ago')
+  })
+
+  it('handles a future date', () => {
+    expect(daysAgo(-1)).toBe('tomorrow')
+    expect(daysAgo(-3)).toBe('in 3 days')
   })
 })

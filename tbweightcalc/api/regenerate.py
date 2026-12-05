@@ -4,15 +4,25 @@ from __future__ import annotations
 
 from itertools import zip_longest
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field, ValidationError
 
-from ..core import MAX_STRENGTH, LiftInput, Program, SetLine, build_program, program_from_dict, program_to_dict
+from ..core import (
+    MAX_STRENGTH,
+    LiftInput,
+    Program,
+    SetLine,
+    Template,
+    build_program,
+    program_from_dict,
+    program_to_dict,
+)
 from .auth import SessionDep, UserDep
 from .blocks import block_out, core_version, owned_block
+from .exercises import TemplateDep
 from .models import Block
 from .programs import program_out
-from .schemas import BlockOut, LiftIn, ProgramOut, SavedLift, SetOut
+from .schemas import BODYWEIGHT_KIND, TEMPLATE_CONTEXT, BlockOut, LiftIn, ProgramOut, SavedLift, SetOut
 from .settings import SettingsDep
 
 router = APIRouter(prefix="/blocks", tags=["blocks"])
@@ -37,10 +47,15 @@ class RegenerateOut(BaseModel):
 
 
 @router.get("/{block_id}/regenerate", operation_id="previewRegenerateBlock")
-def preview_regenerate(block_id: int, session: SessionDep, user: UserDep, settings: SettingsDep) -> RegenerateOut:
-    """Build the Block again with the current math. Nothing is saved."""
+def preview_regenerate(
+    block_id: int, session: SessionDep, user: UserDep, settings: SettingsDep, template: TemplateDep
+) -> RegenerateOut:
+    """Build the Block again with the current math. Nothing is saved.
+
+    422 when a lift is a custom exercise that no longer exists.
+    """
     block = owned_block(session, user, block_id)
-    lifts, program = _rebuild(block)
+    lifts, program = _rebuild(block, template)
     return RegenerateOut(
         program=program_out(program, block.title, settings.formatting()),
         lifts=lifts,
@@ -51,10 +66,12 @@ def preview_regenerate(block_id: int, session: SessionDep, user: UserDep, settin
 
 
 @router.post("/{block_id}/regenerate", operation_id="regenerateBlock")
-def regenerate(block_id: int, session: SessionDep, user: UserDep, settings: SettingsDep) -> BlockOut:
+def regenerate(
+    block_id: int, session: SessionDep, user: UserDep, settings: SettingsDep, template: TemplateDep
+) -> BlockOut:
     """Replace the snapshot with the current math and update the core version."""
     block = owned_block(session, user, block_id)
-    lifts, program = _rebuild(block)
+    lifts, program = _rebuild(block, template)
     block.lifts = [lift.model_dump() for lift in lifts]
     block.program = program_to_dict(program)
     block.template_version = MAX_STRENGTH.version
@@ -89,18 +106,34 @@ def _set(line: SetLine | None) -> SetOut | None:
     )
 
 
-def _rebuild(block: Block) -> tuple[list[SavedLift], Program]:
-    lifts = [_reresolve(SavedLift.model_validate(lift)) for lift in block.lifts]
+def _rebuild(block: Block, template: Template) -> tuple[list[SavedLift], Program]:
+    saved = [SavedLift.model_validate(lift) for lift in block.lifts]
+    missing = [lift.exercise for lift in saved if template.rule(lift.exercise) is None]
+    if missing:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"{missing[0]!r} is no longer one of your exercises, so this Block can't be regenerated. "
+            "Add the exercise again to regenerate it; the saved Block is unchanged.",
+        )
+    for lift in saved:
+        rule = template.rule(lift.exercise)
+        if rule is not None and rule.kind == BODYWEIGHT_KIND and lift.body_weight is None:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                f"{lift.exercise!r} is now a bodyweight exercise and this Block has no bodyweight for it, "
+                "so it can't be regenerated; the saved Block is unchanged.",
+            )
+    lifts = [_reresolve(lift, template) for lift in saved]
     inputs = [
         LiftInput(lift.exercise, lift.one_rm, lift.body_weight, lift.bar_weight, lift.bar_label) for lift in lifts
     ]
-    return lifts, build_program(inputs, weeks=block.weeks)
+    return lifts, build_program(inputs, weeks=block.weeks, template=template)
 
 
-def _reresolve(saved: SavedLift) -> SavedLift:
+def _reresolve(saved: SavedLift, template: Template) -> SavedLift:
     """Read the typed 1RM again with the current parser; keep the saved total if it no longer reads."""
     try:
-        lift = LiftIn.model_validate(saved.model_dump())
+        lift = LiftIn.model_validate(saved.model_dump(), context={TEMPLATE_CONTEXT: template})
     except ValidationError:
         return saved
     return saved.model_copy(update={"one_rm": lift.one_rm})

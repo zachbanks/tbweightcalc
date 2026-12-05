@@ -63,7 +63,8 @@ def test_lifts_lists_template_lifts_and_presets(client: TestClient) -> None:
     body = client.get("/api/v1/lifts").json()
 
     assert "squat" in [lift["exercise"] for lift in body["lifts"]]
-    assert {"key": "classic", "name": "Classic", "exercises": ["squat", "bench press", "deadlift"]} in body["presets"]
+    classic = {"key": "classic", "name": "Classic", "exercises": ["squat", "bench press", "deadlift"], "custom": False}
+    assert classic in body["presets"]
 
 
 def test_openapi_is_published(client: TestClient) -> None:

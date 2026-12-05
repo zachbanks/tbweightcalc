@@ -8,8 +8,10 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { latestBodyweight } from '@/features/bodyweight/latest'
+import { useBodyweight } from '@/features/bodyweight/queries'
 import { useLiftCatalog } from '@/features/new-block/queries'
-import { WEIGHTED_PULLUP } from '@/features/new-block/request'
+import { bodyweightLifts } from '@/features/new-block/request'
 import { formatDate, today } from '@/lib/dates'
 import { formatWeight, liftName } from '@/lib/lifts'
 import { useOnline } from '@/lib/use-online'
@@ -23,6 +25,7 @@ import { useDeleteEntry, useOneRmEntries } from './queries'
 export function HistoryScreen() {
   const catalog = useLiftCatalog()
   const entries = useOneRmEntries()
+  const bodyweight = useBodyweight()
   const remove = useDeleteEntry()
   const online = useOnline()
   const [params, setParams] = useSearchParams()
@@ -32,10 +35,13 @@ export function HistoryScreen() {
   const lift = params.get('lift') ?? all[0]?.exercise ?? 'squat'
   const name = liftName(lift)
   const mine = all.filter((e) => e.exercise === lift)
-  const latestBodyWeight = mine.find((e) => e.body_weight !== null)?.body_weight
+  const logged = latestBodyweight(bodyweight.data)
+  // The bodyweight log first, then the last pull-up entry's bodyweight.
+  const latestBodyWeight = logged?.weight ?? mine.find((e) => e.body_weight !== null)?.body_weight
 
   const add = () => {
-    const bodyWeight = lift === WEIGHTED_PULLUP && latestBodyWeight ? String(latestBodyWeight) : ''
+    const isPullup = bodyweightLifts(catalog.data?.lifts).has(lift)
+    const bodyWeight = isPullup && latestBodyWeight ? String(latestBodyWeight) : ''
     setEditing({ form: emptyForm(lift, today(), bodyWeight) })
   }
 
@@ -95,7 +101,12 @@ export function HistoryScreen() {
         ))}
       </ul>
 
-      <EntryDialog initial={editing?.form ?? null} entryId={editing?.id} onClose={() => setEditing(null)} />
+      <EntryDialog
+        initial={editing?.form ?? null}
+        entryId={editing?.id}
+        latestBodyweight={logged}
+        onClose={() => setEditing(null)}
+      />
     </div>
   )
 }
