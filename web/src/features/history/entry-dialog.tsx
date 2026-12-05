@@ -17,7 +17,8 @@ import { WeightInput } from '@/components/weight-input'
 import { BodyweightHint } from '@/features/bodyweight/bodyweight-hint'
 import type { BodyweightEntry } from '@/features/bodyweight/queries'
 import { Field } from '@/features/new-block/lift-input-row'
-import { WEIGHTED_PULLUP } from '@/features/new-block/request'
+import { useLiftCatalog } from '@/features/new-block/queries'
+import { bodyweightLifts } from '@/features/new-block/request'
 import { liftName } from '@/lib/lifts'
 import { useOnline } from '@/lib/use-online'
 
@@ -64,8 +65,9 @@ function EntryFormBody({ initial, entryId, latestBodyweight, onClose }: Props & 
   const set = (patch: Partial<EntryForm>) => {
     setForm((f) => ({ ...f, ...patch }))
   }
-  const request = buildEntryRequest(form)
-  const isPullup = form.exercise === WEIGHTED_PULLUP
+  const catalog = useLiftCatalog()
+  const isPullup = bodyweightLifts(catalog.data?.lifts).has(form.exercise)
+  const request = buildEntryRequest(form, isPullup)
   const name = liftName(form.exercise)
 
   const submit = () => {

@@ -24,9 +24,8 @@ export function emptyForm(exercise: string, date: string, bodyWeight = ''): Entr
   return { exercise, kind: 'tested', date, weight: '', reps: '', change: '', changeUnit: 'lb', bodyWeight, note: '' }
 }
 
-/** The request for a complete form; null while something is missing. */
-export function buildEntryRequest(form: EntryForm): OneRmEntryIn | null {
-  const isPullup = form.exercise === WEIGHTED_PULLUP
+/** The request for a complete form; null while something is missing. ``isPullup``: loaded over bodyweight. */
+export function buildEntryRequest(form: EntryForm, isPullup = form.exercise === WEIGHTED_PULLUP): OneRmEntryIn | null {
   const weight = isPullup ? nonNegative(form.weight) : positiveNumber(form.weight)
   if (weight === null) return null
 

@@ -15,8 +15,10 @@ import { OutputActions } from '@/features/output/output-actions'
 
 import { LiftInputRow } from './lift-input-row'
 import { ProgramResults } from './program-results'
-import { CalculateError, type LiftCatalog, useLiftCatalog, useProgram } from './queries'
+import { CUSTOM, matchingPreset } from './presets'
+import { CalculateError, useLiftCatalog, useProgram } from './queries'
 import {
+  bodyweightLifts,
   buildCalculateRequest,
   type CalculateRequest,
   type LiftEntry,
@@ -26,7 +28,6 @@ import {
   type WeekChoice,
 } from './request'
 
-const CUSTOM = 'custom'
 const WEEKS: WeekChoice[] = ['all', 1, 2, 3, 4, 5, 6]
 
 interface Props {
@@ -54,9 +55,10 @@ export function NewBlockScreen({ initial = EMPTY_DRAFT, actions, defaults }: Pro
     () => draft.exercises.map((e) => draft.values[e] ?? emptyEntry(e, rowDefaults)),
     [draft.exercises, draft.values, rowDefaults],
   )
+  const overBodyweight = useMemo(() => bodyweightLifts(catalog.data?.lifts), [catalog.data])
   const request = useMemo(
-    () => buildCalculateRequest(entries, { title: draft.title, week: draft.week }),
-    [entries, draft.title, draft.week],
+    () => buildCalculateRequest(entries, { title: draft.title, week: draft.week, bodyweight: overBodyweight }),
+    [entries, draft.title, draft.week, overBodyweight],
   )
   const program = useProgram(request)
   const issues = program.error instanceof CalculateError ? program.error.issues : []
@@ -70,13 +72,12 @@ export function NewBlockScreen({ initial = EMPTY_DRAFT, actions, defaults }: Pro
     const preset = catalog.data?.presets.find((p) => p.key === key)
     const keepPullup = draft.exercises.includes(WEIGHTED_PULLUP)
     const lifts = preset ? [...preset.exercises] : draft.exercises.filter((e) => e !== WEIGHTED_PULLUP)
-    patch({ presetKey: key, exercises: keepPullup ? [...lifts, WEIGHTED_PULLUP] : lifts })
+    const addPullup = keepPullup && !lifts.includes(WEIGHTED_PULLUP)
+    patch({ presetKey: key, exercises: addPullup ? [...lifts, WEIGHTED_PULLUP] : lifts })
   }
   const toggleLift = (exercise: string, on: boolean) => {
-    const order = catalog.data?.lifts.map((l) => l.exercise) ?? []
-    const next = on ? [...draft.exercises, exercise] : draft.exercises.filter((e) => e !== exercise)
-    const sorted = order.filter((e) => next.includes(e))
-    patch({ exercises: sorted, presetKey: matchingPreset(catalog.data, sorted) })
+    const sorted = toggledLifts(draft.exercises, exercise, on, catalog.data?.lifts.map((l) => l.exercise) ?? [])
+    patch({ exercises: sorted, presetKey: matchingPreset(catalog.data?.presets ?? [], sorted) })
   }
 
   const showProgram = request !== null && program.request !== null
@@ -137,6 +138,7 @@ export function NewBlockScreen({ initial = EMPTY_DRAFT, actions, defaults }: Pro
                 onChange={update}
                 bars={bars.data ?? []}
                 latestBodyweight={latestBodyweight(bodyweight.data)}
+                bodyweight={overBodyweight.has(entry.exercise)}
               />
             ))}
           </div>
@@ -217,11 +219,12 @@ export function NewBlockScreen({ initial = EMPTY_DRAFT, actions, defaults }: Pro
   )
 }
 
-function emptyEntry(exercise: string, defaults: Partial<LiftEntry> = {}): LiftEntry {
-  return { exercise, oneRm: '', reps: '', bodyWeight: '', barWeight: String(STANDARD_BAR), barLabel: '', ...defaults }
+/** The lifts with ``exercise`` added or removed, in catalog order (built-in lifts first, then yours). */
+function toggledLifts(current: string[], exercise: string, on: boolean, order: string[]): string[] {
+  const next = on ? [...current, exercise] : current.filter((e) => e !== exercise)
+  return order.filter((e) => next.includes(e))
 }
 
-function matchingPreset(catalog: LiftCatalog | undefined, exercises: string[]): string {
-  const lifts = exercises.filter((e) => e !== WEIGHTED_PULLUP).join('|')
-  return catalog?.presets.find((p) => p.exercises.join('|') === lifts)?.key ?? CUSTOM
+function emptyEntry(exercise: string, defaults: Partial<LiftEntry> = {}): LiftEntry {
+  return { exercise, oneRm: '', reps: '', bodyWeight: '', barWeight: String(STANDARD_BAR), barLabel: '', ...defaults }
 }

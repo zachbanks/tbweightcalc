@@ -7,6 +7,7 @@ import { AppShell } from '@/components/app-shell'
 import { ErrorBoundary } from '@/components/error-boundary'
 import { Toaster } from '@/components/ui/sonner'
 import { BarsScreen } from '@/features/bars/bars-screen'
+import { CustomLiftsScreen } from '@/features/custom-lifts/custom-lifts-screen'
 import { BodyweightScreen } from '@/features/bodyweight/bodyweight-screen'
 import { BlockDetailScreen } from '@/features/blocks/block-detail-screen'
 import { BlocksScreen } from '@/features/blocks/blocks-screen'
@@ -39,6 +40,7 @@ export default function App() {
                 <Route path="/blocks/:blockId/next" element={<NextBlockScreen />} />
                 <Route path="/blocks/compare" element={<CompareScreen />} />
                 <Route path="/bars" element={<BarsScreen />} />
+                <Route path="/lifts" element={<CustomLiftsScreen />} />
                 <Route path="/bodyweight" element={<BodyweightScreen />} />
                 <Route path="/history" element={<HistoryScreen />} />
                 <Route path="/tools" element={<ToolsScreen />} />

@@ -8,6 +8,7 @@ in v1.
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
@@ -58,6 +59,24 @@ class Template:
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "weeks", tuple(sorted(self.week_percentages)))
+
+    def with_exercises(self, exercises: Mapping[str, str]) -> Template:
+        """This template plus custom exercises (name -> kind in ``EXERCISE_KINDS``).
+
+        A custom exercise uses the standard sets of its kind: ``barbell`` the press
+        rule (as bench press), ``bodyweight`` the weighted pull-up rule. A built-in
+        name keeps its own rule. Raises ValueError for an unknown kind.
+        """
+        if not exercises:
+            return self
+        custom: dict[str, LiftRule] = {}
+        for name, kind in exercises.items():
+            rule = CUSTOM_LIFT_RULES.get(kind)
+            if rule is None:
+                raise ValueError(f"Exercise kind must be one of {list(EXERCISE_KINDS)}, got {kind!r}")
+            if name not in self.lifts:
+                custom[name] = rule
+        return dataclasses.replace(self, lifts=_frozen({**self.lifts, **custom}))
 
     def week_multiplier(self, week: int) -> float:
         return self.week_percentages[week] / 100
@@ -112,6 +131,16 @@ _DEADLIFT_WORKING = _weekly(
     week3=(SetScheme(3, 3, min_sets=1),),
     week5=(SetScheme(3, 3, min_sets=1),),
     week6=(SetScheme(3, 2, min_sets=1, min_reps=1),),
+)
+
+EXERCISE_KINDS = ("barbell", "bodyweight")
+"""Kinds of custom exercise: on a bar with plates, or added weight over bodyweight."""
+
+CUSTOM_LIFT_RULES: Mapping[str, LiftRule] = _frozen(
+    {
+        "barbell": LiftRule("barbell", "press", "squat"),
+        "bodyweight": LiftRule("wpu", None, "squat"),
+    }
 )
 
 MAX_STRENGTH = Template(

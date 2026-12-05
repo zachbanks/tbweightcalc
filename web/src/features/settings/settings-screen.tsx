@@ -27,7 +27,7 @@ import {
 } from './preview'
 import { useSaveSettings, useSettings } from './queries'
 
-/** Bodyweight, output settings, a link to Bars, and About. */
+/** Bodyweight, output settings, links to Bars and to Lifts & presets, and About. */
 export function SettingsScreen() {
   const settings = useSettings()
 
@@ -47,6 +47,19 @@ export function SettingsScreen() {
           <Button asChild variant="outline" className="h-11 w-full justify-between">
             <Link to="/bars">
               Manage bars <ChevronRight />
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Lifts &amp; presets</CardTitle>
+          <CardDescription>Add your own lifts, such as a Pin Press, and Lift presets for New Block.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild variant="outline" className="h-11 w-full justify-between">
+            <Link to="/lifts">
+              Manage lifts &amp; presets <ChevronRight />
             </Link>
           </Button>
         </CardContent>

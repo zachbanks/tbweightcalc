@@ -57,7 +57,7 @@ describe('nextDraft', () => {
   })
 
   it('uses the latest logged bodyweight and keeps the pull-up total', () => {
-    const draft = nextDraft(block, { all: 10, lifts: {} }, PRESETS, 190)
+    const draft = nextDraft(block, { all: 10, lifts: {} }, PRESETS, undefined, 190)
     // 270 total at 190 lb bodyweight: 80 added.
     expect(draft.values['weighted pullup']).toMatchObject({ oneRm: '80', bodyWeight: '190' })
   })
@@ -105,5 +105,25 @@ describe('describeChanges', () => {
   it('says what changes', () => {
     expect(describeChanges({ all: 5, lifts: { 'bench press': -2.5 } })).toBe('All lifts +5%. Bench Press -2.5%.')
     expect(describeChanges({ all: 0, lifts: {} })).toBe('All lifts +0%.')
+  })
+})
+
+describe('nextDraft with custom lifts', () => {
+  it('splits a custom bodyweight lift into added weight and bodyweight and picks a custom preset', () => {
+    const custom = {
+      title: 'Dips',
+      weeks: null,
+      lifts: [
+        { exercise: 'Pin Press', one_rm: 200, bar_weight: 45 },
+        { exercise: 'Weighted Dip', one_rm: 250, body_weight: 200, bar_weight: 45 },
+      ],
+    }
+    const presets = [...PRESETS, { key: 'custom-1', name: 'Dip Day', exercises: ['Pin Press', 'Weighted Dip'] }]
+
+    const draft = nextDraft(custom, { all: 0, lifts: {} }, presets, new Set(['weighted pullup', 'Weighted Dip']))
+
+    expect(draft.presetKey).toBe('custom-1')
+    expect(draft.values['Weighted Dip']).toMatchObject({ oneRm: '50', bodyWeight: '200' })
+    expect(draft.values['Pin Press']).toMatchObject({ oneRm: '200', bodyWeight: '' })
   })
 })

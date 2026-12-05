@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildCalculateRequest, calculateErrorDetail, type LiftEntry, liftErrors } from './request'
+import { bodyweightLifts, buildCalculateRequest, calculateErrorDetail, type LiftEntry, liftErrors } from './request'
 
 const entry = (exercise: string, patch: Partial<LiftEntry> = {}): LiftEntry => ({
   exercise,
@@ -125,5 +125,26 @@ describe('calculateErrorDetail', () => {
       issues: [],
       message: 'Could not calculate the program',
     })
+  })
+})
+
+describe('bodyweightLifts', () => {
+  it('is the weighted pull-up and custom bodyweight lifts', () => {
+    const lifts = [
+      { exercise: 'squat', kind: 'barbell' },
+      { exercise: 'weighted pullup', kind: 'wpu' },
+      { exercise: 'Weighted Dip', kind: 'wpu' },
+    ]
+    expect([...bodyweightLifts(lifts)].sort()).toEqual(['Weighted Dip', 'weighted pullup'])
+    expect([...bodyweightLifts(undefined)]).toEqual(['weighted pullup'])
+  })
+
+  it('sends bodyweight with a custom bodyweight lift', () => {
+    const bodyweight = bodyweightLifts([{ exercise: 'Weighted Dip', kind: 'wpu' }])
+    const dip = entry('Weighted Dip', { oneRm: '45', bodyWeight: '200' })
+    expect(buildCalculateRequest([dip], { title: '', week: 'all', bodyweight })?.lifts).toEqual([
+      { exercise: 'Weighted Dip', one_rm_input: '45', bar_weight: 45, body_weight: 200 },
+    ])
+    expect(buildCalculateRequest([{ ...dip, bodyWeight: '' }], { title: '', week: 'all', bodyweight })).toBeNull()
   })
 })

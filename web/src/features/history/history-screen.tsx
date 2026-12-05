@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { latestBodyweight } from '@/features/bodyweight/latest'
 import { useBodyweight } from '@/features/bodyweight/queries'
 import { useLiftCatalog } from '@/features/new-block/queries'
-import { WEIGHTED_PULLUP } from '@/features/new-block/request'
+import { bodyweightLifts } from '@/features/new-block/request'
 import { formatDate, today } from '@/lib/dates'
 import { formatWeight, liftName } from '@/lib/lifts'
 import { useOnline } from '@/lib/use-online'
@@ -40,7 +40,8 @@ export function HistoryScreen() {
   const latestBodyWeight = logged?.weight ?? mine.find((e) => e.body_weight !== null)?.body_weight
 
   const add = () => {
-    const bodyWeight = lift === WEIGHTED_PULLUP && latestBodyWeight ? String(latestBodyWeight) : ''
+    const isPullup = bodyweightLifts(catalog.data?.lifts).has(lift)
+    const bodyWeight = isPullup && latestBodyWeight ? String(latestBodyWeight) : ''
     setEditing({ form: emptyForm(lift, today(), bodyWeight) })
   }
 
