@@ -13,6 +13,7 @@ from .blocks import block_out, core_version, owned_block
 from .models import Block
 from .programs import program_out
 from .schemas import BlockOut, LiftIn, ProgramOut, SavedLift, SetOut
+from .settings import SettingsDep
 
 router = APIRouter(prefix="/blocks", tags=["blocks"])
 
@@ -36,12 +37,12 @@ class RegenerateOut(BaseModel):
 
 
 @router.get("/{block_id}/regenerate", operation_id="previewRegenerateBlock")
-def preview_regenerate(block_id: int, session: SessionDep, user: UserDep) -> RegenerateOut:
+def preview_regenerate(block_id: int, session: SessionDep, user: UserDep, settings: SettingsDep) -> RegenerateOut:
     """Build the Block again with the current math. Nothing is saved."""
     block = owned_block(session, user, block_id)
     lifts, program = _rebuild(block)
     return RegenerateOut(
-        program=program_out(program, block.title),
+        program=program_out(program, block.title, settings.formatting()),
         lifts=lifts,
         core_version=core_version(),
         previous_core_version=block.core_version,
@@ -50,7 +51,7 @@ def preview_regenerate(block_id: int, session: SessionDep, user: UserDep) -> Reg
 
 
 @router.post("/{block_id}/regenerate", operation_id="regenerateBlock")
-def regenerate(block_id: int, session: SessionDep, user: UserDep) -> BlockOut:
+def regenerate(block_id: int, session: SessionDep, user: UserDep, settings: SettingsDep) -> BlockOut:
     """Replace the snapshot with the current math and update the core version."""
     block = owned_block(session, user, block_id)
     lifts, program = _rebuild(block)
@@ -59,7 +60,7 @@ def regenerate(block_id: int, session: SessionDep, user: UserDep) -> BlockOut:
     block.template_version = MAX_STRENGTH.version
     block.core_version = core_version()
     session.commit()
-    return block_out(block)
+    return block_out(block, settings)
 
 
 def diff_programs(before: Program, after: Program) -> list[SetChange]:
