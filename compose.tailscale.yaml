@@ -1,0 +1,33 @@
+# Overlay: serve the app over HTTPS on your tailnet, at https://${TS_HOSTNAME:-tbcalc}.<tailnet>.ts.net.
+#   docker compose -f compose.yaml -f compose.tailscale.yaml up -d
+# Needs TS_AUTHKEY in .env. `tailscale serve` proxies to the app and adds the
+# Tailscale identity headers; the app trusts them only from 127.0.0.1 (the sidecar).
+# The app is not published on a host port in this mode: reach it via the tailnet only.
+# Dockge or other stack managers: put serve.json at deploy/tailscale/serve.json in the stack directory.
+services:
+  tailscale:
+    image: tailscale/tailscale:latest
+    hostname: ${TS_HOSTNAME:-tbcalc}
+    restart: unless-stopped
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:?set TS_AUTHKEY in .env}
+      TS_HOSTNAME: ${TS_HOSTNAME:-tbcalc}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve.json
+      # Userspace networking: no /dev/net/tun or NET_ADMIN needed; `serve` works the same.
+      TS_USERSPACE: "true"
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - ./deploy/tailscale:/config:ro
+
+  app:
+    network_mode: service:tailscale
+    ports: !reset []
+    depends_on:
+      - tailscale
+    environment:
+      AUTH_MODE: tailscale
+      TRUSTED_PROXIES: 127.0.0.1
+
+volumes:
+  tailscale-state:
