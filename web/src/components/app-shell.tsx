@@ -1,14 +1,15 @@
 import { Dumbbell, History, LayoutList, Settings, Wrench } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { NavLink } from 'react-router'
 
 import { cn } from '@/lib/utils'
 
 const NAV = [
-  { label: 'New Block', icon: Dumbbell, enabled: true },
-  { label: 'Blocks', icon: LayoutList, enabled: false },
-  { label: 'History', icon: History, enabled: false },
-  { label: 'Tools', icon: Wrench, enabled: false },
-  { label: 'Settings', icon: Settings, enabled: false },
+  { label: 'New Block', icon: Dumbbell, to: '/', enabled: true },
+  { label: 'Blocks', icon: LayoutList, to: '/blocks', enabled: true },
+  { label: 'History', icon: History, to: '/history', enabled: false },
+  { label: 'Tools', icon: Wrench, to: '/tools', enabled: false },
+  { label: 'Settings', icon: Settings, to: '/settings', enabled: false },
 ] as const
 
 /** Mobile-first shell: bottom navigation on phones, sidebar from md up. */
@@ -58,27 +59,39 @@ function Brand() {
 interface NavItemProps {
   label: string
   icon: typeof Dumbbell
+  to: string
   enabled: boolean
   layout: 'row' | 'tab'
 }
 
-function NavItem({ label, icon: Icon, enabled, layout }: NavItemProps) {
-  const active = label === 'New Block'
+function NavItem({ label, icon: Icon, to, enabled, layout }: NavItemProps) {
+  const base = cn(
+    'flex items-center rounded-lg text-muted-foreground transition-colors',
+    layout === 'row' ? 'h-11 gap-3 px-3 text-sm' : 'h-16 flex-col justify-center gap-1 text-[0.7rem]',
+  )
+  if (!enabled) {
+    return (
+      <span aria-disabled="true" title={`${label} (coming soon)`} className={cn(base, 'opacity-40')}>
+        <Icon className="size-5" />
+        {label}
+      </span>
+    )
+  }
   return (
-    <button
-      type="button"
-      disabled={!enabled}
-      aria-current={active ? 'page' : undefined}
-      title={enabled ? label : `${label} (coming soon)`}
-      className={cn(
-        'flex items-center rounded-lg text-muted-foreground transition-colors disabled:opacity-40',
-        layout === 'row' ? 'h-11 gap-3 px-3 text-sm' : 'h-16 flex-col justify-center gap-1 text-[0.7rem]',
-        active && 'text-foreground',
-        active && layout === 'row' && 'bg-sidebar-accent font-medium',
-      )}
+    <NavLink
+      to={to}
+      end={to === '/'}
+      className={({ isActive }) =>
+        cn(
+          base,
+          'hover:text-foreground',
+          isActive && 'text-foreground',
+          isActive && layout === 'row' && 'bg-sidebar-accent font-medium',
+        )
+      }
     >
       <Icon className="size-5" />
       {label}
-    </button>
+    </NavLink>
   )
 }

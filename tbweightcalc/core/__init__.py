@@ -15,6 +15,7 @@ from .pdf import render_pdf
 from .presets import LIFT_PRESETS, LiftPreset
 from .program import LiftInput, LiftWeek, Program, SetLine, Week, build_program
 from .render import FORMATS, render
+from .snapshot import program_from_dict, program_to_dict
 
 __all__ = [
     "FORMATS",
@@ -33,6 +34,8 @@ __all__ = [
     "evaluate_weight_expression",
     "parse_one_rm_string",
     "parse_weighted_pullup_string",
+    "program_from_dict",
+    "program_to_dict",
     "render",
     "render_pdf",
 ]

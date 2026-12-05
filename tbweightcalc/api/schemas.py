@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date, datetime
+
 from pydantic import BaseModel, Field, model_validator
 
 from ..core import MAX_STRENGTH, LiftInput, parse_one_rm_string, parse_weighted_pullup_string
@@ -115,3 +117,47 @@ class PresetOut(BaseModel):
 class LiftsOut(BaseModel):
     lifts: list[LiftInfo]
     presets: list[PresetOut]
+
+
+class BlockIn(CalculateIn):
+    """A Block to save. ``start_date`` defaults to today."""
+
+    start_date: date | None = None
+
+
+class SavedLift(BaseModel):
+    """A lift as saved: ``one_rm`` is the resolved total, ``one_rm_input`` the text as typed."""
+
+    exercise: str
+    one_rm: float
+    one_rm_input: str | None = None
+    body_weight: float | None = None
+    bar_weight: float = STANDARD_BAR_WEIGHT
+    bar_label: str | None = None
+
+
+class LiftSummary(BaseModel):
+    exercise: str
+    one_rm: float
+
+
+class BlockSummary(BaseModel):
+    id: int
+    title: str
+    start_date: date
+    created_at: datetime
+    lifts: list[LiftSummary]
+
+
+class BlockOut(BaseModel):
+    id: int
+    title: str
+    start_date: date
+    created_at: datetime
+    updated_at: datetime
+    template_id: str
+    template_version: int
+    core_version: str
+    weeks: list[int] | None
+    lifts: list[SavedLift]
+    program: ProgramOut

@@ -110,7 +110,7 @@ web:
 serve:
 	uv sync --quiet
 	cd web && pnpm install --frozen-lockfile && pnpm build
-	WEB_DIST=web/dist uv run uvicorn tbweightcalc.api:create_app --factory --host 0.0.0.0 --port 8000
+	DATA_DIR=.data WEB_DIST=web/dist uv run uvicorn tbweightcalc.api:create_app --factory --host 0.0.0.0 --port 8000
 
 .PHONY: web-check
 web-check:

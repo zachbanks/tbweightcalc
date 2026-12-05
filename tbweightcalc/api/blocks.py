@@ -1,0 +1,99 @@
+"""Saved Blocks: create, list, get, delete. Reprints render from the snapshot."""
+
+from __future__ import annotations
+
+from datetime import date
+from importlib.metadata import version
+
+from fastapi import APIRouter, HTTPException, Response, status
+from sqlalchemy import select
+
+from ..core import MAX_STRENGTH, build_program, program_from_dict, program_to_dict
+from .auth import SessionDep, UserDep
+from .models import Block
+from .programs import program_out
+from .schemas import BlockIn, BlockOut, BlockSummary, LiftSummary, SavedLift
+
+router = APIRouter(prefix="/blocks", tags=["blocks"])
+
+
+def core_version() -> str:
+    return version("tbweightcalc")
+
+
+@router.post("", operation_id="createBlock", status_code=status.HTTP_201_CREATED)
+def create_block(body: BlockIn, session: SessionDep, user: UserDep) -> BlockOut:
+    start = body.start_date or date.today()
+    lifts = [lift.to_core() for lift in body.lifts]
+    program = build_program(lifts, weeks=body.weeks)
+    block = Block(
+        user_id=user.id,
+        title=(body.title or "").strip() or f"Block {start.isoformat()}",
+        start_date=start,
+        template_id=MAX_STRENGTH.id,
+        template_version=MAX_STRENGTH.version,
+        core_version=core_version(),
+        weeks=body.weeks,
+        lifts=[SavedLift.model_validate(lift.model_dump()).model_dump() for lift in body.lifts],
+        program=program_to_dict(program),
+    )
+    session.add(block)
+    session.commit()
+    return block_out(block)
+
+
+@router.get("", operation_id="listBlocks")
+def list_blocks(session: SessionDep, user: UserDep) -> list[BlockSummary]:
+    blocks = session.scalars(
+        select(Block).where(Block.user_id == user.id).order_by(Block.start_date.desc(), Block.id.desc())
+    ).all()
+    return [
+        BlockSummary(
+            id=b.id,
+            title=b.title,
+            start_date=b.start_date,
+            created_at=b.created_at,
+            lifts=[LiftSummary(exercise=lift.exercise, one_rm=lift.one_rm) for lift in _saved_lifts(b)],
+        )
+        for b in blocks
+    ]
+
+
+@router.get("/{block_id}", operation_id="getBlock")
+def get_block(block_id: int, session: SessionDep, user: UserDep) -> BlockOut:
+    return block_out(owned_block(session, user, block_id))
+
+
+@router.delete("/{block_id}", operation_id="deleteBlock", status_code=status.HTTP_204_NO_CONTENT)
+def delete_block(block_id: int, session: SessionDep, user: UserDep) -> Response:
+    session.delete(owned_block(session, user, block_id))
+    session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+def owned_block(session: SessionDep, user: UserDep, block_id: int) -> Block:
+    block = session.get(Block, block_id)
+    if block is None or block.user_id != user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Block not found")
+    return block
+
+
+def block_out(block: Block) -> BlockOut:
+    program = program_from_dict(block.program)
+    return BlockOut(
+        id=block.id,
+        title=block.title,
+        start_date=block.start_date,
+        created_at=block.created_at,
+        updated_at=block.updated_at,
+        template_id=block.template_id,
+        template_version=block.template_version,
+        core_version=block.core_version,
+        weeks=block.weeks,
+        lifts=_saved_lifts(block),
+        program=program_out(program, block.title),
+    )
+
+
+def _saved_lifts(block: Block) -> list[SavedLift]:
+    return [SavedLift.model_validate(lift) for lift in block.lifts]

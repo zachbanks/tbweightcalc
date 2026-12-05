@@ -9,16 +9,9 @@ from typing import Any
 import pytest
 from starlette.testclient import TestClient
 
-from tbweightcalc.api import create_app
-
 CALCULATE = "/api/v1/programs/calculate"
 FIXTURE_DIR = Path(__file__).parent / "golden" / "fixtures"
 SAMPLE_EVERY = 7  # every 7th golden program case keeps the HTTP test fast
-
-
-@pytest.fixture
-def client() -> TestClient:
-    return TestClient(create_app())
 
 
 def _one_rm(client: TestClient, lift: dict[str, Any]) -> float:

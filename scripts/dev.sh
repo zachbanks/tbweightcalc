@@ -10,7 +10,7 @@ API_PORT="${API_PORT:-8000}"
 uv sync --quiet
 [ -d web/node_modules ] || (cd web && pnpm install --frozen-lockfile)
 
-uv run uvicorn tbweightcalc.api:create_app --factory --reload --reload-dir tbweightcalc \
+DATA_DIR="${DATA_DIR:-.data}" uv run uvicorn tbweightcalc.api:create_app --factory --reload --reload-dir tbweightcalc \
   --host 127.0.0.1 --port "$API_PORT" &
 api_pid=$!
 trap 'kill "$api_pid" 2>/dev/null || true' EXIT INT TERM
