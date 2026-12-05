@@ -5,11 +5,10 @@ from __future__ import annotations
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, ValidationInfo, model_validator
 
-from ..core import MAX_STRENGTH
 from ..onerm import calculate_one_rm
-from .schemas import MAX_REPS, WEIGHTED_PULLUP
+from .schemas import BODYWEIGHT_KIND, MAX_EXERCISE_NAME, MAX_REPS, lift_rule, needs_bodyweight
 
 EntryKind = Literal["tested", "estimated", "adjusted", "block"]
 ChangeUnit = Literal["lb", "percent"]
@@ -22,10 +21,11 @@ class OneRmEntryIn(BaseModel):
     - ``estimated``: ``weight`` x ``reps`` (Epley).
     - ``adjusted``: ``weight`` is the base; add ``change`` lb or percent.
 
-    For the weighted pull-up, ``weight`` is the added weight and ``body_weight`` is required.
+    For the weighted pull-up (and custom bodyweight exercises), ``weight`` is the added weight and
+    ``body_weight`` is required.
     """
 
-    exercise: str
+    exercise: str = Field(max_length=MAX_EXERCISE_NAME)
     entry_date: date | None = Field(default=None, description="Defaults to today")
     kind: Literal["tested", "estimated", "adjusted"]
     weight: float = Field(ge=0, le=2000)
@@ -36,12 +36,14 @@ class OneRmEntryIn(BaseModel):
     note: str = Field(default="", max_length=500)
 
     @model_validator(mode="after")
-    def _check(self) -> OneRmEntryIn:
-        if MAX_STRENGTH.rule(self.exercise) is None:
-            raise ValueError(f"Unknown lift {self.exercise!r}")
-        if self.is_pullup:
+    def _check(self, info: ValidationInfo) -> OneRmEntryIn:
+        rule = lift_rule(self.exercise, info)
+        if rule is None:
+            return self  # maybe a custom exercise: checked with for_template
+        is_pullup = rule.kind == BODYWEIGHT_KIND
+        if is_pullup:
             if self.body_weight is None:
-                raise ValueError("A weighted pull-up needs bodyweight")
+                raise ValueError(needs_bodyweight(self.exercise))
         else:
             self.body_weight = None
             if self.weight <= 0:
@@ -51,14 +53,10 @@ class OneRmEntryIn(BaseModel):
         if self.kind == "adjusted" and self.change is None:
             raise ValueError("Enter the change")
         resolved = self.resolved_weight()
-        if resolved < 0 or (not self.is_pullup and resolved <= 0) or resolved > 2000:
+        if resolved < 0 or (not is_pullup and resolved <= 0) or resolved > 2000:
             raise ValueError("The 1RM must be more than 0")
         self.note = self.note.strip()
         return self
-
-    @property
-    def is_pullup(self) -> bool:
-        return self.exercise == WEIGHTED_PULLUP
 
     def resolved_weight(self) -> float:
         """The 1RM (added weight for the weighted pull-up)."""

@@ -9,10 +9,12 @@ from fastapi import APIRouter, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..core import Template
 from .auth import SessionDep, UserDep
+from .exercises import TemplateDep
 from .history_schemas import ChangeUnit, EntryKind, OneRmEntryIn, OneRmEntryOut
 from .models import Block, OneRmEntry
-from .schemas import SavedLift
+from .schemas import BODYWEIGHT_KIND, SavedLift, for_template
 
 router = APIRouter(prefix="/one-rm-entries", tags=["history"])
 
@@ -28,18 +30,20 @@ def list_entries(session: SessionDep, user: UserDep, exercise: str | None = None
 
 
 @router.post("", operation_id="createOneRmEntry", status_code=status.HTTP_201_CREATED)
-def create_entry(body: OneRmEntryIn, session: SessionDep, user: UserDep) -> OneRmEntryOut:
+def create_entry(body: OneRmEntryIn, session: SessionDep, user: UserDep, template: TemplateDep) -> OneRmEntryOut:
     entry = OneRmEntry(user_id=user.id)
-    _apply(entry, body)
+    _apply(entry, for_template(body, template))
     session.add(entry)
     session.commit()
     return entry_out(entry)
 
 
 @router.put("/{entry_id}", operation_id="updateOneRmEntry")
-def update_entry(entry_id: int, body: OneRmEntryIn, session: SessionDep, user: UserDep) -> OneRmEntryOut:
+def update_entry(
+    entry_id: int, body: OneRmEntryIn, session: SessionDep, user: UserDep, template: TemplateDep
+) -> OneRmEntryOut:
     entry = _owned_entry(session, user.id, entry_id)
-    _apply(entry, body)
+    _apply(entry, for_template(body, template))
     entry.block_id = None
     session.commit()
     return entry_out(entry)
@@ -52,10 +56,11 @@ def delete_entry(entry_id: int, session: SessionDep, user: UserDep) -> Response:
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-def record_block(session: Session, block: Block) -> None:
+def record_block(session: Session, block: Block, template: Template) -> None:
     """Add a 'block' entry per lift, unless it equals that lift's latest entry. The caller commits."""
     for lift in (SavedLift.model_validate(raw) for raw in block.lifts):
-        body_weight = lift.body_weight if lift.exercise == "weighted pullup" else None
+        rule = template.rule(lift.exercise)
+        body_weight = lift.body_weight if rule is not None and rule.kind == BODYWEIGHT_KIND else None
         weight = lift.one_rm - (body_weight or 0)
         latest = session.scalars(
             select(OneRmEntry)

@@ -10,13 +10,14 @@ from fastapi import APIRouter, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..core import MAX_STRENGTH, build_program, program_from_dict, program_to_dict
+from ..core import MAX_STRENGTH, Template, build_program, program_from_dict, program_to_dict
 from .auth import SessionDep, UserDep
+from .exercises import TemplateDep
 from .history import record_block
 from .models import Block
 from .output import FILE_RESPONSES, file_response
 from .programs import program_out
-from .schemas import BlockIn, BlockOut, BlockSummary, LiftSummary, SavedLift
+from .schemas import BlockIn, BlockOut, BlockSummary, LiftSummary, SavedLift, for_template
 from .settings import OutputSettings, SettingsDep
 
 router = APIRouter(prefix="/blocks", tags=["blocks"])
@@ -27,17 +28,22 @@ def core_version() -> str:
 
 
 @router.post("", operation_id="createBlock", status_code=status.HTTP_201_CREATED)
-def create_block(body: BlockIn, session: SessionDep, user: UserDep, settings: SettingsDep) -> BlockOut:
-    block = add_block(session, user.id, body, settings)
+def create_block(
+    body: BlockIn, session: SessionDep, user: UserDep, settings: SettingsDep, template: TemplateDep
+) -> BlockOut:
+    block = add_block(session, user.id, for_template(body, template), settings, template)
     session.commit()
     return block_out(block, settings)
 
 
-def add_block(session: Session, user_id: int, body: BlockIn, settings: OutputSettings) -> Block:
-    """Build and add a Block with its 1RM history entries. The caller commits."""
+def add_block(session: Session, user_id: int, body: BlockIn, settings: OutputSettings, template: Template) -> Block:
+    """Build and add a Block with its 1RM history entries. The caller commits.
+
+    ``body`` must be checked against ``template`` (the user's exercises) already.
+    """
     start = body.start_date or date.today()
     lifts = [lift.to_core() for lift in body.lifts]
-    program = build_program(lifts, weeks=body.weeks)
+    program = build_program(lifts, weeks=body.weeks, template=template)
     block = Block(
         user_id=user_id,
         title=block_title(body, start, settings),
@@ -51,7 +57,7 @@ def add_block(session: Session, user_id: int, body: BlockIn, settings: OutputSet
     )
     session.add(block)
     session.flush()
-    record_block(session, block)
+    record_block(session, block, template)
     return block
 
 

@@ -12,7 +12,7 @@ from fastapi import APIRouter, FastAPI, HTTPException, status
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import about, auth, bars, blocks, bodyweight, data, history, programs, regenerate, settings, tools
+from . import about, auth, bars, blocks, bodyweight, data, exercises, history, programs, regenerate, settings, tools
 from .auth import DEFAULT_TRUSTED_PROXIES, AuthConfig, parse_auth_mode, parse_trusted_proxies
 from .db import default_database_path, make_engine, migrate
 
@@ -75,6 +75,7 @@ def _api_router() -> APIRouter:
     router.include_router(blocks.router)
     router.include_router(regenerate.router)
     router.include_router(bars.router)
+    router.include_router(exercises.router)
     router.include_router(bodyweight.router)
     router.include_router(history.router)
     router.include_router(tools.router)

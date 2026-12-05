@@ -9,7 +9,7 @@
     "/api/v1/programs/calculate": {
       "post": {
         "summary": "Calculate",
-        "description": "Calculate a Max Strength program in the user's output settings. Nothing is saved.\n\nAn untitled PDF gets the title from the settings' title template.",
+        "description": "Calculate a Max Strength program in the user's output settings. Nothing is saved.\n\nLifts can be built-in or the user's custom exercises. An untitled PDF gets the title from the settings'\ntitle template.",
         "operationId": "calculateProgram",
         "parameters": [
           {
@@ -82,7 +82,7 @@
     "/api/v1/lifts": {
       "get": {
         "summary": "Lifts",
-        "description": "Lifts the template supports, and the lift presets.",
+        "description": "Lifts the template supports, then your custom exercises; the lift presets, then yours.",
         "operationId": "listLifts",
         "responses": {
           "200": {
@@ -312,7 +312,7 @@
           "blocks"
         ],
         "summary": "Preview Regenerate",
-        "description": "Build the Block again with the current math. Nothing is saved.",
+        "description": "Build the Block again with the current math. Nothing is saved.\n\n422 when a lift is a custom exercise that no longer exists.",
         "operationId": "previewRegenerateBlock",
         "parameters": [
           {
@@ -519,6 +519,308 @@
             "schema": {
               "type": "integer",
               "title": "Bar Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/exercises": {
+      "get": {
+        "tags": [
+          "exercises"
+        ],
+        "summary": "List Exercises",
+        "description": "Your custom exercises, oldest first.",
+        "operationId": "listExercises",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ExerciseOut"
+                  },
+                  "type": "array",
+                  "title": "Response Listexercises"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "exercises"
+        ],
+        "summary": "Create Exercise",
+        "operationId": "createExercise",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExerciseIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/exercises/{exercise_id}": {
+      "put": {
+        "tags": [
+          "exercises"
+        ],
+        "summary": "Update Exercise",
+        "description": "Rename an exercise or change its kind. Presets and 1RM history follow a new name; saved Blocks keep theirs.",
+        "operationId": "updateExercise",
+        "parameters": [
+          {
+            "name": "exercise_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Exercise Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExerciseIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "exercises"
+        ],
+        "summary": "Delete Exercise",
+        "description": "Delete an exercise no preset uses. Saved Blocks and 1RM history keep it by name.",
+        "operationId": "deleteExercise",
+        "parameters": [
+          {
+            "name": "exercise_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Exercise Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lift-presets": {
+      "get": {
+        "tags": [
+          "exercises"
+        ],
+        "summary": "List Presets",
+        "description": "Your custom Lift presets, oldest first.",
+        "operationId": "listLiftPresets",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LiftPresetOut"
+                  },
+                  "type": "array",
+                  "title": "Response Listliftpresets"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "exercises"
+        ],
+        "summary": "Create Preset",
+        "operationId": "createLiftPreset",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiftPresetIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiftPresetOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lift-presets/{preset_id}": {
+      "put": {
+        "tags": [
+          "exercises"
+        ],
+        "summary": "Update Preset",
+        "operationId": "updateLiftPreset",
+        "parameters": [
+          {
+            "name": "preset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Preset Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiftPresetIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiftPresetOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "exercises"
+        ],
+        "summary": "Delete Preset",
+        "operationId": "deleteLiftPreset",
+        "parameters": [
+          {
+            "name": "preset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Preset Id"
             }
           }
         ],
@@ -1491,6 +1793,58 @@
         ],
         "title": "CalculateIn"
       },
+      "ExerciseIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "barbell",
+              "bodyweight"
+            ],
+            "title": "Kind",
+            "description": "barbell: bar and plates. bodyweight: added weight over bodyweight"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "kind"
+        ],
+        "title": "ExerciseIn"
+      },
+      "ExerciseOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "barbell",
+              "bodyweight"
+            ],
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ],
+        "title": "ExerciseOut"
+      },
       "ExportBar": {
         "properties": {
           "name": {
@@ -1605,6 +1959,28 @@
         ],
         "title": "ExportBodyweight"
       },
+      "ExportExercise": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "barbell",
+              "bodyweight"
+            ],
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "kind"
+        ],
+        "title": "ExportExercise"
+      },
       "ExportFile": {
         "properties": {
           "format": {
@@ -1640,6 +2016,20 @@
             "type": "array",
             "title": "Bars"
           },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/ExportExercise"
+            },
+            "type": "array",
+            "title": "Exercises"
+          },
+          "lift_presets": {
+            "items": {
+              "$ref": "#/components/schemas/ExportLiftPreset"
+            },
+            "type": "array",
+            "title": "Lift Presets"
+          },
           "bodyweight": {
             "items": {
               "$ref": "#/components/schemas/ExportBodyweight"
@@ -1673,6 +2063,27 @@
         ],
         "title": "ExportFile",
         "description": "Everything one user owns. Import accepts this file, or the CLI's sessions.json."
+      },
+      "ExportLiftPreset": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "exercises": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Exercises"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "exercises"
+        ],
+        "title": "ExportLiftPreset"
       },
       "ExportOneRmEntry": {
         "properties": {
@@ -1826,6 +2237,12 @@
           "bars": {
             "$ref": "#/components/schemas/ImportCount"
           },
+          "exercises": {
+            "$ref": "#/components/schemas/ImportCount"
+          },
+          "lift_presets": {
+            "$ref": "#/components/schemas/ImportCount"
+          },
           "bodyweight": {
             "$ref": "#/components/schemas/ImportCount"
           },
@@ -1866,6 +2283,7 @@
         "properties": {
           "exercise": {
             "type": "string",
+            "maxLength": 40,
             "title": "Exercise"
           },
           "one_rm": {
@@ -1941,7 +2359,14 @@
           },
           "kind": {
             "type": "string",
-            "title": "Kind"
+            "title": "Kind",
+            "description": "'barbell', or 'wpu' for added weight over bodyweight"
+          },
+          "custom": {
+            "type": "boolean",
+            "title": "Custom",
+            "description": "One of your exercises",
+            "default": false
           }
         },
         "type": "object",
@@ -1950,6 +2375,65 @@
           "kind"
         ],
         "title": "LiftInfo"
+      },
+      "LiftPresetIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "exercises": {
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Exercises",
+            "description": "In order"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "exercises"
+        ],
+        "title": "LiftPresetIn"
+      },
+      "LiftPresetOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "The preset's key in /lifts"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "exercises": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Exercises"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "key",
+          "name",
+          "exercises"
+        ],
+        "title": "LiftPresetOut"
       },
       "LiftSummary": {
         "properties": {
@@ -2079,6 +2563,7 @@
         "properties": {
           "exercise": {
             "type": "string",
+            "maxLength": 40,
             "title": "Exercise"
           },
           "entry_date": {
@@ -2171,7 +2656,7 @@
           "weight"
         ],
         "title": "OneRmEntryIn",
-        "description": "A manual 1RM entry.\n\n- ``tested``: ``weight`` is the 1RM.\n- ``estimated``: ``weight`` x ``reps`` (Epley).\n- ``adjusted``: ``weight`` is the base; add ``change`` lb or percent.\n\nFor the weighted pull-up, ``weight`` is the added weight and ``body_weight`` is required."
+        "description": "A manual 1RM entry.\n\n- ``tested``: ``weight`` is the 1RM.\n- ``estimated``: ``weight`` x ``reps`` (Epley).\n- ``adjusted``: ``weight`` is the base; add ``change`` lb or percent.\n\nFor the weighted pull-up (and custom bodyweight exercises), ``weight`` is the added weight and\n``body_weight`` is required."
       },
       "OneRmEntryOut": {
         "properties": {
@@ -2507,6 +2992,12 @@
             },
             "type": "array",
             "title": "Exercises"
+          },
+          "custom": {
+            "type": "boolean",
+            "title": "Custom",
+            "description": "One of your lift presets",
+            "default": false
           }
         },
         "type": "object",
