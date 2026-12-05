@@ -9,23 +9,24 @@ reorganizes the program logic must keep every fixture green.
 
 ## What is recorded
 
-`scripts/generate_golden_fixtures.py` defines the case matrix. Each fixture
-file holds a `source` block (package version and git commit) and a list of
-cases. Each case stores its own `input` and the exact `output`.
+`scripts/generate_golden_fixtures.py` defines the case matrix. The docstring
+of each `*_cases()` function there says what its file covers. Each fixture
+file holds a `source` block (package version) and a list of cases. Each case
+stores its own `input` and the exact `output`.
 
-| File | Cases |
-|---|---|
-| `barbell-<lift>.json` | One file per barbell lift. All weeks, plain text. 1RM 45-700 lb in 5 lb steps with 45, 35 and 25 lb bars, plus 1RMs that are not multiples of 5 (rounding). |
-| `single-weeks.json` | Every barbell lift, each week 1-6 on its own, 1RM 50-700 lb in 50 lb steps. |
-| `markdown.json` | Every barbell lift in the PDF Markdown format (page breaks, bold top set). |
-| `weighted-pullup.json` | Bodyweights 150-250 lb, added weight 0-200 lb; single weeks and Markdown for a sample. |
-| `bar-labels.json` | Named bars (Axle Bar 25, Texas Power Bar 45, Safety Squat Bar 65), both formats. |
-| `lift-presets.json` | Classic, Front-Squat Block and Zercher Block with a weighted pull-up, all weeks and week 3, both formats. |
-| `formatting.json` | Config variants: `pounds_sign`, `pounds`, decimals, `barbell` bar indicator. |
-| `cli.json` | `tbcalc` runs end to end through `main()`: screen output plus the Markdown sent to the PDF step. The clipboard and the PDF engine are stubbed. |
+In short: every barbell lift, all weeks and each week alone, plain text and
+the PDF Markdown, on 45, 35, 25 lb and named bars; weighted pull-ups; the
+lift presets; the formatting config variants; and end-to-end runs of
+`tbcalc` with flags (`cli.json`) and through the interactive prompts
+(`interactive.json`). The interactive cases record the program text, not the
+menu and prompt text.
 
 `tests/golden/harness.py` turns a case input into output. The generator and the
-test share it. The user's own `~/.config/tbcalc/config.yaml` is never read.
+test share it. The clipboard and PDF engine are stubbed. The user's own
+config, sessions and saved bars are never read.
+
+`test_fixtures_match_the_generator_matrix` fails if a fixture file or case was
+added, dropped or edited by hand. Change the matrix in the generator instead.
 
 ## When a fixture fails
 
