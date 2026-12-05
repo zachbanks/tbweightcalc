@@ -128,6 +128,7 @@ except ImportError:  # pragma: no cover - exercised indirectly when Textual is a
     class TextArea(_StubWidget):
         pass
 
+from tbweightcalc.core import LIFT_PRESETS
 from tbweightcalc.sessions import SessionStore
 from tbweightcalc.cli import (
     _apply_lift_adjustment,
@@ -146,10 +147,12 @@ from tbweightcalc.cli import (
 # Constants
 # ---------------------------------------------------------------------------
 
-TEMPLATES = {
-    "1": {"label": "Classic", "exercises": ["squat", "bench press", "deadlift"]},
-    "2": {"label": "Front-Squat Block", "exercises": ["front squat", "overhead press", "deadlift"]},
-    "3": {"label": "Zercher Block", "exercises": ["zercher squat", "bench press", "deadlift"]},
+# Radio choice "1".."3" -> lift preset; "4" -> Custom.
+LIFT_PRESET_CHOICES = {
+    **{
+        str(i): {"label": preset.name, "exercises": list(preset.exercises)}
+        for i, preset in enumerate(LIFT_PRESETS, start=1)
+    },
     "4": {"label": "Custom", "exercises": []},
 }
 
@@ -267,7 +270,7 @@ class AppState:
     out_mode: str = "b"
     loaded_session_name: Optional[str] = None
     mode: str = "new"          # "new" | "edit" | "duplicate" | "output"
-    template: str = "1"
+    lift_preset: str = "1"
     skip_save: bool = False
 
 
@@ -461,7 +464,7 @@ class ActionScreen(Screen):
 
 
 class SetupScreen(Screen):
-    """Enter program title and choose template."""
+    """Enter program title and choose a lift preset."""
 
     BINDINGS = [
         Binding("escape", "app.back", "Back", priority=True),
@@ -471,7 +474,7 @@ class SetupScreen(Screen):
 
     def __init__(self, title_only: bool = False, duplicate: bool = False):
         super().__init__()
-        self._title_only = title_only      # edit/dup: skip template
+        self._title_only = title_only      # edit/dup: skip lift preset
         self._duplicate = duplicate
 
     def compose(self) -> ComposeResult:
@@ -493,9 +496,9 @@ class SetupScreen(Screen):
             yield Input(value=default_title, id="title-input", placeholder="Program title")
 
         if not self._title_only:
-            yield Static("Template", classes="section-label")
+            yield Static("Lift preset", classes="section-label")
             with Container(classes="card"):
-                with RadioSet(id="template-radio"):
+                with RadioSet(id="lift-preset-radio"):
                     yield RadioButton("Classic  (Squat / Bench / Deadlift / WPU)", id="t1", value=True)
                     yield RadioButton("Front-Squat Block  (Front Squat / OHP / Deadlift / WPU)", id="t2")
                     yield RadioButton("Zercher Block  (Zercher Squat / Bench / Deadlift / WPU)", id="t3")
@@ -518,29 +521,29 @@ class SetupScreen(Screen):
             state.title = f"Tactical Barbell Max Strength: {datetime.date.today():%Y-%m-%d}"
 
         if self._title_only:
-            # edit / duplicate: skip template, go straight to adjustment (dup) or review (edit)
+            # edit / duplicate: skip lift preset, go straight to adjustment (dup) or review (edit)
             if self._duplicate:
                 self.app.push_screen(AdjustmentScreen())
             else:
                 self.app.push_screen(ReviewScreen())
             return
 
-        # Pick template
-        rs = self.query_one("#template-radio", RadioSet)
+        # Pick lift preset
+        rs = self.query_one("#lift-preset-radio", RadioSet)
         pressed = rs.pressed_button
-        template_id = "t1"
+        choice_id = "t1"
         if pressed:
-            template_id = pressed.id or "t1"
-        state.template = template_id[-1]   # "1" / "2" / "3" / "4"
+            choice_id = pressed.id or "t1"
+        state.lift_preset = choice_id[-1]   # "1" / "2" / "3" / "4"
 
-        if state.template == "4":
+        if state.lift_preset == "4":
             self.app.push_screen(CustomLiftScreen())
         else:
             self.app.push_screen(LiftEntryScreen())
 
 
 class LiftEntryScreen(Screen):
-    """Enter 1RM for each lift in the chosen preset template."""
+    """Enter 1RM for each lift in the chosen lift preset."""
 
     BINDINGS = [
         Binding("escape", "app.back", "Back", priority=True),
@@ -550,15 +553,14 @@ class LiftEntryScreen(Screen):
 
     def __init__(self) -> None:
         super().__init__()
-        state_template = None  # resolved at compose time
 
     def compose(self) -> ComposeResult:
         state = self.app.state
-        exercises = TEMPLATES[state.template]["exercises"]
-        template_label = TEMPLATES[state.template]["label"]
+        exercises = LIFT_PRESET_CHOICES[state.lift_preset]["exercises"]
+        preset_label = LIFT_PRESET_CHOICES[state.lift_preset]["label"]
 
         yield Header(show_clock=False)
-        yield Static(f"Lift Data — {template_label}", classes="screen-title")
+        yield Static(f"Lift Data — {preset_label}", classes="screen-title")
         yield Rule()
         yield Static("Enter 1RM or a set (e.g. '455' or '240 5').  Leave blank to skip.", classes="section-label")
 
@@ -599,7 +601,7 @@ class LiftEntryScreen(Screen):
     @on(Button.Pressed, "#btn-next")
     def action_go_next(self) -> None:
         state = self.app.state
-        exercises = TEMPLATES[state.template]["exercises"]
+        exercises = LIFT_PRESET_CHOICES[state.lift_preset]["exercises"]
         lifts: list[dict] = []
 
         for ex in exercises:
@@ -655,7 +657,7 @@ class LiftEntryScreen(Screen):
 
 
 class CustomLiftScreen(Screen):
-    """Template 4: slot-based custom exercise selection."""
+    """Custom (choice 4): slot-based exercise selection."""
 
     BINDINGS = [
         Binding("escape", "app.back", "Back", priority=True),

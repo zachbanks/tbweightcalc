@@ -1,190 +1,6 @@
+from .core.template import MAX_STRENGTH, SetScheme, Template
 from .exercise_set import ExerciseSet, optimize_warmup_weight
 from .formatting import Formatter, PlainFormatter
-
-# ---------------------------------------------------------------------------
-# EXERCISE PROFILE DEFINITIONS
-# ---------------------------------------------------------------------------
-
-EXERCISE_PROFILES = {
-    "squat": {
-        "kind": "barbell",
-        "warmup_scheme": "squat_bench",
-        "top_scheme": "squat_bench",
-    },
-    "front squat": {
-        "kind": "barbell",
-        "warmup_scheme": "squat_bench",
-        "top_scheme": "squat_bench",
-    },
-    "zercher squat": {
-        "kind": "barbell",
-        "warmup_scheme": "squat_bench",
-        "top_scheme": "squat_bench",
-    },
-    "bench press": {
-        "kind": "barbell",
-        "warmup_scheme": "squat_bench",  # behaves like squat warmups but tweaked
-        "top_scheme": "squat_bench",
-    },
-    "overhead press": {
-        "kind": "barbell",
-        "warmup_scheme": "squat_bench",  # same scheme, with bench-style multipliers
-        "top_scheme": "squat_bench",
-    },
-    "deadlift": {
-        "kind": "barbell",
-        "warmup_scheme": "deadlift",
-        "top_scheme": "deadlift",
-    },
-    "zercher deadlift": {
-        "kind": "barbell",
-        "warmup_scheme": "deadlift",
-        "top_scheme": "deadlift",
-    },
-    "trap bar deadlift": {
-        "kind": "barbell",
-        "warmup_scheme": "deadlift",
-        "top_scheme": "deadlift",
-    },
-    "rdl": {
-        "kind": "barbell",
-        "warmup_scheme": "deadlift",
-        "top_scheme": "deadlift",
-    },
-    "weighted pullup": {
-        "kind": "wpu",
-        "warmup_scheme": None,
-        "top_scheme": "wpu",
-    },
-}
-
-
-# ---------------------------------------------------------------------------
-# HELPER FUNCTIONS FOR SET PATTERNS
-# ---------------------------------------------------------------------------
-
-
-def _build_warmup_sets(exercise: str) -> list[dict]:
-    """Return warm-up set dictionaries based on exercise warmup scheme."""
-    profile = EXERCISE_PROFILES.get(exercise)
-    if not profile:
-        return []
-
-    scheme = profile["warmup_scheme"]
-
-    # Squat / bench / front squat / overhead press warmups
-    if scheme == "squat_bench":
-        sets = [
-            {"set": 2, "reps": 5, "multiplier": 0.0},
-            {"set": 1, "reps": 5, "multiplier": 0.4},
-            {"set": 1, "reps": 3, "multiplier": 0.6},
-            {"set": 1, "reps": 2, "multiplier": 0.8},
-        ]
-
-        # Bench & OHP use slightly different multipliers
-        if exercise in ("bench press", "overhead press"):
-            bench_values = [0.0, 0.5, 0.7, 0.9]
-            for i, d in enumerate(sets):
-                d["multiplier"] = bench_values[i]
-
-        return sets
-
-    # Deadlift warmups
-    if scheme == "deadlift":
-        return [
-            {"set": 2, "reps": 5, "multiplier": 0.4},
-            {"set": 1, "reps": 3, "multiplier": 0.6},
-            {"set": 1, "reps": 2, "multiplier": 0.85},
-        ]
-
-    return []
-
-
-def _build_top_sets(exercise: str, week: int) -> list[dict]:
-    """Return working/top-set dictionaries based on exercise and week."""
-    scheme = EXERCISE_PROFILES.get(exercise, {}).get("top_scheme")
-
-    if scheme == "squat_bench":
-        if week == 3:
-            return [
-                {
-                    "min_set": 3,
-                    "max_set": 4,
-                    "reps": 3,
-                    "range": True,
-                    "multiplier": 1.0,
-                }
-            ]
-        if week == 5:
-            return [
-                {
-                    "min_set": 3,
-                    "max_set": 5,
-                    "reps": 3,
-                    "range": True,
-                    "multiplier": 1.0,
-                }
-            ]
-        if week == 6:
-            return [
-                {
-                    "min_set": 3,
-                    "max_set": 4,
-                    "min_reps": 1,
-                    "max_reps": 2,
-                    "range": True,
-                    "multiplier": 1.0,
-                }
-            ]
-        return [
-            {
-                "min_set": 3,
-                "max_set": 5,
-                "reps": 5,
-                "range": True,
-                "multiplier": 1.0,
-            }
-        ]
-
-    if scheme == "deadlift":
-        if week in (3, 5):
-            return [
-                {
-                    "min_set": 1,
-                    "max_set": 3,
-                    "reps": 3,
-                    "range": True,
-                    "multiplier": 1.0,
-                }
-            ]
-        if week == 6:
-            return [
-                {
-                    "min_set": 1,
-                    "max_set": 3,
-                    "min_reps": 1,
-                    "max_reps": 2,
-                    "range": True,
-                    "multiplier": 1.0,
-                }
-            ]
-        return [
-            {
-                "min_set": 1,
-                "max_set": 3,
-                "reps": 5,
-                "range": True,
-                "multiplier": 1.0,
-            }
-        ]
-
-    # WPU: reuse squat/bench week pattern for top sets (multiplier=1.0),
-    # but weight calculation is done via calc_weighted_pullup.
-    if scheme == "wpu":
-        return _build_top_sets("squat", week)
-
-    return []
-
 
 # ---------------------------------------------------------------------------
 # EXERCISE CLUSTER CLASS
@@ -207,12 +23,14 @@ class ExerciseCluster:
         self,
         week=1,
         exercise="",
-        oneRepMax=0,
+        oneRepMax: float = 0,
         body_weight=None,
         bar_weight=45.0,
         bar_label: str | None = None,
         formatter: Formatter | None = None,
+        template: Template = MAX_STRENGTH,
     ):
+        self.template = template
         self.week = week
         self.exercise = exercise
         self.oneRepMax = oneRepMax
@@ -256,12 +74,10 @@ class ExerciseCluster:
     @week.setter
     def week(self, w):
         w = int(w)
-        if w not in range(1, 7):
+        if w not in self.template.weeks:
             w = 1
         self.__week = w
-
-        multipliers = {1: 0.70, 2: 0.80, 3: 0.90, 4: 0.75, 5: 0.85, 6: 0.95}
-        self.week_multiplier = multipliers[w]
+        self.week_multiplier = self.template.week_multiplier(w)
 
     @property
     def week_multiplier(self):
@@ -292,72 +108,19 @@ class ExerciseCluster:
     # ------------------------- MAIN LOGIC -------------------------
 
     def calc_sets(self):
-        profile = EXERCISE_PROFILES.get(self.exercise)
-        if not profile:
+        rule = self.template.rule(self.exercise)
+        if rule is None:
             self.sets = []
             return
 
-        setdefs: list[dict] = []
+        schemes = self.template.set_schemes(self.exercise, self.week)
+        built_sets = [self._build_set(scheme, rule.kind) for scheme in schemes]
 
-        # Warm-ups only for barbell lifts
-        if profile["kind"] == "barbell":
-            setdefs.extend(_build_warmup_sets(self.exercise))
-
-        # Top sets
-        setdefs.extend(_build_top_sets(self.exercise, self.week))
-
-        # First pass: build all sets and compute raw weights
-        built_sets: list[ExerciseSet] = []
-        for d in setdefs:
-            s = ExerciseSet(bar_weight=self.bar_weight, bar_label=self.bar_label, formatter=self.formatter)
-
-            # Deal with set/reps vs ranges
-            if d.get("range"):
-                if "min_set" in d:
-                    s.min_set = d["min_set"]
-                if "max_set" in d:
-                    s.max_set = d["max_set"]
-                if "min_reps" in d:
-                    s.min_reps = d["min_reps"]
-                if "max_reps" in d:
-                    s.max_reps = d["max_reps"]
-                if "set" in d:
-                    s.set = d["set"]
-                if "reps" in d:
-                    s.reps = d["reps"]
-            else:
-                s.set = d["set"]
-                s.reps = d["reps"]
-
-            kind = profile["kind"]
-
-            # BARBELL LIFTS -------------------------------------------------
-            if kind == "barbell":
-                s.calc_lifting_weight(self.working_weight, d["multiplier"])
-
-            # WEIGHTED PULLUPS ----------------------------------------------
-            elif kind == "wpu":
-                s.bar = False
-                s.calc_weighted_pullup(
-                    self.oneRepMax,
-                    self.body_weight,
-                    d["multiplier"] * self.week_multiplier,
-                )
-                # Plate breakdown whenever added weight > 0
-                s.plate_breakdown_on = s.weight > 0
-
-            built_sets.append(s)
-
-        # Second pass: apply warmup optimization with lookahead
-        if profile["kind"] == "barbell":
-            # First, apply individual warmup optimizations (reduce plate clutter + preload big plates)
-            for idx, (d, s) in enumerate(zip(setdefs, built_sets)):
-                if d.get("multiplier", 1.0) < 1.0:
-                    next_weight = None
-                    for next_set in built_sets[idx + 1 :]:
-                        next_weight = next_set.weight
-                        break
-
+        # Warm-ups: reduce plate clutter and only add plates toward the next set
+        if rule.kind == "barbell":
+            for idx, (scheme, s) in enumerate(zip(schemes, built_sets)):
+                if scheme.multiplier < 1.0:
+                    next_weight = built_sets[idx + 1].weight if idx + 1 < len(built_sets) else None
                     s.weight = optimize_warmup_weight(
                         total_weight=s.weight,
                         bar_weight=self.bar_weight,
@@ -365,6 +128,22 @@ class ExerciseCluster:
                         next_total_weight=next_weight,
                     )
 
-    
-        # Save sets
         self.sets = built_sets
+
+    def _build_set(self, scheme: SetScheme, kind: str) -> ExerciseSet:
+        s = ExerciseSet(
+            min_set=scheme.min_sets,
+            max_set=scheme.max_sets,
+            min_reps=scheme.min_reps,
+            max_reps=scheme.max_reps,
+            bar_weight=self.bar_weight,
+            bar_label=self.bar_label,
+            formatter=self.formatter,
+        )
+        if kind == "barbell":
+            s.calc_lifting_weight(self.working_weight, scheme.multiplier)
+        elif kind == "wpu":
+            s.bar = False
+            s.calc_weighted_pullup(self.oneRepMax, self.body_weight, scheme.multiplier * self.week_multiplier)
+            s.plate_breakdown_on = s.weight > 0
+        return s
