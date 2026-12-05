@@ -31,6 +31,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // The app only shows Latin text: skip the other JetBrains Mono subsets.
+        globIgnores: ['**/jetbrains-mono-{cyrillic,cyrillic-ext,greek,vietnamese}-*.woff2'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         clientsClaim: true,
