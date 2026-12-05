@@ -190,7 +190,7 @@ docker compose -f compose.yaml -f compose.tailscale.yaml up -d
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `TBCALC_TAG` | `latest` | Image tag: `latest`, a version such as `1.2.0`, or `edge` (develop) |
+| `TBCALC_TAG` | `latest` | Image tag: a version such as `1.0.0-beta.2`, `latest` (official releases only; betas never move it), or `edge` (develop) |
 | `TBCALC_PORT` | `8000` | Host port (not used with the Tailscale overlay) |
 | `AUTH_MODE` | `single` | `single` (one user, no login) or `tailscale` (user from Tailscale headers) |
 | `TRUSTED_PROXIES` | `127.0.0.1,::1` | IPs/CIDRs allowed to send Tailscale identity headers |
