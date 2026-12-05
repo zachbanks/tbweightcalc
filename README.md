@@ -10,7 +10,7 @@ TBWeightCalc is a command-line tool for generating *Tactical Barbell Max Strengt
 - Auto-copied **clipboard output** (macOS)
 - A fully formatted **PDF** with:
   - Centered title  
-  - JetBrainsMono Nerd Font Mono  
+  - JetBrains Mono (bundled, so the PDF looks the same on every machine)  
   - Page numbers  
   - Date footer  
   - Automatic page breaks  
@@ -79,8 +79,8 @@ Sample output
 - Generates:
   - **All 6 weeks** or a **single week**
   - **Markdown output**
-  - **PDF output (via XeLaTeX + Pandoc)**
-- Uses JetBrainsMono Nerd Font Mono for a highly readable layout
+  - **PDF output (via [Typst](https://typst.app), no system install needed)**
+- Uses the bundled JetBrains Mono font for a highly readable layout
 - Automatically copies Markdown to clipboard (macOS)
 - One simple CLI command: `tbcalc`
 
@@ -88,15 +88,14 @@ Sample output
 
 # 📦 Installation Guide (macOS)
 
-TBWeightCalc requires the following system dependencies:
+TBWeightCalc requires:
 
 ### **Required**
 - Python **3.10+**
 - **pipx**
-- **Pandoc**
-- **XeLaTeX**
-- LaTeX packages `fancyhdr` + `titling`
-- **JetBrainsMono Nerd Font Mono**
+
+PDFs are made with the `typst` Python package, installed with tbcalc. The font
+(JetBrains Mono) ships with the package; no TeX, pandoc or font install is needed.
 
 Below are the macOS install steps.
 
@@ -107,16 +106,6 @@ Below are the macOS install steps.
 ```bash
 brew install pipx
 pipx ensurepath
-
-brew install pandoc
-brew install --cask basictex
-echo 'export PATH="/Library/TeX/texbin:$PATH"' >> ~/.zshrc
-source ~/.zshrc
-
-sudo tlmgr update --self
-sudo tlmgr install fancyhdr titling
-
-brew install --cask font-jetbrains-mono-nerd-font
 
 pipx install tbweightcalc
 ```
@@ -136,6 +125,11 @@ Lint and type-check findings that existed when the tools were adopted are
 recorded (ruff `per-file-ignores` in `pyproject.toml`, `.basedpyright/baseline.json`).
 New code must be clean. When you fix old findings, run
 `uv run basedpyright --writebaseline` to shrink the baseline.
+
+The PDF layout is `tbweightcalc/core/pdf/program.typ`. `tests/test_pdf.py`
+compares rendered pages to the approved images in `tests/pdf_baselines/`. After
+an approved layout change, regenerate them with
+`UPDATE_PDF_BASELINES=1 uv run pytest tests/test_pdf.py` and commit the PNGs.
 
 ## Web app (in development)
 

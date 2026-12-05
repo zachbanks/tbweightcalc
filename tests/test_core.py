@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 
@@ -32,7 +32,8 @@ def _render_through_core(case_input: dict[str, Any]) -> str:
     weeks = None if week == "all" else [int(week)]
     config = Config.from_dict({"formatting": case_input.get("formatting", {})})
     program = build_program(lifts, weeks=weeks, template=MAX_STRENGTH)
-    return render(program, case_input["format"], formatting=config.formatting)
+    text_format: Literal["plain", "markdown"] = case_input["format"]
+    return render(program, text_format, formatting=config.formatting)
 
 
 def test_core_reproduces_every_golden_program_case():

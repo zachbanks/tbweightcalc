@@ -1,8 +1,8 @@
-"""Render a Program as plain text (screen, Apple Notes) or Markdown (PDF source)."""
+"""Render a Program as plain text (screen, Apple Notes), Markdown or PDF."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal, overload
 
 from ..formatting import Formatter, MarkdownFormatter, PlainFormatter
 from .program import STANDARD_BAR_WEIGHT, LiftWeek, Program, SetLine
@@ -10,21 +10,47 @@ from .program import STANDARD_BAR_WEIGHT, LiftWeek, Program, SetLine
 if TYPE_CHECKING:
     from ..config import FormattingConfig
 
-FORMATS = ("plain", "markdown")
+FORMATS = ("plain", "markdown", "pdf")
 PDF_PAGE_BREAK = r"\pagebreak"
 
 
+@overload
+def render(
+    program: Program,
+    format: Literal["pdf"],
+    formatting: FormattingConfig | None = None,
+    title: str | None = None,
+) -> bytes: ...
+@overload
+def render(
+    program: Program,
+    format: Literal["plain", "markdown"],
+    formatting: FormattingConfig | None = None,
+    title: str | None = None,
+) -> str: ...
+@overload
 def render(
     program: Program,
     format: str,
     formatting: FormattingConfig | None = None,
     title: str | None = None,
-) -> str:
-    """Return the program as text.
+) -> str | bytes: ...
+def render(
+    program: Program,
+    format: str,
+    formatting: FormattingConfig | None = None,
+    title: str | None = None,
+) -> str | bytes:
+    """Return the program as text, or as PDF bytes for ``pdf``.
 
-    ``plain`` separates weeks with a rule; ``markdown`` is the PDF source and
-    separates weeks with page breaks. ``title`` adds a top-level heading.
+    ``plain`` separates weeks with a rule; ``markdown`` separates weeks with
+    page breaks. ``title`` adds a top-level heading (the PDF title page
+    heading for ``pdf``). ``pdf`` is rendered by Typst, see ``core.pdf``.
     """
+    if format == "pdf":
+        from .pdf import render_pdf  # Imported here: core.pdf imports this module.
+
+        return render_pdf(program, formatting=formatting, title=title)
     fmt = _formatter(format, formatting)
     lines: list[str] = []
     for index, week in enumerate(program.weeks):
@@ -55,12 +81,12 @@ def _week_separator(format: str, fmt: Formatter) -> list[str]:
 
 
 def _render_lift(lift: LiftWeek, fmt: Formatter) -> str:
-    lines = [_lift_heading(lift, fmt), "", _one_rm_line(lift, fmt), ""]
-    lines.append("\n".join(_set_item(s, fmt) for s in lift.sets))
+    lines = [lift_heading(lift, fmt), "", one_rm_line(lift, fmt), ""]
+    lines.append("\n".join(set_item(s, fmt) for s in lift.sets))
     return "\n".join(lines)
 
 
-def _lift_heading(lift: LiftWeek, fmt: Formatter) -> str:
+def lift_heading(lift: LiftWeek, fmt: Formatter) -> str:
     name = lift.exercise.upper()
     bar = fmt.format_weight(lift.bar_weight)
     custom_weight = lift.bar_weight != STANDARD_BAR_WEIGHT
@@ -80,14 +106,14 @@ def _bar_indicator(fmt: Formatter) -> str:
     return config.bar_indicator if config is not None else "bar"
 
 
-def _one_rm_line(lift: LiftWeek, fmt: Formatter) -> str:
+def one_rm_line(lift: LiftWeek, fmt: Formatter) -> str:
     if lift.body_weight is None:
         return f"1RM: {fmt.format_weight(lift.one_rm)}"
     added = fmt.format_weight(lift.one_rm - lift.body_weight)
     return f"1RM: {added} @ BW of {fmt.format_weight(lift.body_weight)}"
 
 
-def _set_item(s: SetLine, fmt: Formatter) -> str:
+def set_item(s: SetLine, fmt: Formatter) -> str:
     if s.is_bodyweight:
         line = f"{s.set_rep} - {s.plate_breakdown}"
     else:

@@ -1,9 +1,9 @@
-// Max Strength printout. Matches the pandoc + XeLaTeX layout:
-// large bold centered title, 12 pt monospace, 1 in margins, one week per
-// page, footer "Generated <date>" left and "Page N" right, no header rule.
-// Data comes from program.json (built by render.py), so no text is escaped here.
+// Max Strength printout: large bold centered title, 12 pt JetBrains Mono,
+// 1 in margins, one week per page, footer "Generated <date>" left and
+// "Page N" right. The program arrives as JSON in sys.inputs.data (built by
+// tbweightcalc.core.pdf), so no text is escaped here.
 
-#let doc = json(sys.inputs.at("data", default: "program.json"))
+#let doc = json(bytes(sys.inputs.data))
 
 #set document(title: doc.title)
 #set text(font: "JetBrains Mono", size: 12pt)
@@ -18,7 +18,7 @@
 )
 #set list(marker: [•], indent: 1.4em, body-indent: 0.5em, spacing: 0.48em)
 
-// pandoc pulls the title up into the top margin (\droptitle -7em).
+// Pull the title up into the top margin, as the old pandoc layout did.
 #v(-0.42in)
 #align(center)[#text(size: 24.88pt, weight: "bold")[#doc.title]]
 #v(1.16in)
