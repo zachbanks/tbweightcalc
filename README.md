@@ -145,6 +145,39 @@ make openapi    # regenerate web/openapi.json and the typed client after API cha
 The web dev server listens on all interfaces, so a phone on the same network
 or tailnet can open `http://<this-mac>:5173`. API docs: `/api/v1/docs`.
 
+## Run with Docker
+
+One image (`ghcr.io/zachbanks/tbweightcalc`, amd64 and arm64) serves the API
+and the web app. Data (SQLite) lives in the `data` volume; back it up.
+
+```bash
+cp .env.example .env            # optional; every variable is documented there
+docker compose up -d            # http://localhost:8000 (TBCALC_PORT to change)
+```
+
+Private HTTPS on your tailnet (`https://tbcalc.<tailnet>.ts.net`): set
+`TS_AUTHKEY` (and optionally `TS_HOSTNAME`) in `.env`, then add the overlay.
+It adds a Tailscale sidecar running `tailscale serve`
+(`deploy/tailscale/serve.json`), publishes no host port, and runs the app with
+`AUTH_MODE=tailscale` and `TRUSTED_PROXIES=127.0.0.1`.
+
+```bash
+docker compose -f compose.yaml -f compose.tailscale.yaml up -d
+```
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `TBCALC_TAG` | `latest` | Image tag: `latest`, a version such as `1.2.0`, or `edge` (develop) |
+| `TBCALC_PORT` | `8000` | Host port (not used with the Tailscale overlay) |
+| `AUTH_MODE` | `single` | `single` (one user, no login) or `tailscale` (user from Tailscale headers) |
+| `TRUSTED_PROXIES` | `127.0.0.1` | IPs/CIDRs allowed to send Tailscale identity and forwarded headers |
+| `TS_AUTHKEY` | — | Tailscale auth key (overlay only; never commit it) |
+| `TS_HOSTNAME` | `tbcalc` | Machine name on the tailnet (overlay only) |
+
+`make docker-build` builds the image locally; `make docker-smoke` builds it,
+runs it and checks the health, calculate and web endpoints
+(`scripts/smoke_test.sh <base-url>` works against any running instance).
+
 ## Install script
 ```bash
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/zachbanks/tbweightcalc/main/install_tbcalc.sh)"
