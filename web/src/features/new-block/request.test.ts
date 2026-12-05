@@ -8,6 +8,7 @@ const entry = (exercise: string, patch: Partial<LiftEntry> = {}): LiftEntry => (
   reps: '',
   bodyWeight: '',
   barWeight: '45',
+  barLabel: '',
   ...patch,
 })
 
@@ -64,6 +65,17 @@ describe('buildCalculateRequest', () => {
     ]
 
     expect(buildCalculateRequest(lifts, { title: '', week: 'all' })?.lifts.map((l) => l.bar_weight)).toEqual([35, 45])
+  })
+})
+
+describe('bar label', () => {
+  it('sends a named bar with its weight', () => {
+    const lift = entry('deadlift', { oneRm: '300', barWeight: '25', barLabel: 'Axle Bar' })
+
+    expect(buildCalculateRequest([lift], { title: '', week: 'all' })?.lifts[0]).toMatchObject({
+      bar_weight: 25,
+      bar_label: 'Axle Bar',
+    })
   })
 })
 

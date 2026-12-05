@@ -65,6 +65,8 @@ test('custom lifts, one week and a lighter bar', async ({ page }) => {
   await page.getByRole('checkbox', { name: 'Deadlift', exact: true }).click()
   await page.getByRole('checkbox', { name: 'Overhead Press', exact: true }).click()
   await page.getByLabel('Overhead Press 1RM').fill('150')
+  await page.getByRole('combobox', { name: 'Overhead Press bar' }).click()
+  await page.getByRole('option', { name: 'Other weight' }).click()
   await page.getByLabel('Overhead Press bar weight').fill('35')
   await page.getByRole('radio', { name: 'Week 2' }).click()
 

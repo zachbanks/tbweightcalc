@@ -6,6 +6,7 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .db import get_session
@@ -15,11 +16,17 @@ SINGLE_USER_LOGIN = "local"
 
 
 def get_or_create_user(session: Session, login: str, display_name: str = "") -> User:
-    user = session.scalars(select(User).where(User.login == login)).first()
-    if user is None:
+    query = select(User).where(User.login == login)
+    user = session.scalars(query).first()
+    if user is not None:
+        return user
+    try:
         user = User(login=login, display_name=display_name or login)
         session.add(user)
         session.commit()
+    except IntegrityError:  # another request created the user first
+        session.rollback()
+        return session.scalars(query).one()
     return user
 
 

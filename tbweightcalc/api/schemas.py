@@ -161,3 +161,21 @@ class BlockOut(BaseModel):
     weeks: list[int] | None
     lifts: list[SavedLift]
     program: ProgramOut
+
+
+class BarIn(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    weight: float = Field(gt=0, le=100)
+
+    @model_validator(mode="after")
+    def _strip(self) -> BarIn:
+        self.name = self.name.strip()
+        if not self.name:
+            raise ValueError("Give the bar a name")
+        return self
+
+
+class BarOut(BaseModel):
+    id: int
+    name: str
+    weight: float

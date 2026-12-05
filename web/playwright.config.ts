@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const API_PORT = 8765
-const WEB_PORT = 5174
+const API_PORT = Number(process.env.E2E_API_PORT ?? 8765)
+const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 5174)
 
 /** Runs the real API and the Vite dev server, then drives the app at phone and desktop sizes. */
 export default defineConfig({
