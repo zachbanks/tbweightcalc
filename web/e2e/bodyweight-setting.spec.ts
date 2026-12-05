@@ -60,7 +60,7 @@ test('Settings saves the bodyweight for today, then updates that entry', async (
 
     // Another test may log a later date at the same time; compare with whatever is latest now.
     await expect(async () => {
-      const latest = ((await (await request.get(LOG_URL)).json()) as Entry[])[0]
+      const latest = ((await (await request.get(LOG_URL)).json()) as Entry[]).at(0)
       await page.reload()
       await expect(page.getByTestId('current-bodyweight')).toContainText(`${String(latest?.weight)} lb`, {
         timeout: 2000,
