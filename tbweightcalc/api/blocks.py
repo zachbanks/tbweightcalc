@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 from importlib.metadata import version
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Response, status
 from sqlalchemy import select
@@ -40,19 +40,29 @@ def add_block(session: Session, user_id: int, body: BlockIn, settings: OutputSet
     program = build_program(lifts, weeks=body.weeks)
     block = Block(
         user_id=user_id,
-        title=(body.title or "").strip() or settings.title_for(start),
+        title=block_title(body, start, settings),
         start_date=start,
         template_id=MAX_STRENGTH.id,
         template_version=MAX_STRENGTH.version,
         core_version=core_version(),
         weeks=body.weeks,
-        lifts=[SavedLift.model_validate(lift.model_dump()).model_dump() for lift in body.lifts],
+        lifts=saved_lifts(body),
         program=program_to_dict(program),
     )
     session.add(block)
     session.flush()
     record_block(session, block)
     return block
+
+
+def block_title(body: BlockIn, start: date, settings: OutputSettings) -> str:
+    """The title a Block is saved with: as given, else the settings' default for ``start``."""
+    return (body.title or "").strip() or settings.title_for(start)
+
+
+def saved_lifts(body: BlockIn) -> list[dict[str, Any]]:
+    """The lifts as a Block saves them."""
+    return [SavedLift.model_validate(lift.model_dump()).model_dump() for lift in body.lifts]
 
 
 @router.get("", operation_id="listBlocks")

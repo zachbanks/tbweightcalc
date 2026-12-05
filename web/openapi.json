@@ -1075,7 +1075,7 @@
           "data"
         ],
         "summary": "Import Data",
-        "description": "Add what is not in your account yet. Without ``apply=true`` this is a preview and saves nothing.",
+        "description": "Add what is not in your account yet. Without ``apply=true`` this is a preview and saves nothing.\n\nItems that break the rules of the normal endpoints are left out and listed in ``errors``.",
         "operationId": "importData",
         "parameters": [
           {
@@ -1089,19 +1089,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "description": "A tbweightcalc export, or the CLI's sessions.json",
-                "title": "Body"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1113,6 +1100,9 @@
               }
             }
           },
+          "413": {
+            "description": "The file is over 10 MB"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -1120,6 +1110,19 @@
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
                 }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "A tbweightcalc export, or the CLI's sessions.json",
+                "title": "Body"
               }
             }
           }

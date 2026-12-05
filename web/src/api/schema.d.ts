@@ -364,6 +364,8 @@ export interface paths {
         /**
          * Import Data
          * @description Add what is not in your account yet. Without ``apply=true`` this is a preview and saves nothing.
+         *
+         *     Items that break the rules of the normal endpoints are left out and listed in ``errors``.
          */
         post: operations["importData"];
         delete?: never;
@@ -1906,6 +1908,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ImportReport"];
                 };
+            };
+            /** @description The file is over 10 MB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

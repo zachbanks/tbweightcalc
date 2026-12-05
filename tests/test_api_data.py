@@ -11,6 +11,8 @@ import pytest
 from conftest import AppFactory
 from starlette.testclient import TestClient
 
+from tbweightcalc.api import data as data_module
+
 EXPORT = "/api/v1/export"
 IMPORT = "/api/v1/import"
 TRUSTED_PEER = ("127.0.0.1", 50000)
@@ -178,3 +180,199 @@ def test_export_holds_only_your_data(make_app: AppFactory, open_client: Opener) 
     data = bob.get(EXPORT).json()
 
     assert data["blocks"] == [] and data["bars"] == [] and data["bodyweight"] == [] and data["one_rm_entries"] == []
+
+
+def _empty_export(**items: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
+        "format": "tbweightcalc-export",
+        "version": 1,
+        "exported_at": "2026-12-01T00:00:00Z",
+        "settings": None,
+        "bars": [],
+        "bodyweight": [],
+        "one_rm_entries": [],
+        "blocks": [],
+    }
+    return {**base, **items}
+
+
+GOOD_ENTRY: dict[str, Any] = {"exercise": "bench press", "entry_date": "2026-11-02", "kind": "tested", "weight": 255}
+GOOD_ITEMS: dict[str, Any] = {
+    "bars": {"name": "Good Bar", "weight": 30},
+    "bodyweight": {"measured_on": "2026-02-02", "weight": 190},
+    "one_rm_entries": GOOD_ENTRY,
+}
+LIST_PATHS = {"bars": "/api/v1/bars", "bodyweight": "/api/v1/bodyweight", "one_rm_entries": "/api/v1/one-rm-entries"}
+
+
+@pytest.mark.parametrize(
+    ("section", "item"),
+    [
+        ("bars", {"name": "x" * 1000, "weight": 25}),
+        ("bars", {"name": "   ", "weight": 25}),
+        ("bars", {"name": "Neg", "weight": -5}),
+        ("bars", {"name": "Heavy", "weight": 1000}),
+        ("bodyweight", {"measured_on": "2026-01-01", "weight": -1}),
+        ("bodyweight", {"measured_on": "2026-01-01", "weight": 5000}),
+        ("one_rm_entries", {**GOOD_ENTRY, "kind": "evil"}),
+        ("one_rm_entries", {**GOOD_ENTRY, "exercise": "curl"}),
+        ("one_rm_entries", {**GOOD_ENTRY, "note": "n" * 10000}),
+        ("one_rm_entries", {**GOOD_ENTRY, "weight": -10}),
+        ("one_rm_entries", {**GOOD_ENTRY, "change_unit": "furlongs"}),
+        ("one_rm_entries", {**GOOD_ENTRY, "reps": 500}),
+        ("one_rm_entries", {"exercise": "bench press"}),
+        ("one_rm_entries", "not an entry"),
+    ],
+)
+def test_invalid_export_items_are_reported_and_skipped(client: TestClient, section: str, item: Any) -> None:
+    data = _empty_export(**{section: [item, GOOD_ITEMS[section]]})
+
+    response = client.post(IMPORT, params={"apply": True}, json=data)
+
+    assert response.status_code == 200
+    assert response.json()[section] == {"added": 1, "skipped": 0}
+    assert len(response.json()["errors"]) == 1
+    assert len(client.get(LIST_PATHS[section]).json()) == 1
+
+
+def _bad_blocks(block: dict[str, Any]) -> list[Any]:
+    program: dict[str, Any] = block["program"]
+    return [
+        {**block, "title": "t" * 5000},
+        {**block, "title": "  "},
+        {**block, "template_id": "evil"},
+        {**block, "template_version": 99},
+        {**block, "weeks": [42]},
+        {**block, "core_version": "v" * 500},
+        {**block, "lifts": [{"exercise": "squat"}]},
+        {**block, "lifts": [{"exercise": "curl", "one_rm": 100}]},
+        {**block, "lifts": [{"exercise": "squat", "one_rm": 99999}]},
+        {**block, "lifts": []},
+        {**block, "program": {"junk": True}},
+        {**block, "program": {**program, "weeks": [{"number": 1}]}},
+        {**block, "program": {**program, "weeks": "nope"}},
+        {**block, "program": {**program, "template_id": "evil"}},
+        "not a block",
+    ]
+
+
+def test_invalid_export_blocks_are_reported_and_skipped(
+    make_app: AppFactory, open_client: Opener, tmp_path: Path
+) -> None:
+    source = open_client(TestClient(make_app()))
+    _fill(source)
+    [block] = source.get(EXPORT).json()["blocks"]
+    bad = _bad_blocks(block)
+    target = open_client(TestClient(make_app(database_path=tmp_path / "target.db")))
+
+    for apply in (False, True):
+        response = target.post(IMPORT, params={"apply": apply}, json=_empty_export(blocks=[*bad, block]))
+        assert response.status_code == 200
+        report = response.json()
+        assert report["blocks"] == {"added": 1, "skipped": 0}
+        assert len(report["errors"]) == len(bad)
+        assert all(e.startswith("Block") for e in report["errors"])
+
+    [saved] = target.get("/api/v1/blocks").json()
+    assert target.get(f"/api/v1/blocks/{saved['id']}").status_code == 200
+
+
+def test_invalid_settings_are_reported_and_skipped(client: TestClient) -> None:
+    data = _empty_export(settings={"title_template": "x" * 5000})
+
+    report = client.post(IMPORT, params={"apply": True}, json=data).json()
+
+    assert report["settings"] == "none"
+    assert [e.split(":")[0] for e in report["errors"]] == ["Settings"]
+    assert client.get("/api/v1/settings").json()["title_template"] != "x" * 5000
+
+
+@pytest.mark.parametrize(
+    "broken", [{"bars": "nope"}, {"blocks": {"a": 1}}, {"bodyweight": None}, {"exported_at": "not a date"}]
+)
+def test_structurally_broken_exports_are_rejected(client: TestClient, broken: dict[str, Any]) -> None:
+    response = client.post(IMPORT, json={**_empty_export(), **broken})
+
+    assert response.status_code == 422
+    assert "damaged" in response.text
+
+
+@pytest.mark.parametrize("version", [0, -1, "1", 1.5, True, None])
+def test_bad_export_versions_are_rejected(client: TestClient, version: Any) -> None:
+    response = client.post(IMPORT, json={**_empty_export(), "version": version})
+
+    assert response.status_code == 422
+    assert "version" in response.json()["detail"].lower()
+
+
+def test_too_many_items_are_rejected(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(data_module, "MAX_IMPORT_BLOCKS", 2)
+    monkeypatch.setattr(data_module, "MAX_IMPORT_ITEMS", 5)
+    bars = [{"name": f"Bar {i}", "weight": 20} for i in range(6)]
+    sessions = [CLI_SESSIONS["sessions"][0]] * 3
+
+    responses = [
+        client.post(IMPORT, json=_empty_export(bars=bars)),
+        client.post(IMPORT, json=_empty_export(blocks=[{}] * 3)),
+        client.post(IMPORT, json={"sessions": sessions}),
+        client.post(IMPORT, json={"sessions": [], "bars": bars}),
+    ]
+
+    assert [r.status_code for r in responses] == [422] * 4
+    assert all("too many" in r.json()["detail"].lower() for r in responses)
+
+
+def test_import_body_size_is_capped(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(data_module, "MAX_IMPORT_BYTES", 1000)
+    payload = _empty_export(bars=[{"name": f"Bar {i}", "weight": 20} for i in range(100)])
+
+    response = client.post(IMPORT, json=payload)
+
+    assert response.status_code == 413
+    assert "too large" in response.json()["detail"].lower()
+
+
+def test_import_body_size_is_capped_without_content_length(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(data_module, "MAX_IMPORT_BYTES", 1000)
+    body = b'{"sessions": [' + b"1," * 1000 + b"1]}"
+
+    def chunks() -> Iterator[bytes]:
+        for start in range(0, len(body), 100):
+            yield body[start : start + 100]
+
+    response = client.post(IMPORT, content=chunks(), headers={"Content-Type": "application/json"})
+
+    assert response.status_code == 413
+
+
+@pytest.mark.parametrize("body", [b"{not json", b"[1, 2]", b'"text"', b"", b"\xff\xfe"])
+def test_import_rejects_bodies_that_are_not_a_json_object(client: TestClient, body: bytes) -> None:
+    response = client.post(IMPORT, content=body, headers={"Content-Type": "application/json"})
+
+    assert response.status_code == 422
+
+
+def test_cli_import_of_an_existing_block_leaves_no_history(client: TestClient) -> None:
+    client.post("/api/v1/blocks", json={"title": "Block A", "start_date": "2026-01-01",
+                                        "lifts": [{"exercise": "squat", "one_rm": 300}]})  # fmt: skip
+    client.post("/api/v1/one-rm-entries",
+                json={"exercise": "squat", "entry_date": "2026-02-01", "kind": "tested", "weight": 320})  # fmt: skip
+    before = client.get("/api/v1/one-rm-entries").json()
+    sessions = {"sessions": [{"name": "Block A", "created": "2026-01-01",
+                              "lifts": [{"exercise": "squat", "one_rm": 300}]}]}  # fmt: skip
+
+    report = client.post(IMPORT, params={"apply": True}, json=sessions).json()
+
+    assert report["blocks"] == {"added": 0, "skipped": 1}
+    assert client.get("/api/v1/one-rm-entries").json() == before
+    assert len(client.get("/api/v1/blocks").json()) == 1
+
+
+def test_imported_bar_names_match_case_and_space_insensitively(client: TestClient) -> None:
+    client.post("/api/v1/bars", json={"name": "Axle Bar", "weight": 25})
+    data = _empty_export(bars=[{"name": "  aXLE BAR ", "weight": 25}])
+
+    report = client.post(IMPORT, params={"apply": True}, json=data).json()
+
+    assert report["bars"] == {"added": 0, "skipped": 1}
+    assert client.post("/api/v1/bars", json={"name": " AXLE BAR ", "weight": 25}).status_code == 409

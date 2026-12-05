@@ -101,6 +101,15 @@ def test_web_app_does_not_shadow_the_api(make_app: AppFactory, web_dist: Path) -
     assert client.get("/api/v1/health").json() == {"status": "ok"}
 
 
+def test_unknown_api_paths_are_a_json_404_not_the_web_app(make_app: AppFactory, web_dist: Path) -> None:
+    client = TestClient(make_app(web_dist=web_dist))
+
+    for path in ("/api/v1/nope", "/api/v1/blocks/1/nope", "/api/nope", "/api"):
+        response = client.get(path)
+        assert response.status_code == 404, path
+        assert response.headers["content-type"] == "application/json", path
+
+
 def test_web_app_does_not_serve_files_outside_dist(make_app: AppFactory, web_dist: Path) -> None:
     (web_dist.parent / "secret.txt").write_text("secret")
     client = TestClient(make_app(web_dist=web_dist))
