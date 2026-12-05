@@ -25,9 +25,9 @@ export function ProgramResults({ program, pending, hasInput, error, actions, hea
 
   return (
     <section aria-label="Program" aria-busy={pending} className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">{heading}</h2>
-        <div className="flex flex-wrap gap-2">{actions}</div>
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <h2 className="text-xl font-bold">{heading}</h2>
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">{actions}</div>
       </div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-4">
         {program.weeks.map((week) => (

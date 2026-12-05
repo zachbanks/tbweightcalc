@@ -68,12 +68,12 @@ export function BlockDetailScreen() {
 
 function BlockHeader({ block }: { block: BlockOut }) {
   return (
-    <header className="flex flex-wrap items-start justify-between gap-3">
+    <header className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{block.title}</h1>
-        <p className="text-sm text-muted-foreground">Starts {formatDate(block.start_date)}</p>
+        <h1 className="text-3xl font-semibold tracking-tight">{block.title}</h1>
+        <p className="label-caps text-muted-foreground">Starts {formatDate(block.start_date)}</p>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 gap-2 *:w-full [&>*:last-child:nth-child(odd)]:col-span-2 sm:flex sm:flex-wrap sm:*:w-auto">
         <RegenerateBlockButton block={block} />
         <NextBlockButton block={block} />
         <Button asChild variant="outline" className="h-11 gap-2">
