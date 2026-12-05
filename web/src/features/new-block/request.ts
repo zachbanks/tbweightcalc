@@ -49,7 +49,8 @@ function toLiftRequest(entry: LiftEntry): LiftRequest | null {
   const lift: LiftRequest = {
     exercise: entry.exercise,
     one_rm_input: oneRmInput,
-    bar_weight: positiveNumber(entry.barWeight) ?? STANDARD_BAR,
+    // A typed 0 (no bar, e.g. a loaded belt) is kept; blank or unreadable is the standard bar.
+    bar_weight: nonNegativeNumber(entry.barWeight) ?? STANDARD_BAR,
   }
   if (entry.barLabel) lift.bar_label = entry.barLabel
   if (entry.exercise !== WEIGHTED_PULLUP) return lift
@@ -63,15 +64,40 @@ export function positiveNumber(text: string): number | null {
   return text.trim() !== '' && Number.isFinite(value) && value > 0 ? value : null
 }
 
+export function nonNegativeNumber(text: string): number | null {
+  const value = Number(text.trim())
+  return text.trim() !== '' && Number.isFinite(value) && value >= 0 ? value : null
+}
+
 export interface ValidationIssue {
   loc: (string | number)[]
   msg: string
+}
+
+const GENERIC_CALCULATE_ERROR = 'Could not calculate the program'
+
+/**
+ * Read an API error body. FastAPI sends validation issues as an array ``detail``; other errors (401, 403, ...)
+ * send a string ``detail``, shown as a general message. Issues without an array ``loc`` are skipped.
+ */
+export function calculateErrorDetail(error: unknown): { issues: ValidationIssue[]; message: string } {
+  const detail: unknown = typeof error === 'object' && error !== null ? (error as { detail?: unknown }).detail : null
+  if (typeof detail === 'string' && detail.trim()) return { issues: [], message: detail }
+  const issues = (Array.isArray(detail) ? detail : []).filter(isValidationIssue)
+  return { issues, message: issues[0]?.msg ?? GENERIC_CALCULATE_ERROR }
+}
+
+function isValidationIssue(issue: unknown): issue is ValidationIssue {
+  if (typeof issue !== 'object' || issue === null) return false
+  const { loc, msg } = issue as { loc?: unknown; msg?: unknown }
+  return Array.isArray(loc) && typeof msg === 'string'
 }
 
 /** API validation errors keyed by the exercise they belong to. */
 export function liftErrors(request: CalculateRequest | null, detail: ValidationIssue[]): Record<string, string> {
   const errors: Record<string, string> = {}
   for (const issue of detail) {
+    if (!Array.isArray(issue.loc)) continue
     const [, field, index] = issue.loc
     if (field !== 'lifts' || typeof index !== 'number') continue
     const exercise = request?.lifts[index]?.exercise

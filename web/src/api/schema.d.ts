@@ -15,7 +15,9 @@ export interface paths {
         put?: never;
         /**
          * Calculate
-         * @description Calculate a Max Strength program. Nothing is saved.
+         * @description Calculate a Max Strength program in the user's output settings. Nothing is saved.
+         *
+         *     An untitled PDF gets the title from the settings' title template.
          */
         post: operations["calculateProgram"];
         delete?: never;
@@ -89,11 +91,35 @@ export interface paths {
         };
         /**
          * Export Block
-         * @description The saved program as a file, rendered from the snapshot.
+         * @description The saved program as a file, rendered from the snapshot in the user's output settings.
          */
         get: operations["exportBlock"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/blocks/{block_id}/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Regenerate
+         * @description Build the Block again with the current math. Nothing is saved.
+         */
+        get: operations["previewRegenerateBlock"];
+        put?: never;
+        /**
+         * Regenerate
+         * @description Replace the snapshot with the current math and update the core version.
+         */
+        post: operations["regenerateBlock"];
         delete?: never;
         options?: never;
         head?: never;
@@ -131,6 +157,84 @@ export interface paths {
         post?: never;
         /** Delete Bar */
         delete: operations["deleteBar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bodyweight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Bodyweight
+         * @description Entries newest first: the first one is the latest bodyweight.
+         */
+        get: operations["listBodyweight"];
+        put?: never;
+        /** Create Bodyweight */
+        post: operations["createBodyweight"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bodyweight/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Bodyweight */
+        put: operations["updateBodyweight"];
+        post?: never;
+        /** Delete Bodyweight */
+        delete: operations["deleteBodyweight"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/one-rm-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Entries
+         * @description Newest first.
+         */
+        get: operations["listOneRmEntries"];
+        put?: never;
+        /** Create Entry */
+        post: operations["createOneRmEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/one-rm-entries/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Entry */
+        put: operations["updateOneRmEntry"];
+        post?: never;
+        /** Delete Entry */
+        delete: operations["deleteOneRmEntry"];
         options?: never;
         head?: never;
         patch?: never;
@@ -193,6 +297,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["getSettings"];
+        /** Update Settings */
+        put: operations["updateSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/about": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** About */
+        get: operations["getAbout"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Data
+         * @description Everything you own, as one JSON file.
+         */
+        get: operations["exportData"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Data
+         * @description Add what is not in your account yet. Without ``apply=true`` this is a preview and saves nothing.
+         *
+         *     Items that break the rules of the normal endpoints are left out and listed in ``errors``.
+         */
+        post: operations["importData"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -214,6 +395,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AboutOut */
+        AboutOut: {
+            /** Version */
+            version: string;
+            /** Repository Url */
+            repository_url: string;
+            /** Official Url */
+            official_url: string;
+        };
         /** BarIn */
         BarIn: {
             /** Name */
@@ -296,6 +486,28 @@ export interface components {
             /** Lifts */
             lifts: components["schemas"]["LiftSummary"][];
         };
+        /**
+         * BodyweightIn
+         * @description A bodyweight in lb. ``measured_on`` defaults to today.
+         */
+        BodyweightIn: {
+            /** Measured On */
+            measured_on?: string | null;
+            /** Weight */
+            weight: number;
+        };
+        /** BodyweightOut */
+        BodyweightOut: {
+            /** Id */
+            id: number;
+            /**
+             * Measured On
+             * Format: date
+             */
+            measured_on: string;
+            /** Weight */
+            weight: number;
+        };
         /** CalculateIn */
         CalculateIn: {
             /** Lifts */
@@ -305,10 +517,172 @@ export interface components {
             /** Title */
             title?: string | null;
         };
+        /** ExportBar */
+        ExportBar: {
+            /** Name */
+            name: string;
+            /** Weight */
+            weight: number;
+        };
+        /** ExportBlock */
+        ExportBlock: {
+            /**
+             * Ref
+             * @description Id in the exporting account; history entries point at it
+             */
+            ref: number;
+            /** Title */
+            title: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Template Id */
+            template_id: string;
+            /** Template Version */
+            template_version: number;
+            /** Core Version */
+            core_version: string;
+            /** Weeks */
+            weeks: number[] | null;
+            /** Lifts */
+            lifts: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Program
+             * @description The saved Program snapshot
+             */
+            program: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ExportBodyweight */
+        ExportBodyweight: {
+            /**
+             * Measured On
+             * Format: date
+             */
+            measured_on: string;
+            /** Weight */
+            weight: number;
+        };
+        /**
+         * ExportFile
+         * @description Everything one user owns. Import accepts this file, or the CLI's sessions.json.
+         */
+        ExportFile: {
+            /**
+             * Format
+             * @default tbweightcalc-export
+             * @constant
+             */
+            format?: "tbweightcalc-export";
+            /**
+             * Version
+             * @default 1
+             */
+            version?: number;
+            /**
+             * Exported At
+             * Format: date-time
+             */
+            exported_at: string;
+            settings: components["schemas"]["OutputSettings"] | null;
+            /** Bars */
+            bars: components["schemas"]["ExportBar"][];
+            /** Bodyweight */
+            bodyweight: components["schemas"]["ExportBodyweight"][];
+            /** One Rm Entries */
+            one_rm_entries: components["schemas"]["ExportOneRmEntry"][];
+            /** Blocks */
+            blocks: components["schemas"]["ExportBlock"][];
+        };
+        /** ExportOneRmEntry */
+        ExportOneRmEntry: {
+            /** Exercise */
+            exercise: string;
+            /**
+             * Entry Date
+             * Format: date
+             */
+            entry_date: string;
+            /** Kind */
+            kind: string;
+            /** Weight */
+            weight: number;
+            /** Body Weight */
+            body_weight?: number | null;
+            /** Base */
+            base?: number | null;
+            /** Reps */
+            reps?: number | null;
+            /** Change */
+            change?: number | null;
+            /** Change Unit */
+            change_unit?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /**
+             * Block Ref
+             * @description ref of the Block that recorded this entry
+             */
+            block_ref?: number | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** ImportCount */
+        ImportCount: {
+            /**
+             * Added
+             * @default 0
+             */
+            added?: number;
+            /**
+             * Skipped
+             * @description Already in the account
+             * @default 0
+             */
+            skipped?: number;
+        };
+        /** ImportReport */
+        ImportReport: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "export" | "cli-sessions";
+            /**
+             * Applied
+             * @description False for a preview: nothing was saved
+             */
+            applied: boolean;
+            blocks: components["schemas"]["ImportCount"];
+            bars: components["schemas"]["ImportCount"];
+            bodyweight: components["schemas"]["ImportCount"];
+            one_rm_entries: components["schemas"]["ImportCount"];
+            /**
+             * Settings
+             * @enum {string}
+             */
+            settings: "replaced" | "unchanged" | "none";
+            /**
+             * Errors
+             * @description Items that could not be read; they are left out
+             */
+            errors?: string[];
         };
         /**
          * LiftIn
@@ -382,6 +756,93 @@ export interface components {
              */
             auth_mode: "single" | "tailscale";
         };
+        /**
+         * OneRmEntryIn
+         * @description A manual 1RM entry.
+         *
+         *     - ``tested``: ``weight`` is the 1RM.
+         *     - ``estimated``: ``weight`` x ``reps`` (Epley).
+         *     - ``adjusted``: ``weight`` is the base; add ``change`` lb or percent.
+         *
+         *     For the weighted pull-up, ``weight`` is the added weight and ``body_weight`` is required.
+         */
+        OneRmEntryIn: {
+            /** Exercise */
+            exercise: string;
+            /**
+             * Entry Date
+             * @description Defaults to today
+             */
+            entry_date?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "tested" | "estimated" | "adjusted";
+            /** Weight */
+            weight: number;
+            /** Reps */
+            reps?: number | null;
+            /** Change */
+            change?: number | null;
+            /**
+             * Change Unit
+             * @default lb
+             * @enum {string}
+             */
+            change_unit?: "lb" | "percent";
+            /** Body Weight */
+            body_weight?: number | null;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+        };
+        /** OneRmEntryOut */
+        OneRmEntryOut: {
+            /** Id */
+            id: number;
+            /** Exercise */
+            exercise: string;
+            /**
+             * Entry Date
+             * Format: date
+             */
+            entry_date: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "tested" | "estimated" | "adjusted" | "block";
+            /**
+             * Weight
+             * @description The 1RM, or the added weight for the weighted pull-up
+             */
+            weight: number;
+            /** Body Weight */
+            body_weight: number | null;
+            /**
+             * One Rm
+             * @description Total 1RM: weight plus bodyweight for the weighted pull-up
+             */
+            one_rm: number;
+            /** Reps */
+            reps: number | null;
+            /**
+             * Base
+             * @description Set weight (estimated) or base (adjusted)
+             */
+            base: number | null;
+            /** Change */
+            change: number | null;
+            /** Change Unit */
+            change_unit: ("lb" | "percent") | null;
+            /** Note */
+            note: string;
+            /** Block Id */
+            block_id: number | null;
+        };
         /** OneRmIn */
         OneRmIn: {
             /** Weight */
@@ -406,6 +867,44 @@ export interface components {
              * @description 70% to 100% of the 1RM, rounded to 5 lb
              */
             percentages: components["schemas"]["PercentOut"][];
+        };
+        /**
+         * OutputSettings
+         * @description How text, Markdown and PDF output looks. The defaults match the CLI.
+         */
+        OutputSettings: {
+            /**
+             * Weight Unit
+             * @description lbs: '135 lbs', pounds_sign: '135#', pounds: '135 pounds'
+             * @default lbs
+             * @enum {string}
+             */
+            weight_unit?: "lbs" | "pounds_sign" | "pounds";
+            /**
+             * Show Weight Decimals
+             * @description Show 135 as '135.0'
+             * @default false
+             */
+            show_weight_decimals?: boolean;
+            /**
+             * Bar Indicator
+             * @description 'SQUAT (35 lbs bar)'
+             * @default bar
+             */
+            bar_indicator?: string;
+            /**
+             * Title Template
+             * @description Title for an untitled Block or PDF; {date} becomes the date
+             * @default Tactical Barbell Max Strength: {date}
+             */
+            title_template?: string;
+            /**
+             * Date Format
+             * @description strftime format for the date in the title
+             * @default %Y-%m-%d
+             * @enum {string}
+             */
+            date_format?: "%Y-%m-%d" | "%m/%d/%Y" | "%d/%m/%Y" | "%B %d, %Y" | "%b %d, %Y" | "%d %B %Y";
         };
         /** PercentOut */
         PercentOut: {
@@ -479,6 +978,22 @@ export interface components {
             /** Markdown */
             markdown: string;
         };
+        /** RegenerateOut */
+        RegenerateOut: {
+            /** @description The program the current math builds */
+            program: components["schemas"]["ProgramOut"];
+            /** Lifts */
+            lifts: components["schemas"]["SavedLift"][];
+            /** Core Version */
+            core_version: string;
+            /** Previous Core Version */
+            previous_core_version: string;
+            /**
+             * Changes
+             * @description Sets that differ from the saved snapshot; empty when none do
+             */
+            changes: components["schemas"]["SetChange"][];
+        };
         /**
          * SavedLift
          * @description A lift as saved: ``one_rm`` is the resolved total, ``one_rm_input`` the text as typed.
@@ -499,6 +1014,23 @@ export interface components {
             bar_weight?: number;
             /** Bar Label */
             bar_label?: string | null;
+        };
+        /**
+         * SetChange
+         * @description One set line that differs. ``before`` or ``after`` is null when only one side has the set.
+         */
+        SetChange: {
+            /** Week */
+            week: number;
+            /** Exercise */
+            exercise: string;
+            /**
+             * Set Number
+             * @description 1-based position of the set in the lift's week
+             */
+            set_number: number;
+            before: components["schemas"]["SetOut"] | null;
+            after: components["schemas"]["SetOut"] | null;
         };
         /** SetOut */
         SetOut: {
@@ -748,6 +1280,68 @@ export interface operations {
             };
         };
     };
+    previewRegenerateBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                block_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegenerateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    regenerateBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                block_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     listBars: {
         parameters: {
             query?: never;
@@ -865,6 +1459,251 @@ export interface operations {
             };
         };
     };
+    listBodyweight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BodyweightOut"][];
+                };
+            };
+        };
+    };
+    createBodyweight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BodyweightIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BodyweightOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    updateBodyweight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BodyweightIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BodyweightOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleteBodyweight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listOneRmEntries: {
+        parameters: {
+            query?: {
+                exercise?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OneRmEntryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    createOneRmEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OneRmEntryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OneRmEntryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    updateOneRmEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OneRmEntryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OneRmEntryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleteOneRmEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     calculatePlates: {
         parameters: {
             query?: never;
@@ -947,6 +1786,143 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeOut"];
+                };
+            };
+        };
+    };
+    getSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutputSettings"];
+                };
+            };
+        };
+    };
+    updateSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutputSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutputSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getAbout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AboutOut"];
+                };
+            };
+        };
+    };
+    exportData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportFile"];
+                };
+            };
+        };
+    };
+    importData: {
+        parameters: {
+            query?: {
+                apply?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportReport"];
+                };
+            };
+            /** @description The file is over 10 MB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

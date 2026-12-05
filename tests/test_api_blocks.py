@@ -84,7 +84,7 @@ def test_reprint_renders_the_snapshot_not_a_recalculation(client: TestClient, mo
 def test_title_defaults_when_blank(client: TestClient) -> None:
     block = client.post(BLOCKS, json=_block(title=None)).json()
 
-    assert block["title"] == "Block 2026-12-07"
+    assert block["title"] == "Tactical Barbell Max Strength: 2026-12-07"
 
 
 def test_blocks_survive_an_app_restart(make_app: Any) -> None:

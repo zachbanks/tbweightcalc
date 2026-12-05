@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatWeight } from '@/lib/lifts'
+import { useOnline } from '@/lib/use-online'
 
 import { type Bar, useBars, useDeleteBar, useSaveBar } from './queries'
 
@@ -14,6 +15,7 @@ import { type Bar, useBars, useDeleteBar, useSaveBar } from './queries'
 export function BarsScreen() {
   const bars = useBars()
   const remove = useDeleteBar()
+  const online = useOnline()
   const [editing, setEditing] = useState<Bar | null>(null)
 
   return (
@@ -31,6 +33,7 @@ export function BarsScreen() {
               size="icon"
               className="size-11"
               aria-label={`Edit ${bar.name}`}
+              disabled={!online}
               onClick={() => setEditing(bar)}
             >
               <Pencil />
@@ -40,8 +43,12 @@ export function BarsScreen() {
               size="icon"
               className="size-11 text-destructive"
               aria-label={`Delete ${bar.name}`}
+              disabled={!online}
               onClick={() => {
-                remove.mutate(bar.id, { onSuccess: () => toast.success(`Deleted ${bar.name}`) })
+                remove.mutate(bar.id, {
+                  onSuccess: () => toast.success(`Deleted ${bar.name}`),
+                  onError: (error) => toast.error(error.message),
+                })
               }}
             >
               <Trash2 />
@@ -55,6 +62,7 @@ export function BarsScreen() {
 
 function BarForm({ bar, onDone }: { bar: Bar | null; onDone: () => void }) {
   const save = useSaveBar()
+  const online = useOnline()
   const [name, setName] = useState(bar?.name ?? '')
   const [weight, setWeight] = useState(bar ? String(bar.weight) : '')
 
@@ -111,7 +119,11 @@ function BarForm({ bar, onDone }: { bar: Bar | null; onDone: () => void }) {
             />
           </div>
           <div className="col-span-2 flex gap-2 sm:col-span-1">
-            <Button type="submit" className="h-11 flex-1 gap-2" disabled={save.isPending || !name.trim() || !weight}>
+            <Button
+              type="submit"
+              className="h-11 flex-1 gap-2"
+              disabled={save.isPending || !online || !name.trim() || !weight}
+            >
               <Plus /> {bar ? 'Save' : 'Add'}
             </Button>
             {bar && (

@@ -2,14 +2,15 @@ import { Dumbbell, History, LayoutList, Settings, Wrench } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router'
 
+import { OfflineBanner } from '@/components/offline-banner'
 import { cn } from '@/lib/utils'
 
 const NAV = [
   { label: 'New Block', icon: Dumbbell, to: '/', enabled: true },
   { label: 'Blocks', icon: LayoutList, to: '/blocks', enabled: true },
-  { label: 'History', icon: History, to: '/history', enabled: false },
+  { label: 'History', icon: History, to: '/history', enabled: true },
   { label: 'Tools', icon: Wrench, to: '/tools', enabled: true },
-  { label: 'Settings', icon: Settings, to: '/settings', enabled: false },
+  { label: 'Settings', icon: Settings, to: '/settings', enabled: true },
 ] as const
 
 /** Mobile-first shell: bottom navigation on phones, sidebar from md up. */
@@ -30,6 +31,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="flex h-14 items-center border-b px-4 md:hidden">
           <Brand />
         </header>
+        <OfflineBanner />
         <main className="flex-1 px-4 pt-4 pb-24 md:p-8">{children}</main>
       </div>
 

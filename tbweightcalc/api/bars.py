@@ -21,7 +21,7 @@ def list_bars(session: SessionDep, user: UserDep) -> list[BarOut]:
 @router.post("", operation_id="createBar", status_code=status.HTTP_201_CREATED)
 def create_bar(body: BarIn, session: SessionDep, user: UserDep) -> BarOut:
     _check_unique(session, user.id, body.name)
-    bar = Bar(user_id=user.id, name=body.name, name_key=body.name.casefold(), weight=body.weight)
+    bar = Bar(user_id=user.id, name=body.name, name_key=bar_name_key(body.name), weight=body.weight)
     session.add(bar)
     session.commit()
     return bar_out(bar)
@@ -31,7 +31,7 @@ def create_bar(body: BarIn, session: SessionDep, user: UserDep) -> BarOut:
 def update_bar(bar_id: int, body: BarIn, session: SessionDep, user: UserDep) -> BarOut:
     bar = _owned_bar(session, user.id, bar_id)
     _check_unique(session, user.id, body.name, exclude=bar.id)
-    bar.name, bar.name_key, bar.weight = body.name, body.name.casefold(), body.weight
+    bar.name, bar.name_key, bar.weight = body.name, bar_name_key(body.name), body.weight
     session.commit()
     return bar_out(bar)
 
@@ -47,6 +47,11 @@ def bar_out(bar: Bar) -> BarOut:
     return BarOut(id=bar.id, name=bar.name, weight=bar.weight)
 
 
+def bar_name_key(name: str) -> str:
+    """What makes two bar names the same: case and surrounding spaces don't count."""
+    return name.strip().casefold()
+
+
 def _owned_bar(session: SessionDep, user_id: int, bar_id: int) -> Bar:
     bar = session.get(Bar, bar_id)
     if bar is None or bar.user_id != user_id:
@@ -55,7 +60,7 @@ def _owned_bar(session: SessionDep, user_id: int, bar_id: int) -> Bar:
 
 
 def _check_unique(session: SessionDep, user_id: int, name: str, exclude: int | None = None) -> None:
-    query = select(Bar).where(Bar.user_id == user_id, Bar.name_key == name.casefold())
+    query = select(Bar).where(Bar.user_id == user_id, Bar.name_key == bar_name_key(name))
     existing = session.scalars(query).first()
     if existing is not None and existing.id != exclude:
         raise HTTPException(status.HTTP_409_CONFLICT, f"You already have a bar named {existing.name!r}")

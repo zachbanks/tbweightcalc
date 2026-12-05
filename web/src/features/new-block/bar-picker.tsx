@@ -51,13 +51,17 @@ export function BarPicker({ id, name, entry, bars, onChange }: Props) {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={STANDARD}>Standard {formatWeight(STANDARD_BAR)}</SelectItem>
+            <SelectItem value={STANDARD} className="h-11">
+              Standard {formatWeight(STANDARD_BAR)}
+            </SelectItem>
             {bars.map((bar) => (
-              <SelectItem key={bar.id} value={`bar:${String(bar.id)}`}>
+              <SelectItem key={bar.id} value={`bar:${String(bar.id)}`} className="h-11">
                 {bar.name} {formatWeight(bar.weight)}
               </SelectItem>
             ))}
-            <SelectItem value={OTHER}>Other weight</SelectItem>
+            <SelectItem value={OTHER} className="h-11">
+              Other weight
+            </SelectItem>
             <SelectSeparator />
             <Link
               to="/bars"

@@ -7,6 +7,7 @@ from typing import Any, Literal
 
 from fastapi import Response
 
+from ..config import FormattingConfig
 from ..core import Program, render
 
 OutputFormat = Literal["json", "text", "markdown", "pdf"]
@@ -30,9 +31,14 @@ FILE_RESPONSES: dict[int | str, dict[str, Any]] = {
 }
 
 
-def file_response(program: Program, title: str | None, fmt: Literal["text", "markdown", "pdf"]) -> Response:
-    """The program as a downloadable file named after the title."""
-    body = render(program, "plain" if fmt == "text" else fmt, title=title)
+def file_response(
+    program: Program,
+    title: str | None,
+    fmt: Literal["text", "markdown", "pdf"],
+    formatting: FormattingConfig | None = None,
+) -> Response:
+    """The program as a downloadable file named after the title, in the user's weight format."""
+    body = render(program, "plain" if fmt == "text" else fmt, formatting=formatting, title=title)
     filename = f"{slugify(title or 'tactical-barbell-max-strength')}.{EXTENSIONS[fmt]}"
     return Response(
         content=body,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildCalculateRequest, type LiftEntry, liftErrors } from './request'
+import { buildCalculateRequest, calculateErrorDetail, type LiftEntry, liftErrors } from './request'
 
 const entry = (exercise: string, patch: Partial<LiftEntry> = {}): LiftEntry => ({
   exercise,
@@ -66,6 +66,18 @@ describe('buildCalculateRequest', () => {
 
     expect(buildCalculateRequest(lifts, { title: '', week: 'all' })?.lifts.map((l) => l.bar_weight)).toEqual([35, 45])
   })
+
+  it('keeps an explicit 0 lb bar and treats blank or negative as 45 lb', () => {
+    const lifts = [
+      entry('squat', { oneRm: '300', barWeight: '0' }),
+      entry('bench press', { oneRm: '200', barWeight: ' ' }),
+      entry('deadlift', { oneRm: '400', barWeight: '-5' }),
+    ]
+
+    expect(buildCalculateRequest(lifts, { title: '', week: 'all' })?.lifts.map((l) => l.bar_weight)).toEqual([
+      0, 45, 45,
+    ])
+  })
 })
 
 describe('bar label', () => {
@@ -90,5 +102,28 @@ describe('liftErrors', () => {
 
   it('ignores errors without a lift index', () => {
     expect(liftErrors(null, [{ loc: ['body'], msg: 'bad' }])).toEqual({})
+  })
+})
+
+describe('calculateErrorDetail', () => {
+  it('reads FastAPI validation issues', () => {
+    const detail = [{ loc: ['body', 'lifts', 0], msg: 'Value error, bad' }]
+
+    expect(calculateErrorDetail({ detail })).toEqual({ issues: detail, message: 'Value error, bad' })
+  })
+
+  it('shows a string detail (e.g. 401) as a general message with no issues', () => {
+    expect(calculateErrorDetail({ detail: 'Not signed in' })).toEqual({ issues: [], message: 'Not signed in' })
+  })
+
+  it('skips malformed issues and falls back to a generic message', () => {
+    const detail = [{ msg: 'no loc' }, { loc: 'body', msg: 'string loc' }, 'junk', null]
+
+    expect(calculateErrorDetail({ detail })).toEqual({ issues: [], message: 'Could not calculate the program' })
+    expect(calculateErrorDetail(undefined)).toEqual({ issues: [], message: 'Could not calculate the program' })
+    expect(calculateErrorDetail('Internal Server Error')).toEqual({
+      issues: [],
+      message: 'Could not calculate the program',
+    })
   })
 })

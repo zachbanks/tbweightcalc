@@ -14,6 +14,12 @@ from tbweightcalc.api import create_app
 AppFactory = Callable[..., FastAPI]
 
 
+@pytest.fixture(autouse=True)
+def _no_api_url_from_env(monkeypatch: pytest.MonkeyPatch) -> None:  # pyright: ignore[reportUnusedFunction]
+    """Tests never reach a real server through the developer's TBCALC_API_URL."""
+    monkeypatch.delenv("TBCALC_API_URL", raising=False)
+
+
 @pytest.fixture
 def make_app(tmp_path: Path) -> AppFactory:
     """Build an app on a temporary database; keyword arguments go to create_app."""

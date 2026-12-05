@@ -1,4 +1,4 @@
-import { ArrowLeft, Trash2 } from 'lucide-react'
+import { ArrowLeft, GitCompare, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 
@@ -15,10 +15,13 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { ProgramResults } from '@/features/new-block/program-results'
+import { NextBlockButton } from '@/features/next-block/next-block-button'
 import { OutputActions } from '@/features/output/output-actions'
 import { formatDate } from '@/lib/dates'
+import { useOnline } from '@/lib/use-online'
 
 import { type BlockOut, useBlock, useDeleteBlock } from './queries'
+import { RegenerateBlockButton } from './regenerate-block-button'
 
 export function BlockDetailScreen() {
   const id = Number(useParams().blockId)
@@ -71,6 +74,13 @@ function BlockHeader({ block }: { block: BlockOut }) {
         <p className="text-sm text-muted-foreground">Starts {formatDate(block.start_date)}</p>
       </div>
       <div className="flex flex-wrap gap-2">
+        <RegenerateBlockButton block={block} />
+        <NextBlockButton block={block} />
+        <Button asChild variant="outline" className="h-11 gap-2">
+          <Link to={`/blocks/compare?to=${String(block.id)}`}>
+            <GitCompare /> Compare
+          </Link>
+        </Button>
         <DeleteBlockButton block={block} />
       </div>
     </header>
@@ -80,11 +90,12 @@ function BlockHeader({ block }: { block: BlockOut }) {
 function DeleteBlockButton({ block }: { block: BlockOut }) {
   const remove = useDeleteBlock()
   const navigate = useNavigate()
+  const online = useOnline()
 
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="outline" className="h-11 gap-2 text-destructive">
+        <Button variant="outline" className="h-11 gap-2 text-destructive" disabled={!online}>
           <Trash2 /> Delete
         </Button>
       </AlertDialogTrigger>

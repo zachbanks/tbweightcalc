@@ -72,6 +72,9 @@ class Config:
     available_plates: List[float] = field(
         default_factory=lambda: [45, 35, 25, 15, 10, 5, 2.5]
     )
+    # Base URL of the tbweightcalc server, e.g. https://tbcalc.<tailnet>.ts.net.
+    # TBCALC_API_URL and --api-url override it. None: save on this computer only.
+    api_url: Optional[str] = None
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> Config:
@@ -102,6 +105,7 @@ class Config:
                 "week_percentages", {1: 70, 2: 80, 3: 90, 4: 75, 5: 85, 6: 95}
             ),
             available_plates=data.get("available_plates", [45, 35, 25, 15, 10, 5, 2.5]),
+            api_url=data.get("api_url") or None,
         )
 
 

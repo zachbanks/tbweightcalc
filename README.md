@@ -176,7 +176,13 @@ Private HTTPS on your tailnet (`https://tbcalc.<tailnet>.ts.net`): set
 `TS_AUTHKEY` (and optionally `TS_HOSTNAME`) in `.env`, then add the overlay.
 It adds a Tailscale sidecar running `tailscale serve`
 (`deploy/tailscale/serve.json`), publishes no host port, and runs the app with
-`AUTH_MODE=tailscale` and `TRUSTED_PROXIES=127.0.0.1`.
+`AUTH_MODE=tailscale`, `TRUSTED_PROXIES=127.0.0.0/8` and `UVICORN_HOST=127.0.0.2`.
+The app listens on 127.0.0.2 only, where `tailscale serve` proxies to: in
+userspace mode tailscaled forwards other tailnet connections (such as
+`http://tbcalc:8000`) to 127.0.0.1, and a listener there would let a tailnet
+peer skip `serve` and forge the identity headers. To run the overlay on every
+`docker compose up`, set `COMPOSE_FILE=compose.yaml:compose.tailscale.yaml`
+in `.env`.
 
 ```bash
 docker compose -f compose.yaml -f compose.tailscale.yaml up -d
@@ -191,9 +197,16 @@ docker compose -f compose.yaml -f compose.tailscale.yaml up -d
 | `TS_AUTHKEY` | — | Tailscale auth key (overlay only; never commit it) |
 | `TS_HOSTNAME` | `tbcalc` | Machine name on the tailnet (overlay only) |
 
+The image reads `UVICORN_HOST` for the listen address (default `0.0.0.0`; the
+overlay sets it). The app container runs read-only, with no capabilities and
+`no-new-privileges`; it writes only to the `data` volume and a `/tmp` tmpfs.
+
 `make docker-build` builds the image locally; `make docker-smoke` builds it,
-runs it and checks the health, calculate and web endpoints
-(`scripts/smoke_test.sh <base-url>` works against any running instance).
+runs it (with the same hardening as `compose.yaml`) and checks the health,
+calculate and web endpoints (`scripts/smoke_test.sh <base-url>` works against
+any running instance). To run the stack from a local build instead of the
+published image, add the dev overlay:
+`docker compose -f compose.yaml -f compose.build.yaml up -d --build`.
 
 ## Install script
 ```bash
@@ -291,6 +304,70 @@ All existing input methods continue to work:
 240 5         # Calculate from weight × reps
 240x5         # Same as above with 'x' separator
 ```
+
+---
+
+# 🔄 Save to the server (CLI)
+
+The CLI can save sessions (Blocks) and custom bars to your tbweightcalc
+server, so they show in the web app. Set the server URL in one of these
+places. The first one found is used:
+
+1. The `--api-url` option, for example `tbcalc --api-url https://tbcalc.<tailnet>.ts.net ...`
+2. The `TBCALC_API_URL` environment variable
+3. `api_url` in `~/.config/tbcalc/config.yaml`
+
+```yaml
+api_url: "https://tbcalc.<tailnet>.ts.net"
+```
+
+An empty value (for example `TBCALC_API_URL=`) turns the server off.
+
+When you save a session or a custom bar, the CLI checks `/api/v1/health`
+(2 second limit):
+
+- The server answers: the CLI saves on this computer and on the server. It
+  shows one line, for example `[Also saved to the server as Block 12]`.
+- The server does not answer: the CLI saves on this computer only. It shows
+  `[Server not reachable. Saved on this computer only. Run 'tbcalc sync' later.]`
+- No URL is set: the CLI saves on this computer only, as before.
+
+The TUI (`tbcalc` with no options) does the same when it saves a session.
+
+## tbcalc sync
+
+`tbcalc sync` uploads the sessions and bars that are not on the server yet:
+
+```bash
+tbcalc sync                                   # uses TBCALC_API_URL or api_url
+tbcalc sync --api-url http://localhost:8000   # or a URL for this run only
+```
+
+```
+Syncing with https://tbcalc.<tailnet>.ts.net
+Uploaded 2 Blocks and 1 bar.
+Skipped 3 already on the server.
+Failed 1:
+  Block 'Old Test': Value error, Unknown lift 'curl'
+```
+
+Sync does not make duplicates:
+
+- A bar is on the server when the server has a bar with the same name (case
+  is ignored). Sync does not change the weight of a server bar.
+- A session is on the server when a server Block has the same title (case is
+  ignored), the same start date (the day the session was made), and the same
+  lifts and 1RMs in the same order. After you edit a session, sync uploads it
+  as a new Block.
+
+After an upload, the server id goes into `~/.config/tbcalc/sessions.json`
+(`remote_id`). Sync does not delete or change anything on the server.
+
+Exit codes: `0` all done, `1` the server is not reachable or an upload
+failed, `2` no server URL is set.
+
+With `AUTH_MODE=tailscale`, use the tailnet hostname. `tailscale serve` adds
+your identity, so the CLI needs no token.
 
 ---
 

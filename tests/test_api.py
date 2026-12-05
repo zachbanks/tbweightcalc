@@ -101,8 +101,31 @@ def test_web_app_does_not_shadow_the_api(make_app: AppFactory, web_dist: Path) -
     assert client.get("/api/v1/health").json() == {"status": "ok"}
 
 
+def test_unknown_api_paths_are_a_json_404_not_the_web_app(make_app: AppFactory, web_dist: Path) -> None:
+    client = TestClient(make_app(web_dist=web_dist))
+
+    for path in ("/api/v1/nope", "/api/v1/blocks/1/nope", "/api/nope", "/api"):
+        response = client.get(path)
+        assert response.status_code == 404, path
+        assert response.headers["content-type"] == "application/json", path
+
+
 def test_web_app_does_not_serve_files_outside_dist(make_app: AppFactory, web_dist: Path) -> None:
     (web_dist.parent / "secret.txt").write_text("secret")
     client = TestClient(make_app(web_dist=web_dist))
 
     assert client.get("/..%2Fsecret.txt").text == "<div id=root></div>"
+
+
+def test_serves_the_pwa_files_with_the_right_types(make_app: AppFactory, web_dist: Path) -> None:
+    (web_dist / "sw.js").write_text("self.skipWaiting()")
+    (web_dist / "manifest.webmanifest").write_text("{}")
+    client = TestClient(make_app(web_dist=web_dist))
+
+    worker = client.get("/sw.js")
+    manifest = client.get("/manifest.webmanifest")
+
+    assert "javascript" in worker.headers["content-type"]
+    assert manifest.headers["content-type"].startswith("application/manifest+json")
+    assert worker.headers["cache-control"] == "no-cache"
+    assert client.get("/blocks/1").headers["cache-control"] == "no-cache"

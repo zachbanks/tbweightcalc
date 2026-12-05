@@ -4,7 +4,7 @@ import { api } from '@/api/client'
 import type { components } from '@/api/schema'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
-import type { CalculateRequest, ValidationIssue } from './request'
+import { type CalculateRequest, calculateErrorDetail, type ValidationIssue } from './request'
 
 export type Program = components['schemas']['ProgramOut']
 export type LiftCatalog = components['schemas']['LiftsOut']
@@ -47,8 +47,8 @@ export function useProgram(request: CalculateRequest | null) {
       if (debounced === null) throw new Error('Nothing to calculate')
       const { data, error } = await api.POST('/api/v1/programs/calculate', { body: debounced })
       if (data && typeof data !== 'string') return data
-      const issues = (error as { detail?: ValidationIssue[] } | undefined)?.detail ?? []
-      throw new CalculateError(issues[0]?.msg ?? 'Could not calculate the program', issues)
+      const { issues, message } = calculateErrorDetail(error)
+      throw new CalculateError(message, issues)
     },
   })
   return { ...query, request: debounced }

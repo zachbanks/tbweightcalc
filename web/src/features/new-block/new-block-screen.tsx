@@ -9,6 +9,8 @@ import { liftName } from '@/lib/lifts'
 
 import { type BlockDraft, EMPTY_DRAFT } from './draft'
 import { useBars } from '@/features/bars/queries'
+import { bodyweightDefaults } from '@/features/bodyweight/latest'
+import { useBodyweight } from '@/features/bodyweight/queries'
 import { OutputActions } from '@/features/output/output-actions'
 
 import { LiftInputRow } from './lift-input-row'
@@ -38,14 +40,19 @@ interface Props {
 export function NewBlockScreen({ initial = EMPTY_DRAFT, actions, defaults }: Props) {
   const catalog = useLiftCatalog()
   const bars = useBars()
+  const bodyweight = useBodyweight()
+  const rowDefaults = useMemo(
+    () => ({ ...bodyweightDefaults(bodyweight.data), ...defaults }),
+    [bodyweight.data, defaults],
+  )
   const [draft, setDraft] = useState(initial)
   const patch = (p: Partial<BlockDraft>) => {
     setDraft((d) => ({ ...d, ...p }))
   }
 
   const entries = useMemo(
-    () => draft.exercises.map((e) => draft.values[e] ?? emptyEntry(e, defaults)),
-    [draft.exercises, draft.values, defaults],
+    () => draft.exercises.map((e) => draft.values[e] ?? emptyEntry(e, rowDefaults)),
+    [draft.exercises, draft.values, rowDefaults],
   )
   const request = useMemo(
     () => buildCalculateRequest(entries, { title: draft.title, week: draft.week }),

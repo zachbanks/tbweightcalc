@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Nightly tbweightcalc backup. Install: copy to ~/Library/LaunchAgents/, then
+<!-- Nightly tbweightcalc backup. Install: mkdir -p ~/backups/tbweightcalc (launchd opens the log
+     file below before backup.sh runs, and does not create the directory), copy to ~/Library/LaunchAgents/, then
      launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.zachbanks.tbweightcalc-backup.plist -->
 <plist version="1.0">
 <dict>
