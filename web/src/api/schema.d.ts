@@ -332,6 +332,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Data
+         * @description Everything you own, as one JSON file.
+         */
+        get: operations["exportData"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Data
+         * @description Add what is not in your account yet. Without ``apply=true`` this is a preview and saves nothing.
+         */
+        post: operations["importData"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -475,10 +515,172 @@ export interface components {
             /** Title */
             title?: string | null;
         };
+        /** ExportBar */
+        ExportBar: {
+            /** Name */
+            name: string;
+            /** Weight */
+            weight: number;
+        };
+        /** ExportBlock */
+        ExportBlock: {
+            /**
+             * Ref
+             * @description Id in the exporting account; history entries point at it
+             */
+            ref: number;
+            /** Title */
+            title: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Template Id */
+            template_id: string;
+            /** Template Version */
+            template_version: number;
+            /** Core Version */
+            core_version: string;
+            /** Weeks */
+            weeks: number[] | null;
+            /** Lifts */
+            lifts: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Program
+             * @description The saved Program snapshot
+             */
+            program: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ExportBodyweight */
+        ExportBodyweight: {
+            /**
+             * Measured On
+             * Format: date
+             */
+            measured_on: string;
+            /** Weight */
+            weight: number;
+        };
+        /**
+         * ExportFile
+         * @description Everything one user owns. Import accepts this file, or the CLI's sessions.json.
+         */
+        ExportFile: {
+            /**
+             * Format
+             * @default tbweightcalc-export
+             * @constant
+             */
+            format?: "tbweightcalc-export";
+            /**
+             * Version
+             * @default 1
+             */
+            version?: number;
+            /**
+             * Exported At
+             * Format: date-time
+             */
+            exported_at: string;
+            settings: components["schemas"]["OutputSettings"] | null;
+            /** Bars */
+            bars: components["schemas"]["ExportBar"][];
+            /** Bodyweight */
+            bodyweight: components["schemas"]["ExportBodyweight"][];
+            /** One Rm Entries */
+            one_rm_entries: components["schemas"]["ExportOneRmEntry"][];
+            /** Blocks */
+            blocks: components["schemas"]["ExportBlock"][];
+        };
+        /** ExportOneRmEntry */
+        ExportOneRmEntry: {
+            /** Exercise */
+            exercise: string;
+            /**
+             * Entry Date
+             * Format: date
+             */
+            entry_date: string;
+            /** Kind */
+            kind: string;
+            /** Weight */
+            weight: number;
+            /** Body Weight */
+            body_weight?: number | null;
+            /** Base */
+            base?: number | null;
+            /** Reps */
+            reps?: number | null;
+            /** Change */
+            change?: number | null;
+            /** Change Unit */
+            change_unit?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /**
+             * Block Ref
+             * @description ref of the Block that recorded this entry
+             */
+            block_ref?: number | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** ImportCount */
+        ImportCount: {
+            /**
+             * Added
+             * @default 0
+             */
+            added?: number;
+            /**
+             * Skipped
+             * @description Already in the account
+             * @default 0
+             */
+            skipped?: number;
+        };
+        /** ImportReport */
+        ImportReport: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "export" | "cli-sessions";
+            /**
+             * Applied
+             * @description False for a preview: nothing was saved
+             */
+            applied: boolean;
+            blocks: components["schemas"]["ImportCount"];
+            bars: components["schemas"]["ImportCount"];
+            bodyweight: components["schemas"]["ImportCount"];
+            one_rm_entries: components["schemas"]["ImportCount"];
+            /**
+             * Settings
+             * @enum {string}
+             */
+            settings: "replaced" | "unchanged" | "none";
+            /**
+             * Errors
+             * @description Items that could not be read; they are left out
+             */
+            errors?: string[];
         };
         /**
          * LiftIn
@@ -1655,6 +1857,63 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AboutOut"];
+                };
+            };
+        };
+    };
+    exportData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportFile"];
+                };
+            };
+        };
+    };
+    importData: {
+        parameters: {
+            query?: {
+                apply?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

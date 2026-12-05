@@ -8,6 +8,7 @@ from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Response, status
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from ..core import MAX_STRENGTH, build_program, program_from_dict, program_to_dict
 from .auth import SessionDep, UserDep
@@ -27,11 +28,18 @@ def core_version() -> str:
 
 @router.post("", operation_id="createBlock", status_code=status.HTTP_201_CREATED)
 def create_block(body: BlockIn, session: SessionDep, user: UserDep, settings: SettingsDep) -> BlockOut:
+    block = add_block(session, user.id, body, settings)
+    session.commit()
+    return block_out(block, settings)
+
+
+def add_block(session: Session, user_id: int, body: BlockIn, settings: OutputSettings) -> Block:
+    """Build and add a Block with its 1RM history entries. The caller commits."""
     start = body.start_date or date.today()
     lifts = [lift.to_core() for lift in body.lifts]
     program = build_program(lifts, weeks=body.weeks)
     block = Block(
-        user_id=user.id,
+        user_id=user_id,
         title=(body.title or "").strip() or settings.title_for(start),
         start_date=start,
         template_id=MAX_STRENGTH.id,
@@ -44,8 +52,7 @@ def create_block(body: BlockIn, session: SessionDep, user: UserDep, settings: Se
     session.add(block)
     session.flush()
     record_block(session, block)
-    session.commit()
-    return block_out(block, settings)
+    return block
 
 
 @router.get("", operation_id="listBlocks")

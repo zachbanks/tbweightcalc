@@ -1047,6 +1047,85 @@
         }
       }
     },
+    "/api/v1/export": {
+      "get": {
+        "tags": [
+          "data"
+        ],
+        "summary": "Export Data",
+        "description": "Everything you own, as one JSON file.",
+        "operationId": "exportData",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportFile"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/import": {
+      "post": {
+        "tags": [
+          "data"
+        ],
+        "summary": "Import Data",
+        "description": "Add what is not in your account yet. Without ``apply=true`` this is a preview and saves nothing.",
+        "operationId": "importData",
+        "parameters": [
+          {
+            "name": "apply",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Apply"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "A tbweightcalc export, or the CLI's sessions.json",
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "summary": "Health",
@@ -1409,6 +1488,290 @@
         ],
         "title": "CalculateIn"
       },
+      "ExportBar": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "weight"
+        ],
+        "title": "ExportBar"
+      },
+      "ExportBlock": {
+        "properties": {
+          "ref": {
+            "type": "integer",
+            "title": "Ref",
+            "description": "Id in the exporting account; history entries point at it"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "template_id": {
+            "type": "string",
+            "title": "Template Id"
+          },
+          "template_version": {
+            "type": "integer",
+            "title": "Template Version"
+          },
+          "core_version": {
+            "type": "string",
+            "title": "Core Version"
+          },
+          "weeks": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weeks"
+          },
+          "lifts": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Lifts"
+          },
+          "program": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Program",
+            "description": "The saved Program snapshot"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "title",
+          "start_date",
+          "template_id",
+          "template_version",
+          "core_version",
+          "weeks",
+          "lifts",
+          "program",
+          "created_at"
+        ],
+        "title": "ExportBlock"
+      },
+      "ExportBodyweight": {
+        "properties": {
+          "measured_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Measured On"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight"
+          }
+        },
+        "type": "object",
+        "required": [
+          "measured_on",
+          "weight"
+        ],
+        "title": "ExportBodyweight"
+      },
+      "ExportFile": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "const": "tbweightcalc-export",
+            "title": "Format",
+            "default": "tbweightcalc-export"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "default": 1
+          },
+          "exported_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Exported At"
+          },
+          "settings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutputSettings"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bars": {
+            "items": {
+              "$ref": "#/components/schemas/ExportBar"
+            },
+            "type": "array",
+            "title": "Bars"
+          },
+          "bodyweight": {
+            "items": {
+              "$ref": "#/components/schemas/ExportBodyweight"
+            },
+            "type": "array",
+            "title": "Bodyweight"
+          },
+          "one_rm_entries": {
+            "items": {
+              "$ref": "#/components/schemas/ExportOneRmEntry"
+            },
+            "type": "array",
+            "title": "One Rm Entries"
+          },
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/ExportBlock"
+            },
+            "type": "array",
+            "title": "Blocks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exported_at",
+          "settings",
+          "bars",
+          "bodyweight",
+          "one_rm_entries",
+          "blocks"
+        ],
+        "title": "ExportFile",
+        "description": "Everything one user owns. Import accepts this file, or the CLI's sessions.json."
+      },
+      "ExportOneRmEntry": {
+        "properties": {
+          "exercise": {
+            "type": "string",
+            "title": "Exercise"
+          },
+          "entry_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Entry Date"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight"
+          },
+          "body_weight": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Weight"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base"
+          },
+          "reps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reps"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "change_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Unit"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          },
+          "block_ref": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block Ref",
+            "description": "ref of the Block that recorded this entry"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exercise",
+          "entry_date",
+          "kind",
+          "weight"
+        ],
+        "title": "ExportOneRmEntry"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1421,6 +1784,80 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "ImportCount": {
+        "properties": {
+          "added": {
+            "type": "integer",
+            "title": "Added",
+            "default": 0
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "description": "Already in the account",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "ImportCount"
+      },
+      "ImportReport": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "export",
+              "cli-sessions"
+            ],
+            "title": "Source"
+          },
+          "applied": {
+            "type": "boolean",
+            "title": "Applied",
+            "description": "False for a preview: nothing was saved"
+          },
+          "blocks": {
+            "$ref": "#/components/schemas/ImportCount"
+          },
+          "bars": {
+            "$ref": "#/components/schemas/ImportCount"
+          },
+          "bodyweight": {
+            "$ref": "#/components/schemas/ImportCount"
+          },
+          "one_rm_entries": {
+            "$ref": "#/components/schemas/ImportCount"
+          },
+          "settings": {
+            "type": "string",
+            "enum": [
+              "replaced",
+              "unchanged",
+              "none"
+            ],
+            "title": "Settings"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors",
+            "description": "Items that could not be read; they are left out"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "applied",
+          "blocks",
+          "bars",
+          "bodyweight",
+          "one_rm_entries",
+          "settings"
+        ],
+        "title": "ImportReport"
       },
       "LiftIn": {
         "properties": {

@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { DataCard } from '@/features/data/data-card'
 import { today } from '@/lib/dates'
 import { useOnline } from '@/lib/use-online'
 
@@ -47,6 +48,7 @@ export function SettingsScreen() {
           </Button>
         </CardContent>
       </Card>
+      <DataCard />
       <AboutCard />
     </div>
   )
