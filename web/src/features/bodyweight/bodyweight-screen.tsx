@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { WeightInput } from '@/components/weight-input'
 import { formatDate, today } from '@/lib/dates'
 import { formatWeight } from '@/lib/lifts'
 import { useOnline } from '@/lib/use-online'
@@ -105,7 +106,7 @@ function BodyweightForm({ entry, onDone }: { entry: BodyweightEntry | null; onDo
       </CardHeader>
       <CardContent>
         <form
-          className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_8rem_auto]"
+          className="grid items-end gap-2 sm:grid-cols-[1fr_11rem_auto]"
           onSubmit={(e) => {
             e.preventDefault()
             submit()
@@ -125,19 +126,15 @@ function BodyweightForm({ entry, onDone }: { entry: BodyweightEntry | null; onDo
           </div>
           <div className="flex flex-col gap-1">
             <Label htmlFor="bodyweight-weight">Bodyweight (lb)</Label>
-            <Input
+            <WeightInput
               id="bodyweight-weight"
-              className="h-11 tabular-nums"
-              inputMode="decimal"
-              autoComplete="off"
+              name="Bodyweight"
               value={weight}
-              onChange={(e) => {
-                setWeight(e.target.value)
-              }}
+              onChange={setWeight}
               placeholder="200"
             />
           </div>
-          <div className="col-span-2 flex gap-2 sm:col-span-1">
+          <div className="flex gap-2">
             <Button type="submit" className="h-11 flex-1 gap-2" disabled={save.isPending || !valid || !online}>
               <Plus /> {entry ? 'Save' : 'Add'}
             </Button>

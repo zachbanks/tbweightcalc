@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { WeightInput } from '@/components/weight-input'
 import { BodyweightHint } from '@/features/bodyweight/bodyweight-hint'
 import type { BodyweightEntry } from '@/features/bodyweight/queries'
 import { Field } from '@/features/new-block/lift-input-row'
@@ -125,8 +126,15 @@ function EntryFormBody({ initial, entryId, latestBodyweight, onClose }: Props & 
       </ToggleGroup>
 
       <div className="grid grid-cols-2 gap-2">
-        <Field id="entry-weight" label={weightLabel}>
-          <NumberInput id="entry-weight" value={form.weight} onChange={(weight) => set({ weight })} />
+        <Field id="entry-weight" label={weightLabel} className="col-span-2 sm:col-span-1">
+          <WeightInput
+            id="entry-weight"
+            name={weightLabel.replace(' (lb)', '')}
+            min={isPullup ? 0 : undefined}
+            value={form.weight}
+            onChange={(weight) => set({ weight })}
+            inputClassName="text-lg"
+          />
         </Field>
         {form.kind === 'estimated' && (
           <Field id="entry-reps" label="Reps">
@@ -158,12 +166,14 @@ function EntryFormBody({ initial, entryId, latestBodyweight, onClose }: Props & 
           </ToggleGroup>
         )}
         {isPullup && (
-          <Field id="entry-bw" label="Bodyweight (lb)">
-            <NumberInput
+          <Field id="entry-bw" label="Bodyweight (lb)" className="col-span-2 sm:col-span-1">
+            <WeightInput
               id="entry-bw"
-              describedBy="entry-bw-hint"
+              name="Bodyweight"
+              aria-describedby="entry-bw-hint"
               value={form.bodyWeight}
               onChange={(bodyWeight) => set({ bodyWeight })}
+              inputClassName="text-lg"
             />
             <BodyweightHint id="entry-bw-hint" value={form.bodyWeight} latest={latestBodyweight} />
           </Field>
