@@ -306,6 +306,27 @@
         }
       }
     },
+    "/api/v1/me": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Get Me",
+        "operationId": "getMe",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "summary": "Health",
@@ -746,6 +767,33 @@
           "presets"
         ],
         "title": "LiftsOut"
+      },
+      "MeOut": {
+        "properties": {
+          "login": {
+            "type": "string",
+            "title": "Login"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "auth_mode": {
+            "type": "string",
+            "enum": [
+              "single",
+              "tailscale"
+            ],
+            "title": "Auth Mode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "login",
+          "display_name",
+          "auth_mode"
+        ],
+        "title": "MeOut"
       },
       "PresetOut": {
         "properties": {
