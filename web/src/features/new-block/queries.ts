@@ -46,7 +46,7 @@ export function useProgram(request: CalculateRequest | null) {
     queryFn: async () => {
       if (debounced === null) throw new Error('Nothing to calculate')
       const { data, error } = await api.POST('/api/v1/programs/calculate', { body: debounced })
-      if (data) return data
+      if (data && typeof data !== 'string') return data
       const issues = (error as { detail?: ValidationIssue[] } | undefined)?.detail ?? []
       throw new CalculateError(issues[0]?.msg ?? 'Could not calculate the program', issues)
     },

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 from importlib.metadata import version
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Response, status
 from sqlalchemy import select
@@ -11,6 +12,7 @@ from sqlalchemy import select
 from ..core import MAX_STRENGTH, build_program, program_from_dict, program_to_dict
 from .auth import SessionDep, UserDep
 from .models import Block
+from .output import FILE_RESPONSES, file_response
 from .programs import program_out
 from .schemas import BlockIn, BlockOut, BlockSummary, LiftSummary, SavedLift
 
@@ -62,6 +64,15 @@ def list_blocks(session: SessionDep, user: UserDep) -> list[BlockSummary]:
 @router.get("/{block_id}", operation_id="getBlock")
 def get_block(block_id: int, session: SessionDep, user: UserDep) -> BlockOut:
     return block_out(owned_block(session, user, block_id))
+
+
+@router.get("/{block_id}/export", operation_id="exportBlock", responses=FILE_RESPONSES, response_class=Response)
+def export_block(
+    block_id: int, session: SessionDep, user: UserDep, format: Literal["text", "markdown", "pdf"] = "pdf"
+) -> Response:
+    """The saved program as a file, rendered from the snapshot."""
+    block = owned_block(session, user, block_id)
+    return file_response(program_from_dict(block.program), block.title, format)
 
 
 @router.delete("/{block_id}", operation_id="deleteBlock", status_code=status.HTTP_204_NO_CONTENT)

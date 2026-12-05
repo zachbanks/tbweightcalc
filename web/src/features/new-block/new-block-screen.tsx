@@ -8,6 +8,8 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { liftName } from '@/lib/lifts'
 
 import { type BlockDraft, EMPTY_DRAFT } from './draft'
+import { OutputActions } from '@/features/output/output-actions'
+
 import { LiftInputRow } from './lift-input-row'
 import { ProgramResults } from './program-results'
 import { CalculateError, type LiftCatalog, useLiftCatalog, useProgram } from './queries'
@@ -184,7 +186,20 @@ export function NewBlockScreen({ initial = EMPTY_DRAFT, actions, defaults }: Pro
         pending={program.isFetching}
         hasInput={request !== null}
         error={generalError}
-        actions={request && program.data && actions ? actions({ request, draft }) : undefined}
+        actions={
+          request &&
+          program.request &&
+          program.data && (
+            <>
+              {actions?.({ request, draft })}
+              <OutputActions
+                source={{ kind: 'calculate', request: program.request }}
+                text={program.data.text}
+                markdown={program.data.markdown}
+              />
+            </>
+          )
+        }
       />
     </div>
   )
