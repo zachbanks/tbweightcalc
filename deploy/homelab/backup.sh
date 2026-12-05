@@ -21,7 +21,8 @@ stamp="$(date +%Y-%m-%d_%H%M%S)"
 tmp="$DEST/.tbweightcalc-$stamp.db.partial"
 out="$DEST/tbweightcalc-$stamp.db.gz"
 gz_tmp="$DEST/.tbweightcalc-$stamp.db.gz.partial"
-trap 'rm -f "$tmp" "$gz_tmp"' EXIT
+# The copy is in WAL mode, so reading it with sqlite3 creates -wal/-shm files.
+trap 'rm -f "$tmp" "$tmp-wal" "$tmp-shm" "$gz_tmp"' EXIT
 
 cd "$STACK"
 docker compose exec -T app python -m tbweightcalc.api.backup - > "$tmp"
