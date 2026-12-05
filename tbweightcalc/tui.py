@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 import datetime
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Any, Optional
 
 try:
     from textual import on
@@ -130,6 +130,7 @@ except ImportError:  # pragma: no cover - exercised indirectly when Textual is a
 
 from tbweightcalc.core import LIFT_PRESETS
 from tbweightcalc.sessions import SessionStore
+from tbweightcalc.sync import ServerLink
 from tbweightcalc.cli import (
     _apply_lift_adjustment,
     _ADJUSTMENT_PRESETS,
@@ -140,6 +141,7 @@ from tbweightcalc.cli import (
     load_config,
     program_from_args,
     save_program_pdf,
+    server_link,
     parse_one_rm_string,
     parse_weighted_pullup_string,
     INTERACTIVE_LIFT_SLOTS,
@@ -266,7 +268,9 @@ RadioSet {
 @dataclass
 class AppState:
     store: SessionStore = field(default_factory=SessionStore)
-    lifts: list[dict] = field(default_factory=list)
+    # Server for saved sessions (api_url / TBCALC_API_URL); checked at the first save.
+    link: ServerLink = field(default_factory=lambda: server_link(None, load_config()))
+    lifts: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
     title: str = ""
     week: str = "all"
     out_mode: str = "b"
@@ -274,6 +278,17 @@ class AppState:
     mode: str = "new"          # "new" | "edit" | "duplicate" | "output"
     lift_preset: str = "1"
     skip_save: bool = False
+
+
+def _save_session(screen: Any, name: Any = None) -> str:
+    """Save the lifts as a session (default name: the title), also on the server if one is set.
+
+    Returns the message: "Saved '<name>'." plus one line on the server result.
+    """
+    state: AppState = screen.app.state
+    session = state.store.save_session(str(name or state.title), state.lifts)
+    note = state.link.push_session(state.store, session).strip("[]")
+    return f"Saved '{session['name']}'." + (f"\n{note}" if note else "")
 
 
 # ---------------------------------------------------------------------------
@@ -950,8 +965,7 @@ class EditLiftsScreen(Screen):
 
         state.lifts = new_lifts
         # auto-save the edited session back to the same name
-        state.store.save_session(state.title, state.lifts)
-        self.notify(f"Saved '{state.title}'.")
+        self.notify(_save_session(self))
         state.skip_save = True
         self.app.push_screen(GenerateScreen())
 
@@ -1191,8 +1205,7 @@ class ReviewScreen(Screen):
     def action_go_continue(self) -> None:
         state = self.app.state
         if state.mode == "duplicate":
-            state.store.save_session(state.title, state.lifts)
-            self.notify(f"Saved '{state.title}'.")
+            self.notify(_save_session(self))
             state.loaded_session_name = state.title
             state.skip_save = True
         self.app.push_screen(GenerateScreen())
@@ -1376,13 +1389,11 @@ class SaveSessionModal(ModalScreen):
 
     @on(Button.Pressed, "#btn-save")
     def save(self) -> None:
-        state = self.app.state
         name = self.query_one("#session-name", Input).value.strip()
         if not name:
             self.app.notify("Enter a session name.", severity="warning")
             return
-        state.store.save_session(name, state.lifts)
-        self.app.notify(f"Saved '{name}'.")
+        self.app.notify(_save_session(self, name))
         self.dismiss(name)
 
 
