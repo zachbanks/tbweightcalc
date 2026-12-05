@@ -11,23 +11,36 @@ from fastapi import APIRouter, FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import bars, blocks, programs
+from . import auth, bars, blocks, programs, tools
+from .auth import DEFAULT_TRUSTED_PROXIES, AuthConfig, parse_auth_mode, parse_trusted_proxies
 from .db import make_engine, migrate
 
-SUPPORTED_AUTH_MODES = ("single",)
 API_PREFIX = "/api/v1"
 DEFAULT_DATA_DIR = Path.home() / ".local" / "share" / "tbweightcalc"
 
 
-def create_app(web_dist: Path | None = None, database_path: Path | None = None) -> FastAPI:
+def create_app(
+    web_dist: Path | None = None,
+    database_path: Path | None = None,
+    *,
+    auth_mode: str | None = None,
+    trusted_proxies: str | None = None,
+) -> FastAPI:
     """Build the app.
 
     ``web_dist`` (or WEB_DIST) is the built web app to serve at /. ``database_path``
     (or DATA_DIR/tbweightcalc.db) is the SQLite file; it is migrated on startup.
+    ``auth_mode`` (or AUTH_MODE, default single) and ``trusted_proxies`` (or TRUSTED_PROXIES,
+    comma-separated IPs/CIDRs) select who the caller is; see ``auth``. Bad values raise ValueError.
     """
-    auth_mode = os.environ.get("AUTH_MODE", "single")
-    if auth_mode not in SUPPORTED_AUTH_MODES:
-        raise ValueError(f"AUTH_MODE {auth_mode!r} is not supported; use one of {SUPPORTED_AUTH_MODES}")
+    auth_config = AuthConfig(
+        mode=parse_auth_mode(auth_mode or os.environ.get("AUTH_MODE", "single")),
+        trusted_proxies=parse_trusted_proxies(
+            trusted_proxies
+            if trusted_proxies is not None
+            else os.environ.get("TRUSTED_PROXIES", DEFAULT_TRUSTED_PROXIES)
+        ),
+    )
 
     db_path = database_path or Path(os.environ.get("DATA_DIR", DEFAULT_DATA_DIR)) / "tbweightcalc.db"
 
@@ -47,6 +60,7 @@ def create_app(web_dist: Path | None = None, database_path: Path | None = None) 
         docs_url=f"{API_PREFIX}/docs",
         redoc_url=None,
     )
+    app.state.auth = auth_config
     app.include_router(_api_router(), prefix=API_PREFIX)
 
     dist = web_dist or (Path(os.environ["WEB_DIST"]) if os.environ.get("WEB_DIST") else None)
@@ -60,6 +74,8 @@ def _api_router() -> APIRouter:
     router.include_router(programs.router)
     router.include_router(blocks.router)
     router.include_router(bars.router)
+    router.include_router(tools.router)
+    router.include_router(auth.router)
 
     @router.get("/health", operation_id="health")
     def health() -> dict[str, str]:

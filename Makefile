@@ -123,6 +123,23 @@ openapi:
 	cd web && pnpm gen:api
 
 # -------------------------
+# Docker image (see compose.yaml)
+# -------------------------
+DOCKER_IMAGE ?= tbweightcalc:local
+SMOKE_PORT   ?= 18000
+
+.PHONY: docker-build
+docker-build:
+	docker build -t $(DOCKER_IMAGE) .
+
+.PHONY: docker-smoke
+docker-smoke: docker-build
+	docker rm -f tbcalc-smoke >/dev/null 2>&1 || true
+	docker run -d --name tbcalc-smoke -p $(SMOKE_PORT):8000 $(DOCKER_IMAGE)
+	./scripts/smoke_test.sh http://127.0.0.1:$(SMOKE_PORT); status=$$?; \
+	docker rm -f tbcalc-smoke >/dev/null; exit $$status
+
+# -------------------------
 # Help
 # -------------------------
 .PHONY: help
@@ -131,6 +148,8 @@ help:
 	@echo "  make web        - Run the API + web app with live reload (http://localhost:5173)"
 	@echo "  make serve      - Build the web app and serve it from the API (http://localhost:8000)"
 	@echo "  make web-check  - Web lint, type check, unit tests and Playwright tests"
+	@echo "  make docker-build - Build the Docker image ($(DOCKER_IMAGE))"
+	@echo "  make docker-smoke - Build, run and smoke test the Docker image"
 	@echo "  make venv       - Create/update .venv with dev deps (uv sync)"
 	@echo "  make dev        - Install package in editable mode via pipx (global tbcalc)"
 	@echo "  make test       - Run pytest in .venv"
