@@ -1,0 +1,465 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "tbweightcalc",
+    "summary": "Tactical Barbell Max Strength calculator (unofficial)",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/programs/calculate": {
+      "post": {
+        "summary": "Calculate",
+        "description": "Calculate a Max Strength program. Nothing is saved.",
+        "operationId": "calculateProgram",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalculateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lifts": {
+      "get": {
+        "summary": "Lifts",
+        "description": "Lifts the template supports, and the lift presets.",
+        "operationId": "listLifts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiftsOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CalculateIn": {
+        "properties": {
+          "lifts": {
+            "items": {
+              "$ref": "#/components/schemas/LiftIn"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Lifts"
+          },
+          "weeks": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weeks"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lifts"
+        ],
+        "title": "CalculateIn"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "LiftIn": {
+        "properties": {
+          "exercise": {
+            "type": "string",
+            "title": "Exercise"
+          },
+          "one_rm": {
+            "type": "number",
+            "maximum": 2000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "One Rm"
+          },
+          "body_weight": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Weight"
+          },
+          "bar_weight": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Bar Weight",
+            "default": 45.0
+          },
+          "bar_label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exercise",
+          "one_rm"
+        ],
+        "title": "LiftIn",
+        "description": "One lift. ``one_rm`` is the total 1RM in lb (bodyweight + added for a weighted pull-up)."
+      },
+      "LiftInfo": {
+        "properties": {
+          "exercise": {
+            "type": "string",
+            "title": "Exercise"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exercise",
+          "kind"
+        ],
+        "title": "LiftInfo"
+      },
+      "LiftWeekOut": {
+        "properties": {
+          "exercise": {
+            "type": "string",
+            "title": "Exercise"
+          },
+          "one_rm": {
+            "type": "number",
+            "title": "One Rm"
+          },
+          "body_weight": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Weight"
+          },
+          "bar_weight": {
+            "type": "number",
+            "title": "Bar Weight"
+          },
+          "bar_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Label"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/SetOut"
+            },
+            "type": "array",
+            "title": "Sets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exercise",
+          "one_rm",
+          "body_weight",
+          "bar_weight",
+          "bar_label",
+          "sets"
+        ],
+        "title": "LiftWeekOut"
+      },
+      "LiftsOut": {
+        "properties": {
+          "lifts": {
+            "items": {
+              "$ref": "#/components/schemas/LiftInfo"
+            },
+            "type": "array",
+            "title": "Lifts"
+          },
+          "presets": {
+            "items": {
+              "$ref": "#/components/schemas/PresetOut"
+            },
+            "type": "array",
+            "title": "Presets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lifts",
+          "presets"
+        ],
+        "title": "LiftsOut"
+      },
+      "PresetOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "exercises": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Exercises"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "exercises"
+        ],
+        "title": "PresetOut"
+      },
+      "ProgramOut": {
+        "properties": {
+          "template_id": {
+            "type": "string",
+            "title": "Template Id"
+          },
+          "template_version": {
+            "type": "integer",
+            "title": "Template Version"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/WeekOut"
+            },
+            "type": "array",
+            "title": "Weeks"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "Plain text for phone notes"
+          },
+          "markdown": {
+            "type": "string",
+            "title": "Markdown"
+          }
+        },
+        "type": "object",
+        "required": [
+          "template_id",
+          "template_version",
+          "weeks",
+          "text",
+          "markdown"
+        ],
+        "title": "ProgramOut"
+      },
+      "SetOut": {
+        "properties": {
+          "set_rep": {
+            "type": "string",
+            "title": "Set Rep"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight"
+          },
+          "plate_breakdown": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plate Breakdown"
+          },
+          "is_top_set": {
+            "type": "boolean",
+            "title": "Is Top Set"
+          }
+        },
+        "type": "object",
+        "required": [
+          "set_rep",
+          "weight",
+          "plate_breakdown",
+          "is_top_set"
+        ],
+        "title": "SetOut"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "WeekOut": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "percent": {
+            "type": "integer",
+            "title": "Percent"
+          },
+          "lifts": {
+            "items": {
+              "$ref": "#/components/schemas/LiftWeekOut"
+            },
+            "type": "array",
+            "title": "Lifts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "percent",
+          "lifts"
+        ],
+        "title": "WeekOut"
+      }
+    }
+  }
+}

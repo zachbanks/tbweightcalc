@@ -16,11 +16,17 @@ dependencies = [
     "textual>=0.80.0",
 ]
 
+[project.optional-dependencies]
+api = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+]
+
 [project.scripts]
 tbcalc = "tbweightcalc.cli:main"
 
-[tool.setuptools]
-packages = ["tbweightcalc"]
+[tool.setuptools.packages.find]
+include = ["tbweightcalc*"]
 
 [tool.setuptools.package-data]
 tbweightcalc = ["default_config.yaml"]
@@ -31,6 +37,8 @@ dev = [
     "ruff>=0.14",
     # pyright fork with a baseline file: old errors are recorded, new code must be clean.
     "basedpyright>=1.31",
+    "httpx2",
+    "tbweightcalc[api]",
 ]
 
 # ---------------------------------------------------------------------------
