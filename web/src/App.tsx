@@ -10,8 +10,10 @@ import { BlockDetailScreen } from '@/features/blocks/block-detail-screen'
 import { BlocksScreen } from '@/features/blocks/blocks-screen'
 import { HistoryScreen } from '@/features/history/history-screen'
 import { SaveBlockButton } from '@/features/blocks/save-block-button'
+import { CompareScreen } from '@/features/compare/compare-screen'
 import { NewBlockScreen } from '@/features/new-block/new-block-screen'
 import { SettingsScreen } from '@/features/settings/settings-screen'
+import { NextBlockScreen } from '@/features/next-block/next-block-screen'
 import { ToolsScreen } from '@/features/tools/tools-screen'
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } })
@@ -29,6 +31,8 @@ export default function App() {
               />
               <Route path="/blocks" element={<BlocksScreen />} />
               <Route path="/blocks/:blockId" element={<BlockDetailScreen />} />
+              <Route path="/blocks/:blockId/next" element={<NextBlockScreen />} />
+              <Route path="/blocks/compare" element={<CompareScreen />} />
               <Route path="/bars" element={<BarsScreen />} />
               <Route path="/bodyweight" element={<BodyweightScreen />} />
               <Route path="/history" element={<HistoryScreen />} />

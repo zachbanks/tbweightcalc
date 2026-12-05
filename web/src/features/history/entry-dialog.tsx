@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { SignedInput } from '@/components/signed-input'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -57,7 +58,6 @@ function EntryFormBody({ initial, entryId, onClose }: { initial: EntryForm; entr
   const request = buildEntryRequest(form)
   const isPullup = form.exercise === WEIGHTED_PULLUP
   const name = liftName(form.exercise)
-  const negative = form.change.startsWith('-')
 
   const submit = () => {
     if (!request) return
@@ -127,23 +127,7 @@ function EntryFormBody({ initial, entryId, onClose }: { initial: EntryForm; entr
         )}
         {form.kind === 'adjusted' && (
           <Field id="entry-change" label={form.changeUnit === 'percent' ? 'Change (%)' : 'Change (lb)'}>
-            <div className="flex gap-1">
-              {/* Phone decimal keypads have no minus key, so the sign is a button. */}
-              <Button
-                type="button"
-                variant="outline"
-                className="size-11 shrink-0 text-lg"
-                aria-label={negative ? 'Change is minus. Make it plus' : 'Change is plus. Make it minus'}
-                onClick={() => set({ change: negative ? form.change.replace(/^-/, '') : `-${form.change}` })}
-              >
-                {negative ? '−' : '+'}
-              </Button>
-              <NumberInput
-                id="entry-change"
-                value={form.change.replace(/^-/, '')}
-                onChange={(change) => set({ change: negative ? `-${change}` : change })}
-              />
-            </div>
+            <SignedInput id="entry-change" name="Change" value={form.change} onChange={(change) => set({ change })} />
           </Field>
         )}
         {form.kind === 'adjusted' && (

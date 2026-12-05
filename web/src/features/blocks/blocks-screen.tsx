@@ -1,4 +1,4 @@
-import { ChevronRight, LayoutList } from 'lucide-react'
+import { ChevronRight, GitCompare, LayoutList } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { Badge } from '@/components/ui/badge'
@@ -14,7 +14,16 @@ export function BlocksScreen() {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Blocks</h1>
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight">Blocks</h1>
+        {(blocks.data?.length ?? 0) >= 2 && (
+          <Button asChild variant="outline" className="h-11 gap-2">
+            <Link to="/blocks/compare">
+              <GitCompare /> Compare
+            </Link>
+          </Button>
+        )}
+      </div>
       {blocks.isError && <p className="text-destructive">{blocks.error.message}</p>}
       {blocks.data?.length === 0 && (
         <Card className="flex flex-col items-center gap-3 p-10 text-center">
