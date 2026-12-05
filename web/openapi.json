@@ -11,23 +11,57 @@
         "summary": "Calculate",
         "description": "Calculate a Max Strength program. Nothing is saved.",
         "operationId": "calculateProgram",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "text",
+                "markdown",
+                "pdf"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CalculateIn"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "The program as JSON (default), or as a file for format=text, markdown or pdf",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProgramOut"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
                 }
               }
             }
@@ -203,6 +237,75 @@
         }
       }
     },
+    "/api/v1/blocks/{block_id}/export": {
+      "get": {
+        "tags": [
+          "blocks"
+        ],
+        "summary": "Export Block",
+        "description": "The saved program as a file, rendered from the snapshot.",
+        "operationId": "exportBlock",
+        "parameters": [
+          {
+            "name": "block_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Block Id"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "text",
+                "markdown",
+                "pdf"
+              ],
+              "type": "string",
+              "default": "pdf",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The program as JSON (default), or as a file for format=text, markdown or pdf",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tools/plates": {
       "post": {
         "summary": "Plates",
@@ -274,6 +377,27 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Get Me",
+        "operationId": "getMe",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
                 }
               }
             }
@@ -721,6 +845,33 @@
           "presets"
         ],
         "title": "LiftsOut"
+      },
+      "MeOut": {
+        "properties": {
+          "login": {
+            "type": "string",
+            "title": "Login"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "auth_mode": {
+            "type": "string",
+            "enum": [
+              "single",
+              "tailscale"
+            ],
+            "title": "Auth Mode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "login",
+          "display_name",
+          "auth_mode"
+        ],
+        "title": "MeOut"
       },
       "OneRmIn": {
         "properties": {

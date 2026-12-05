@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { ProgramResults } from '@/features/new-block/program-results'
+import { OutputActions } from '@/features/output/output-actions'
 import { formatDate } from '@/lib/dates'
 
 import { type BlockOut, useBlock, useDeleteBlock } from './queries'
@@ -48,6 +49,15 @@ export function BlockDetailScreen() {
         hasInput
         error={block.error?.message ?? null}
         heading="Program"
+        actions={
+          block.data && (
+            <OutputActions
+              source={{ kind: 'block', id: block.data.id, title: block.data.title }}
+              text={block.data.program.text}
+              markdown={block.data.program.markdown}
+            />
+          )
+        }
       />
     </div>
   )
