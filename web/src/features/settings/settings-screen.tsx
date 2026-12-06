@@ -16,6 +16,7 @@ import { today } from '@/lib/dates'
 import { useOnline } from '@/lib/use-online'
 
 import { AboutCard } from './about-card'
+import { DeviceCard } from './device-card'
 import {
   DATE_FORMATS,
   type DateFormat,
@@ -65,6 +66,7 @@ export function SettingsScreen() {
         </CardContent>
       </Card>
       <DataCard />
+      <DeviceCard />
       <AboutCard />
     </div>
   )
