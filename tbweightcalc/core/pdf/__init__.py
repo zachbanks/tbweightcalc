@@ -15,8 +15,8 @@ from typing import TYPE_CHECKING
 import typst
 
 from ...formatting import PlainFormatter
-from ..program import Program
-from ..render import lift_heading, one_rm_line, set_item
+from ..program import LiftWeek, Program, bar_groups
+from ..render import bar_option_label, lift_heading, one_rm_line, set_item
 
 if TYPE_CHECKING:
     from ...config import FormattingConfig
@@ -59,6 +59,17 @@ def render_pdf(
     )
 
 
+def _groups(lift: LiftWeek, fmt: PlainFormatter) -> list[dict[str, object]]:
+    """The sets per bar; ``label`` is None when the lift has one bar (its heading names it)."""
+    return [
+        {
+            "label": bar_option_label(g.bar_weight, g.bar_label, fmt) if lift.alternates else None,
+            "sets": [{"text": set_item(s, fmt), "top": s.is_top_set} for s in g.sets],
+        }
+        for g in bar_groups(lift)
+    ]
+
+
 def program_document(
     program: Program,
     title: str,
@@ -74,7 +85,7 @@ def program_document(
                 {
                     "heading": lift_heading(lift, fmt),
                     "one_rm": one_rm_line(lift, fmt),
-                    "sets": [{"text": set_item(s, fmt), "top": s.is_top_set} for s in lift.sets],
+                    "groups": _groups(lift, fmt),
                 }
                 for lift in week.lifts
             ],

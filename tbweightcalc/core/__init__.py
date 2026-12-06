@@ -13,7 +13,7 @@ from .parsing import (
 )
 from .pdf import render_pdf
 from .presets import LIFT_PRESETS, LiftPreset
-from .program import LiftInput, LiftWeek, Program, SetLine, Week, build_program
+from .program import Bar, LiftInput, LiftWeek, Program, SetLine, Week, build_program
 from .render import FORMATS, render
 from .snapshot import program_from_dict, program_to_dict
 
@@ -22,6 +22,7 @@ __all__ = [
     "FORMATS",
     "LIFT_PRESETS",
     "MAX_STRENGTH",
+    "Bar",
     "LiftInput",
     "LiftPreset",
     "LiftRule",

@@ -14,6 +14,14 @@ STANDARD_BAR_WEIGHT = 45.0
 
 
 @dataclass(frozen=True)
+class Bar:
+    """A bar to load: its weight in lb and an optional name ("Axle Bar")."""
+
+    weight: float = STANDARD_BAR_WEIGHT
+    label: str | None = None
+
+
+@dataclass(frozen=True)
 class LiftInput:
     """One lift to program. ``one_rm`` is the total 1RM in lb.
 
@@ -26,6 +34,7 @@ class LiftInput:
     body_weight: int | float | None = None
     bar_weight: float = STANDARD_BAR_WEIGHT
     bar_label: str | None = None
+    extra_bars: tuple[Bar, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -48,13 +57,25 @@ class SetLine:
 
 
 @dataclass(frozen=True)
+class BarSets:
+    """The sets of a lift on one more bar (a bar option)."""
+
+    bar_weight: float
+    bar_label: str | None
+    sets: tuple[SetLine, ...]
+
+
+@dataclass(frozen=True)
 class LiftWeek:
+    """One lift in one week. ``sets`` are on the main bar; ``alternates`` on each bar option."""
+
     exercise: str
     one_rm: int | float
     body_weight: int | float | None
     bar_weight: float
     bar_label: str | None
     sets: tuple[SetLine, ...]
+    alternates: tuple[BarSets, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -102,24 +123,34 @@ def _build_week(lifts: Sequence[LiftInput], week: int, template: Template) -> We
 
 
 def _build_lift_week(lift: LiftInput, week: int, template: Template) -> LiftWeek:
-    cluster = ExerciseCluster(
-        week=week,
-        exercise=lift.exercise,
-        oneRepMax=lift.one_rm,
-        body_weight=lift.body_weight,
-        bar_weight=lift.bar_weight,
-        bar_label=lift.bar_label,
-        template=template,
-    )
-    last = len(cluster.sets) - 1
     return LiftWeek(
         exercise=lift.exercise,
         one_rm=lift.one_rm,
         body_weight=lift.body_weight,
         bar_weight=lift.bar_weight,
         bar_label=lift.bar_label,
-        sets=tuple(_set_line(s, is_top_set=i == last) for i, s in enumerate(cluster.sets)),
+        sets=_sets(lift, Bar(lift.bar_weight, lift.bar_label), week, template),
+        alternates=tuple(BarSets(bar.weight, bar.label, _sets(lift, bar, week, template)) for bar in lift.extra_bars),
     )
+
+
+def _sets(lift: LiftInput, bar: Bar, week: int, template: Template) -> tuple[SetLine, ...]:
+    cluster = ExerciseCluster(
+        week=week,
+        exercise=lift.exercise,
+        oneRepMax=lift.one_rm,
+        body_weight=lift.body_weight,
+        bar_weight=bar.weight,
+        bar_label=bar.label,
+        template=template,
+    )
+    last = len(cluster.sets) - 1
+    return tuple(_set_line(s, is_top_set=i == last) for i, s in enumerate(cluster.sets))
+
+
+def bar_groups(lift: LiftWeek) -> tuple[BarSets, ...]:
+    """Every bar of ``lift`` with its sets, the main bar first."""
+    return (BarSets(lift.bar_weight, lift.bar_label, lift.sets), *lift.alternates)
 
 
 def _set_line(s: ExerciseSet, *, is_top_set: bool) -> SetLine:

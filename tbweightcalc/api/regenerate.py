@@ -95,7 +95,15 @@ def diff_programs(before: Program, after: Program) -> list[SetChange]:
 
 
 def _sets_by_lift(program: Program) -> dict[tuple[int, str], tuple[SetLine, ...]]:
-    return {(week.number, lift.exercise): lift.sets for week in program.weeks for lift in week.lifts}
+    """Sets per (week, lift); a bar option's sets are listed as "<lift> (<bar>)"."""
+    sets: dict[tuple[int, str], tuple[SetLine, ...]] = {}
+    for week in program.weeks:
+        for lift in week.lifts:
+            sets[(week.number, lift.exercise)] = lift.sets
+            for option in lift.alternates:
+                bar = option.bar_label or f"{option.bar_weight:g} lb bar"
+                sets[(week.number, f"{lift.exercise} ({bar})")] = option.sets
+    return sets
 
 
 def _set(line: SetLine | None) -> SetOut | None:
@@ -125,7 +133,15 @@ def _rebuild(block: Block, template: Template) -> tuple[list[SavedLift], Program
             )
     lifts = [_reresolve(lift, template) for lift in saved]
     inputs = [
-        LiftInput(lift.exercise, lift.one_rm, lift.body_weight, lift.bar_weight, lift.bar_label) for lift in lifts
+        LiftInput(
+            lift.exercise,
+            lift.one_rm,
+            lift.body_weight,
+            lift.bar_weight,
+            lift.bar_label,
+            tuple(bar.to_core() for bar in lift.extra_bars),
+        )
+        for lift in lifts
     ]
     return lifts, build_program(inputs, weeks=block.weeks, template=template)
 

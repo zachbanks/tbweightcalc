@@ -9,7 +9,7 @@ from __future__ import annotations
 import dataclasses
 from typing import Any
 
-from .program import LiftWeek, Program, SetLine, Week
+from .program import BarSets, LiftWeek, Program, SetLine, Week
 
 
 def program_to_dict(program: Program) -> dict[str, Any]:
@@ -33,6 +33,16 @@ def _lift(data: dict[str, Any]) -> LiftWeek:
         exercise=data["exercise"],
         one_rm=data["one_rm"],
         body_weight=data["body_weight"],
+        bar_weight=data["bar_weight"],
+        bar_label=data["bar_label"],
+        sets=tuple(SetLine(**s) for s in data["sets"]),
+        # Snapshots from before bar options have no "alternates".
+        alternates=tuple(_bar_sets(b) for b in data.get("alternates", [])),
+    )
+
+
+def _bar_sets(data: dict[str, Any]) -> BarSets:
+    return BarSets(
         bar_weight=data["bar_weight"],
         bar_label=data["bar_label"],
         sets=tuple(SetLine(**s) for s in data["sets"]),

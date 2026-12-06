@@ -7,21 +7,26 @@ import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, Sele
 import type { Bar } from '@/features/bars/queries'
 import { formatWeight } from '@/lib/lifts'
 
-import { type LiftEntry, STANDARD_BAR } from './request'
+import { type BarChoice, STANDARD_BAR } from './request'
 
 const STANDARD = 'standard'
 const OTHER = 'other'
 
 interface Props {
   id: string
+  /** The bar's accessible name, e.g. "Squat bar" or "Squat bar 2"; its weight field adds " weight". */
   name: string
-  entry: LiftEntry
+  /** The visible label: "Bar", or "Bar 2" for a bar option. */
+  label?: string
+  entry: BarChoice
   bars: Bar[]
-  onChange: (patch: Partial<LiftEntry>) => void
+  onChange: (patch: Partial<BarChoice>) => void
+  /** Extra controls after the picker, e.g. a remove button. */
+  children?: React.ReactNode
 }
 
 /** Standard bar, a named bar, or any other weight. */
-export function BarPicker({ id, name, entry, bars, onChange }: Props) {
+export function BarPicker({ id, name, label = 'Bar', entry, bars, onChange, children }: Props) {
   const named = bars.find((bar) => bar.name === entry.barLabel)
   const [other, setOther] = useState(!named && entry.barWeight !== String(STANDARD_BAR))
   const value = named ? `bar:${String(named.id)}` : other ? OTHER : STANDARD
@@ -39,15 +44,11 @@ export function BarPicker({ id, name, entry, bars, onChange }: Props) {
   return (
     <div className="flex flex-col gap-1">
       <Label htmlFor={`${id}-bar`} className="text-xs text-muted-foreground">
-        Bar
+        {label}
       </Label>
       <div className="flex flex-wrap gap-2">
         <Select value={value} onValueChange={pick}>
-          <SelectTrigger
-            id={`${id}-bar`}
-            aria-label={`${name} bar`}
-            className="h-11 min-w-36 flex-1 data-[size=default]:h-11"
-          >
+          <SelectTrigger id={`${id}-bar`} aria-label={name} className="h-11 min-w-36 flex-1 data-[size=default]:h-11">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -73,8 +74,8 @@ export function BarPicker({ id, name, entry, bars, onChange }: Props) {
         </Select>
         {other && (
           <WeightInput
-            aria-label={`${name} bar weight`}
-            name={`${name} bar weight`}
+            aria-label={`${name} weight`}
+            name={`${name} weight`}
             min={0}
             fallback={STANDARD_BAR}
             value={entry.barWeight}
@@ -84,6 +85,7 @@ export function BarPicker({ id, name, entry, bars, onChange }: Props) {
             className="min-w-40 flex-1"
           />
         )}
+        {children}
       </div>
     </div>
   )

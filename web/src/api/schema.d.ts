@@ -498,6 +498,19 @@ export interface components {
             /** Weight */
             weight: number;
         };
+        /**
+         * BarOption
+         * @description One more bar a lift can be done on (a bar option), for example an axle when the gym has one.
+         */
+        BarOption: {
+            /**
+             * Bar Weight
+             * @default 45
+             */
+            bar_weight?: number;
+            /** Bar Label */
+            bar_label?: string | null;
+        };
         /** BarOut */
         BarOut: {
             /** Id */
@@ -506,6 +519,15 @@ export interface components {
             name: string;
             /** Weight */
             weight: number;
+        };
+        /** BarSetsOut */
+        BarSetsOut: {
+            /** Bar Weight */
+            bar_weight: number;
+            /** Bar Label */
+            bar_label: string | null;
+            /** Sets */
+            sets: components["schemas"]["SetOut"][];
         };
         /**
          * BlockIn
@@ -840,6 +862,11 @@ export interface components {
             bar_weight?: number;
             /** Bar Label */
             bar_label?: string | null;
+            /**
+             * Extra Bars
+             * @description More bars to show the sets for
+             */
+            extra_bars?: components["schemas"]["BarOption"][];
         };
         /** LiftInfo */
         LiftInfo: {
@@ -887,6 +914,11 @@ export interface components {
             exercise: string;
             /** One Rm */
             one_rm: number;
+            /**
+             * Bars
+             * @description The bars' names, when the lift has bar options
+             */
+            bars?: string[];
         };
         /** LiftWeekOut */
         LiftWeekOut: {
@@ -902,6 +934,11 @@ export interface components {
             bar_label: string | null;
             /** Sets */
             sets: components["schemas"]["SetOut"][];
+            /**
+             * Alternates
+             * @description The sets on each bar option
+             */
+            alternates?: components["schemas"]["BarSetsOut"][];
         };
         /** LiftsOut */
         LiftsOut: {
@@ -1187,6 +1224,8 @@ export interface components {
             bar_weight?: number;
             /** Bar Label */
             bar_label?: string | null;
+            /** Extra Bars */
+            extra_bars?: components["schemas"]["BarOption"][];
         };
         /**
          * SetChange

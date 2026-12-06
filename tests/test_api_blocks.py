@@ -43,6 +43,7 @@ def test_create_stores_inputs_and_a_program_snapshot(client: TestClient) -> None
         "body_weight": None,
         "bar_weight": 45,
         "bar_label": None,
+        "extra_bars": [],
     }
     assert len(block["program"]["weeks"]) == 6
     expected = build_program([LiftInput("squat", 368), LiftInput("weighted pullup", 270, body_weight=200)])
@@ -56,7 +57,10 @@ def test_list_is_newest_first_with_a_summary(client: TestClient) -> None:
     blocks = client.get(BLOCKS).json()
 
     assert [b["title"] for b in blocks] == ["New", "Old"]
-    assert blocks[0]["lifts"] == [{"exercise": "squat", "one_rm": 368}, {"exercise": "weighted pullup", "one_rm": 270}]
+    assert blocks[0]["lifts"] == [
+        {"exercise": "squat", "one_rm": 368, "bars": []},
+        {"exercise": "weighted pullup", "one_rm": 270, "bars": []},
+    ]
     assert "program" not in blocks[0]
 
 
