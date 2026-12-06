@@ -12,9 +12,14 @@ type SetLine = components['schemas']['SetOut']
 export function WeekCard({ week }: { week: Week }) {
   return (
     <Card data-testid={`week-${week.number}`} className="gap-3 overflow-hidden pt-0">
-      <CardHeader className="flex flex-row items-center justify-between border-b bg-muted/60 py-2.5">
-        <CardTitle className="text-xl font-bold tracking-[0.06em]">Week {week.number}</CardTitle>
-        <Badge className="rounded-sm px-2 font-mono text-sm font-semibold">{week.percent}%</Badge>
+      <CardHeader
+        data-slot="week-header"
+        className="flex flex-row items-center justify-between bg-week py-3 text-week-foreground"
+      >
+        <CardTitle className="text-2xl font-bold tracking-[0.08em]">Week {week.number}</CardTitle>
+        <Badge className="rounded-sm bg-week-foreground px-2 font-mono text-base font-bold text-week">
+          {week.percent}%
+        </Badge>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {week.lifts.map((lift, index) => (
