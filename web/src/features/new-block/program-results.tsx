@@ -29,7 +29,7 @@ export function ProgramResults({ program, pending, hasInput, error, actions, hea
         <h2 className="text-xl font-bold">{heading}</h2>
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">{actions}</div>
       </div>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-4">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-6">
         {program.weeks.map((week) => (
           <WeekCard key={week.number} week={week} />
         ))}
