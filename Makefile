@@ -53,11 +53,16 @@ check: lint typecheck test
 pytest: test
 
 # -------------------------
-# Build wheel + sdist
+# Build wheel + sdist, with the web app inside (needs pnpm)
 # -------------------------
 .PHONY: build
 build: venv
-	$(UV) build
+	./scripts/build_dist.sh
+
+# Install the built wheel in a clean environment and smoke test `tbcalc serve`
+.PHONY: smoke-wheel
+smoke-wheel: build
+	./scripts/smoke_wheel.sh
 
 # -------------------------
 # Install built wheel via pipx
@@ -79,7 +84,7 @@ uninstall:
 # -------------------------
 .PHONY: clean
 clean:
-	rm -rf $(DIST_DIR) build *.egg-info
+	rm -rf $(DIST_DIR) build *.egg-info tbweightcalc/webapp
 
 # -------------------------
 # Full rebuild + pipx install (packaged mode)

@@ -3,8 +3,8 @@
     python -m tbweightcalc.api.backup -         # backup to stdout
     python -m tbweightcalc.api.backup out.db    # backup to a file
 
-The database is the one the app uses: ``tbweightcalc.paths.database_path()``. Inside the container
-DATA_DIR=/data.
+The database is the one the app uses: ``tbweightcalc.paths.database_path()`` (TBCALC_DATA_DIR or
+DATA_DIR, else the OS data folder). Inside the container DATA_DIR=/data.
 """
 
 from __future__ import annotations

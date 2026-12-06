@@ -34,6 +34,8 @@ from .db import make_engine, migrate
 from .log_config import configure_logging, request_id_middleware
 
 API_PREFIX = "/api/v1"
+# The built web app inside an installed wheel (scripts/build_dist.sh copies it in).
+BUNDLED_WEB_DIST = Path(__file__).resolve().parent.parent / "webapp"
 
 
 def create_app(
@@ -45,8 +47,8 @@ def create_app(
 ) -> FastAPI:
     """Build the app.
 
-    ``web_dist`` (or WEB_DIST) is the built web app to serve at /. ``database_path``
-    (default: ``tbweightcalc.paths.database_path()``) is the SQLite file; it is migrated on startup.
+    ``web_dist`` (or WEB_DIST, else the web app bundled in the package) is the built web app to serve at /.
+    ``database_path`` (default: ``tbweightcalc.paths.database_path()``) is the SQLite file; it is migrated on startup.
     ``auth_mode`` (or AUTH_MODE, default single) and ``trusted_proxies`` (or TRUSTED_PROXIES,
     comma-separated IPs/CIDRs) select who the caller is; see ``auth``. LOG_LEVEL (default INFO) and
     LOG_FORMAT (text or json, default text) set up logging; see ``log_config``. Bad values raise ValueError.
@@ -83,10 +85,18 @@ def create_app(
     app.middleware("http")(request_id_middleware)
     app.include_router(_api_router(), prefix=API_PREFIX)
 
-    dist = web_dist or (Path(os.environ["WEB_DIST"]) if os.environ.get("WEB_DIST") else None)
-    if dist and dist.is_dir():
+    dist = _web_dist(web_dist)
+    if dist.is_dir():
         _mount_web(app, dist)
     return app
+
+
+def _web_dist(option: Path | None) -> Path:
+    """The web app to serve: ``option``, then WEB_DIST, then the one bundled in the wheel."""
+    if option:
+        return option
+    env = os.environ.get("WEB_DIST")
+    return Path(env) if env else BUNDLED_WEB_DIST
 
 
 def _api_router() -> APIRouter:

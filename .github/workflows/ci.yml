@@ -43,3 +43,24 @@ jobs:
         run: uv run --locked pytest -q
       - name: Build
         run: uv build
+
+  wheel:
+    name: Installed wheel runs tbcalc serve
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - name: Build wheel with the web app
+        run: scripts/build_dist.sh
+      - name: Install in a clean environment and smoke test
+        run: scripts/smoke_wheel.sh
