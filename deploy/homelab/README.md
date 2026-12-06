@@ -13,6 +13,10 @@ shows it automatically. The app is only on the tailnet, at
 | `backup.sh` | `deploy/homelab/backup.sh` |
 | `.env` | `.env.example`, edited on the server |
 
+Do not add an `AllowFunnel` key to `serve.json`, even set to `false`. Any
+`AllowFunnel` entry makes Tailscale publish a public DNS record for the
+node. iPhones then reach the Funnel relay instead of the tailnet, and fail.
+
 Dockge edits `compose.yaml`; `docker compose` (also under Dockge) reads
 `COMPOSE_FILE=compose.yaml:compose.tailscale.yaml` from `.env`, so every
 start uses the overlay.
