@@ -74,19 +74,58 @@ test('a week picked offline is saved when back online', async ({ page, context }
   await expect.poll(() => storedWeek(page, id)).toBe(2)
 })
 
-test('focus on one Lift', async ({ page }, testInfo) => {
-  await showBlock(page, `Focus ${testInfo.project.name} ${String(Date.now())}`)
+test('focus on one Lift, step to the next, and go back', async ({ page }, testInfo) => {
+  const saved = await page.request.post('/api/v1/blocks', {
+    data: {
+      title: `Focus ${testInfo.project.name} ${String(Date.now())}`,
+      lifts: [
+        { exercise: 'squat', one_rm_input: '400', extra_bars: [{ bar_weight: 25, bar_label: 'Axle Bar' }] },
+        { exercise: 'deadlift', one_rm_input: '450' },
+      ],
+    },
+  })
+  const { id } = (await saved.json()) as { id: number }
+  await page.route('**/api/v1/blocks/current', async (route) => {
+    const response = await route.fetch({
+      url: route
+        .request()
+        .url()
+        .replace(/current$/, String(id)),
+    })
+    await route.fulfill({ response })
+  })
   await page.goto('/')
+  // The list shows the sets on each Bar.
+  await expect(page.getByRole('region', { name: 'Squat' }).getByRole('list', { name: 'Axle Bar' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Focus Squat' }).click()
   const focus = page.getByRole('dialog')
   await expect(focus.getByRole('heading', { name: 'Squat' })).toBeVisible()
   await expect(focus).toContainText('Week 1')
-  await expect(focus.getByRole('list', { name: 'Squat sets' })).toContainText('lb')
   await expect(page).toHaveURL(/\?lift=squat$/)
+  await expect(focus.getByRole('button', { name: 'Previous lift' })).toBeDisabled()
+
+  // The Bar toggle shows one Bar at a time.
+  const sets = focus.getByRole('list', { name: 'Squat sets' })
+  await expect(sets.locator('li').first()).toContainText('45 lb')
+  await focus.getByRole('radio', { name: 'Axle Bar' }).click()
+  await expect(sets.locator('li').first()).toContainText('25 lb')
+
+  await focus.getByRole('button', { name: 'Next lift' }).click()
+  await expect(focus.getByRole('heading', { name: 'Deadlift' })).toBeVisible()
+  await expect(page).toHaveURL(/\?lift=deadlift$/)
+  await expect(focus.getByRole('button', { name: 'Next lift' })).toBeDisabled()
+
+  await page.reload()
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Deadlift' })).toBeVisible()
 
   await page.keyboard.press('Escape')
-  await expect(focus).toHaveCount(0)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page).not.toHaveURL(/lift=/)
+
+  await page.getByRole('button', { name: 'Focus Squat' }).click()
+  await page.goBack()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page).not.toHaveURL(/lift=/)
 })
 
@@ -108,4 +147,26 @@ test('make a Block current from its details', async ({ page }, testInfo) => {
   await page.getByRole('button', { name: 'Make current' }).click()
   expect((await made).status()).toBe(204)
   await expect(page.getByText('This is now the Current Block')).toBeVisible()
+})
+
+test('the Blocks list marks the Current Block', async ({ page }, testInfo) => {
+  const title = `Badge ${testInfo.project.name} ${String(Date.now())}`
+  const saved = await page.request.post('/api/v1/blocks', {
+    data: { title, lifts: [{ exercise: 'squat', one_rm_input: '400' }] },
+  })
+  const { id } = (await saved.json()) as { id: number }
+  // Pin the flag to this Block in the response, since other tests move it.
+  await page.route('**/api/v1/blocks', async (route) => {
+    const response = await route.fetch()
+    const blocks = (await response.json()) as { id: number }[]
+    await route.fulfill({ response, json: blocks.map((b) => ({ ...b, is_current: b.id === id })) })
+  })
+  await page.goto('/blocks')
+
+  await expect(
+    page.getByRole('listitem').filter({ hasText: title }).getByText('Current', { exact: true }),
+  ).toBeVisible()
+  await expect(page.getByRole('main').getByText('Current', { exact: true })).toHaveCount(1)
+  await page.getByRole('link', { name: 'New Block' }).click()
+  await expect(page).toHaveURL(/\/new$/)
 })

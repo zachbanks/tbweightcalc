@@ -1,6 +1,6 @@
 import { CalendarDays, ChevronRight, Dumbbell, Maximize2, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 
 import type { components } from '@/api/schema'
 
@@ -40,15 +40,10 @@ function CurrentBlock({ block }: { block: BlockOut }) {
   const weeks = block.program.weeks.map((w) => w.number)
   const [week, changeWeek] = useWeek(block, weeks)
   const swipe = useSwipeWeeks(weeks, week, changeWeek)
-  const [search, setSearch] = useSearchParams()
+  const { lift: focused, focus } = useFocusParam()
 
   const shown = block.program.weeks.find((w) => w.number === week) ?? block.program.weeks[0]
   if (!shown) return null
-
-  const focused = search.get('lift')
-  function focus(exercise: string | null) {
-    setSearch(exercise ? { lift: exercise } : {}, { replace: exercise === null })
-  }
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
@@ -71,16 +66,30 @@ function CurrentBlock({ block }: { block: BlockOut }) {
 
       {week === weeks.at(-1) && <LastWeekCard block={block} />}
 
-      <FocusView
-        lift={shown.lifts.find((l) => l.exercise === focused)}
-        week={week}
-        percent={shown.percent}
-        onClose={() => {
-          focus(null)
-        }}
-      />
+      <FocusView lifts={shown.lifts} focused={focused} week={week} percent={shown.percent} onFocus={focus} />
     </div>
   )
+}
+
+/**
+ * The focused Lift lives in the ``lift`` search param (#82 C14), so a reload keeps it. Opening adds one
+ * history entry and switching Lifts replaces it, so Back (or the phone's back gesture) closes the view.
+ */
+function useFocusParam() {
+  const [search, setSearch] = useSearchParams()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const lift = search.get('lift')
+  function focus(exercise: string | null) {
+    const opened = (location.state as { focusOpened?: boolean } | null)?.focusOpened === true
+    if (exercise === null) {
+      if (opened) void navigate(-1)
+      else setSearch({}, { replace: true })
+      return
+    }
+    setSearch({ lift: exercise }, { replace: lift !== null, state: { focusOpened: lift === null || opened } })
+  }
+  return { lift, focus }
 }
 
 function LastWeekCard({ block }: { block: BlockOut }) {
