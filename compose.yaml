@@ -13,6 +13,8 @@ services:
     environment:
       AUTH_MODE: ${AUTH_MODE:-single}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1,::1}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LOG_FORMAT: ${LOG_FORMAT:-json}
     ports:
       - "${TBCALC_PORT:-8000}:8000"
     volumes:

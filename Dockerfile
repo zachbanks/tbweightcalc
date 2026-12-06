@@ -50,6 +50,7 @@ ENV PATH=/opt/venv/bin:$PATH \
     DATA_DIR=/data \
     WEB_DIST=/app/web \
     AUTH_MODE=single \
+    LOG_FORMAT=json \
     TRUSTED_PROXIES=127.0.0.1 \
     UVICORN_HOST=0.0.0.0
 

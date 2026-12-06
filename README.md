@@ -215,6 +215,14 @@ or tailnet can open `http://<this-mac>:5173`. API docs: `/api/v1/docs`.
 | `WEB_DIST` | unset | Built web app to serve at `/` |
 | `AUTH_MODE` | `single` | `single`: one local user, no sign-in. `tailscale`: the user comes from the `Tailscale-User-Login` and `Tailscale-User-Name` headers that `tailscale serve` adds |
 | `TRUSTED_PROXIES` | `127.0.0.1,::1` | `tailscale` mode only: comma-separated IPs or CIDRs of the proxy (the Tailscale sidecar) allowed to send identity headers |
+| `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL` |
+| `LOG_FORMAT` | `text` | `text` (key=value lines) or `json` (one JSON object per line). The Docker image uses `json` |
+
+Logs go to stdout. Each line has an event name and a request ID; the
+`X-Request-ID` response header holds the same ID, and a client can send its own
+(letters, digits, `.`, `_`, `-`; up to 64). The web app sends its warnings and
+errors to `/api/v1/client-logs`, so they show in the same log. Logs hold IDs
+and event names only: never weights, bodyweight, titles, logins or secrets.
 
 In `tailscale` mode the identity headers count only when the direct peer
 address is in `TRUSTED_PROXIES` (`X-Forwarded-For` is ignored). Any other
@@ -256,6 +264,8 @@ docker compose -f compose.yaml -f compose.tailscale.yaml up -d
 | `TBCALC_PORT` | `8000` | Host port (not used with the Tailscale overlay) |
 | `AUTH_MODE` | `single` | `single` (one user, no login) or `tailscale` (user from Tailscale headers) |
 | `TRUSTED_PROXIES` | `127.0.0.1,::1` | IPs/CIDRs allowed to send Tailscale identity headers |
+| `LOG_LEVEL` | `INFO` | Log level; `DEBUG` for more detail |
+| `LOG_FORMAT` | `json` | `json` or `text` log lines (`docker compose logs`) |
 | `TS_AUTHKEY` | — | Tailscale auth key (overlay only; never commit it) |
 | `TS_HOSTNAME` | `tbcalc` | Machine name on the tailnet (overlay only) |
 
