@@ -162,6 +162,118 @@
         }
       }
     },
+    "/api/v1/blocks/current": {
+      "get": {
+        "tags": [
+          "blocks"
+        ],
+        "summary": "Get Current Block",
+        "description": "The Current Block; else the Block with the latest start date; else null when there are no Blocks.",
+        "operationId": "getCurrentBlock",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/BlockOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Getcurrentblock"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/blocks/{block_id}/current": {
+      "put": {
+        "tags": [
+          "blocks"
+        ],
+        "summary": "Make Block Current",
+        "description": "Make the Block the Current Block. Clears the flag on the user's other Blocks.",
+        "operationId": "makeBlockCurrent",
+        "parameters": [
+          {
+            "name": "block_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Block Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/blocks/{block_id}/week": {
+      "put": {
+        "tags": [
+          "blocks"
+        ],
+        "summary": "Set Current Week",
+        "description": "Set the Block's Current Week. The week must be one of the Block's Weeks (422 otherwise).",
+        "operationId": "setCurrentWeek",
+        "parameters": [
+          {
+            "name": "block_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Block Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CurrentWeekIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/blocks/{block_id}": {
       "get": {
         "tags": [
@@ -1431,6 +1543,41 @@
         }
       }
     },
+    "/api/v1/client-logs": {
+      "post": {
+        "tags": [
+          "logs"
+        ],
+        "summary": "Post Client Logs",
+        "description": "Write each entry to the ``tbweightcalc.client`` logger at its level.",
+        "operationId": "postClientLogs",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientLogsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "summary": "Health",
@@ -1700,6 +1847,23 @@
           },
           "program": {
             "$ref": "#/components/schemas/ProgramOut"
+          },
+          "is_current": {
+            "type": "boolean",
+            "title": "Is Current",
+            "description": "True for the Current Block"
+          },
+          "current_week": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Week",
+            "description": "The Week the lifter is on; null means the Block's first Week"
           }
         },
         "type": "object",
@@ -1714,7 +1878,9 @@
           "core_version",
           "weeks",
           "lifts",
-          "program"
+          "program",
+          "is_current",
+          "current_week"
         ],
         "title": "BlockOut"
       },
@@ -1744,6 +1910,11 @@
             },
             "type": "array",
             "title": "Lifts"
+          },
+          "is_current": {
+            "type": "boolean",
+            "title": "Is Current",
+            "description": "True for the Current Block"
           }
         },
         "type": "object",
@@ -1752,7 +1923,8 @@
           "title",
           "start_date",
           "created_at",
-          "lifts"
+          "lifts",
+          "is_current"
         ],
         "title": "BlockSummary"
       },
@@ -1851,6 +2023,91 @@
           "lifts"
         ],
         "title": "CalculateIn"
+      },
+      "ClientLogEntry": {
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "warn",
+              "error"
+            ],
+            "title": "Level"
+          },
+          "event": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.]{1,80}$",
+            "title": "Event",
+            "description": "Dotted event name, for example week.sync_failed"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Message",
+            "default": ""
+          },
+          "context": {
+            "patternProperties": {
+              "^[a-z0-9_]{1,40}$": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  }
+                ]
+              }
+            },
+            "type": "object",
+            "maxProperties": 20,
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "event"
+        ],
+        "title": "ClientLogEntry"
+      },
+      "ClientLogsIn": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ClientLogEntry"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Entries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entries"
+        ],
+        "title": "ClientLogsIn"
+      },
+      "CurrentWeekIn": {
+        "properties": {
+          "week": {
+            "type": "integer",
+            "title": "Week",
+            "description": "One of the Block's Weeks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "week"
+        ],
+        "title": "CurrentWeekIn"
       },
       "ExerciseIn": {
         "properties": {

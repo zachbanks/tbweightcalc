@@ -28,6 +28,17 @@ _Avoid_: cycle, session (the old CLI name), program (for a saved one)
 One week of a **Block**, with a fixed percentage of the 1RM, for example
 "WEEK 3 - 90%".
 
+**Current Block**:
+The **Block** the Current view shows. Saving a Block makes it the Current
+Block; "Make current" on another Block moves it. One per user. With none
+marked, the Block with the latest start date stands in.
+_Avoid_: active block, today's workout
+
+**Current Week**:
+The **Week** of a **Block** the lifter is on: the Week viewed last. Each Block
+keeps its own. The lifter moves it by hand; calendar dates do not set it.
+_Avoid_: today, session
+
 **Lift**:
 An exercise the **Template** knows, for example squat, bench press, deadlift
 or weighted pull-up.

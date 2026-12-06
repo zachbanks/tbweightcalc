@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import date
 from importlib.metadata import version
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Response, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from ..core import MAX_STRENGTH, Template, build_program, program_from_dict, program_to_dict
@@ -17,10 +18,11 @@ from .history import record_block
 from .models import Block
 from .output import FILE_RESPONSES, file_response
 from .programs import program_out
-from .schemas import BlockIn, BlockOut, BlockSummary, LiftSummary, SavedLift, for_template
+from .schemas import BlockIn, BlockOut, BlockSummary, CurrentWeekIn, LiftSummary, SavedLift, for_template
 from .settings import OutputSettings, SettingsDep
 
 router = APIRouter(prefix="/blocks", tags=["blocks"])
+logger = logging.getLogger(__name__)
 
 
 def core_version() -> str:
@@ -32,7 +34,9 @@ def create_block(
     body: BlockIn, session: SessionDep, user: UserDep, settings: SettingsDep, template: TemplateDep
 ) -> BlockOut:
     block = add_block(session, user.id, for_template(body, template), settings, template)
+    make_current(session, block)
     session.commit()
+    logger.info("block.created", extra={"block_id": block.id, "lift_count": len(block.lifts)})
     return block_out(block, settings)
 
 
@@ -86,9 +90,49 @@ def list_blocks(session: SessionDep, user: UserDep) -> list[BlockSummary]:
                 LiftSummary(exercise=lift.exercise, one_rm=lift.one_rm, bars=lift.bar_names())
                 for lift in _saved_lifts(b)
             ],
+            is_current=b.is_current,
         )
         for b in blocks
     ]
+
+
+@router.get("/current", operation_id="getCurrentBlock")
+def get_current_block(session: SessionDep, user: UserDep, settings: SettingsDep) -> BlockOut | None:
+    """The Current Block; else the Block with the latest start date; else null when there are no Blocks."""
+    newest_first = (Block.is_current.desc(), Block.start_date.desc(), Block.id.desc())
+    block = session.scalars(select(Block).where(Block.user_id == user.id).order_by(*newest_first).limit(1)).first()
+    return block_out(block, settings) if block else None
+
+
+@router.put("/{block_id}/current", operation_id="makeBlockCurrent", status_code=status.HTTP_204_NO_CONTENT)
+def make_block_current(block_id: int, session: SessionDep, user: UserDep) -> Response:
+    """Make the Block the Current Block. Clears the flag on the user's other Blocks."""
+    make_current(session, owned_block(session, user, block_id))
+    session.commit()
+    logger.info("block.made_current", extra={"block_id": block_id})
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put("/{block_id}/week", operation_id="setCurrentWeek", status_code=status.HTTP_204_NO_CONTENT)
+def set_current_week(block_id: int, body: CurrentWeekIn, session: SessionDep, user: UserDep) -> Response:
+    """Set the Block's Current Week. The week must be one of the Block's Weeks (422 otherwise)."""
+    block = owned_block(session, user, block_id)
+    weeks = block.weeks or list(MAX_STRENGTH.weeks)
+    if body.week not in weeks:
+        logger.info("block.week_rejected", extra={"block_id": block_id, "week": body.week})
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"Week must be one of {weeks} for this Block, got {body.week}"
+        )
+    block.current_week = body.week
+    session.commit()
+    logger.info("block.week_set", extra={"block_id": block_id, "week": body.week})
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+def make_current(session: Session, block: Block) -> None:
+    """Flag ``block`` as the Current Block and clear the user's others. The caller commits."""
+    session.execute(update(Block).where(Block.user_id == block.user_id, Block.id != block.id).values(is_current=False))
+    block.is_current = True
 
 
 @router.get("/{block_id}", operation_id="getBlock")
@@ -113,6 +157,7 @@ def export_block(
 def delete_block(block_id: int, session: SessionDep, user: UserDep) -> Response:
     session.delete(owned_block(session, user, block_id))
     session.commit()
+    logger.info("block.deleted", extra={"block_id": block_id})
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -137,6 +182,8 @@ def block_out(block: Block, settings: OutputSettings) -> BlockOut:
         weeks=block.weeks,
         lifts=_saved_lifts(block),
         program=program_out(program, block.title, settings.formatting()),
+        is_current=block.is_current,
+        current_week=block.current_week,
     )
 
 
