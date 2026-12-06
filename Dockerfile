@@ -69,4 +69,6 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
 # --no-proxy-headers: uvicorn would otherwise replace the peer address with
 # X-Forwarded-For for requests from 127.0.0.1. AUTH_MODE=tailscale must see
 # the real peer (tailscale serve on loopback) to trust the identity headers.
-CMD ["uvicorn", "tbweightcalc.api:create_app", "--factory", "--port", "8000", "--no-proxy-headers"]
+# --no-access-log: the app logs one JSON http.request line per request, with the
+# route template (no IDs) and the request ID, so uvicorn's text line is a duplicate.
+CMD ["uvicorn", "tbweightcalc.api:create_app", "--factory", "--port", "8000", "--no-proxy-headers", "--no-access-log"]

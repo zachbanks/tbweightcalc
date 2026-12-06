@@ -1,4 +1,4 @@
-import { ChevronRight, GitCompare, LayoutList } from 'lucide-react'
+import { ChevronRight, GitCompare, LayoutList, Plus } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { Badge } from '@/components/ui/badge'
@@ -16,13 +16,20 @@ export function BlocksScreen() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">Blocks</h1>
-        {(blocks.data?.length ?? 0) >= 2 && (
-          <Button asChild variant="outline" className="h-11 gap-2">
-            <Link to="/blocks/compare">
-              <GitCompare /> Compare
+        <div className="flex gap-2">
+          {(blocks.data?.length ?? 0) >= 2 && (
+            <Button asChild variant="outline" className="h-11 gap-2">
+              <Link to="/blocks/compare">
+                <GitCompare /> Compare
+              </Link>
+            </Button>
+          )}
+          <Button asChild className="h-11 gap-2">
+            <Link to="/new">
+              <Plus /> New Block
             </Link>
           </Button>
-        )}
+        </div>
       </div>
       {blocks.isError && <p className="text-destructive">{blocks.error.message}</p>}
       {blocks.data?.length === 0 && (
@@ -30,7 +37,7 @@ export function BlocksScreen() {
           <LayoutList className="size-8 text-muted-foreground" />
           <p className="text-muted-foreground">No saved Blocks yet.</p>
           <Button asChild className="h-11">
-            <Link to="/">Start a New Block</Link>
+            <Link to="/new">Start a New Block</Link>
           </Button>
         </Card>
       )}
@@ -43,7 +50,10 @@ export function BlocksScreen() {
             >
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="truncate font-semibold">{block.title}</span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="truncate font-semibold">{block.title}</span>
+                    {block.is_current && <Badge className="shrink-0">Current</Badge>}
+                  </span>
                   <span className="shrink-0 text-sm text-muted-foreground">{formatDate(block.start_date)}</span>
                 </div>
                 <div className="flex flex-wrap gap-1">

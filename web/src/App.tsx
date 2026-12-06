@@ -14,6 +14,7 @@ import { BlocksScreen } from '@/features/blocks/blocks-screen'
 import { HistoryScreen } from '@/features/history/history-screen'
 import { SaveBlockButton } from '@/features/blocks/save-block-button'
 import { CompareScreen } from '@/features/compare/compare-screen'
+import { CurrentScreen } from '@/features/current/current-screen'
 import { NewBlockScreen } from '@/features/new-block/new-block-screen'
 import { SettingsScreen } from '@/features/settings/settings-screen'
 import { NextBlockScreen } from '@/features/next-block/next-block-screen'
@@ -31,8 +32,9 @@ export default function App() {
           <AppShell>
             <RouteErrorBoundary>
               <Routes>
+                <Route path="/" element={<CurrentScreen />} />
                 <Route
-                  path="/"
+                  path="/new"
                   element={<NewBlockScreen actions={({ request }) => <SaveBlockButton request={request} />} />}
                 />
                 <Route path="/blocks" element={<BlocksScreen />} />

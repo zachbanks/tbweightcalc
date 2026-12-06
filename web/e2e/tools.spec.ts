@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 test('Tools is in the nav', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/new')
 
   await page.getByRole('link', { name: 'Tools' }).first().click()
 

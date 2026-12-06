@@ -30,7 +30,7 @@ test('add a lift and a preset, then save a Block with them', async ({ page }, te
   await page.getByRole('button', { name: 'Add preset' }).click()
   await expect(page.getByRole('list', { name: 'Your presets' })).toContainText(`${press}, ${dip}`)
 
-  await page.goto('/')
+  await page.goto('/new')
   await page.getByRole('radio', { name: preset }).click()
   await page.getByLabel(`${press} 1RM`).fill('200')
   await page.getByLabel(`${dip} added weight`).fill('45')

@@ -6,7 +6,7 @@ test.skip(!process.env.SCREENSHOTS, 'set SCREENSHOTS=1 to capture')
 test('screenshots', async ({ page }, info) => {
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme })
-    await page.goto('/')
+    await page.goto('/new')
     await page.getByLabel('Squat 1RM').fill('455')
     await page.getByLabel('Bench Press 1RM').fill('250')
     await page.getByLabel('Deadlift 1RM').fill('300')

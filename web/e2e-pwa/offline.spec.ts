@@ -77,6 +77,36 @@ test('a saved Block and its PDF open offline, and writes are off', async ({ page
   await expect(page.getByRole('status').filter({ hasText: 'You are offline' })).toHaveCount(0)
 })
 
+test('the Current view opens offline and keeps a week change for later', async ({
+  page,
+  context,
+  request,
+}, testInfo) => {
+  const created = await request.post('/api/v1/blocks', {
+    data: { title: `Gym ${testInfo.project.name}`, lifts: [{ exercise: 'squat', one_rm: 455 }] },
+  })
+  const { id } = (await created.json()) as { id: number }
+  const storedWeek = async () =>
+    ((await (await request.get(`/api/v1/blocks/${String(id)}`)).json()) as { current_week: number | null }).current_week
+
+  await waitForServiceWorker(page)
+  await page.getByRole('button', { name: 'Next week' }).click()
+  await expect(page.getByRole('heading', { name: /Week 2/ })).toBeVisible()
+  await expect.poll(storedWeek).toBe(2)
+
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: /Week 2/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Next week' }).click()
+  await page.reload()
+  // The cached Block still says Week 2; the week picked offline wins.
+  await expect(page.getByRole('heading', { name: /Week 3/ })).toBeVisible()
+  expect(await storedWeek()).toBe(2)
+
+  await context.setOffline(false)
+  await expect.poll(storedWeek).toBe(3)
+})
+
 test('cached reads are purged when a different login signs in', async ({ page, request }) => {
   const { login } = (await (await request.get('/api/v1/me')).json()) as { login: string }
   const sentinel = '/api/v1/bars/cache-owner-sentinel'

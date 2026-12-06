@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { ProgramResults } from '@/features/new-block/program-results'
+import { MakeCurrentButton } from '@/features/current/make-current-button'
 import { NextBlockButton } from '@/features/next-block/next-block-button'
 import { OutputActions } from '@/features/output/output-actions'
 import { formatDate } from '@/lib/dates'
@@ -74,6 +75,7 @@ function BlockHeader({ block }: { block: BlockOut }) {
         <p className="label-caps text-muted-foreground">Starts {formatDate(block.start_date)}</p>
       </div>
       <div className="grid grid-cols-2 gap-2 *:w-full [&>*:last-child:nth-child(odd)]:col-span-2 sm:flex sm:flex-wrap sm:*:w-auto">
+        <MakeCurrentButton block={block} />
         <RegenerateBlockButton block={block} />
         <NextBlockButton block={block} />
         <Button asChild variant="outline" className="h-11 gap-2">

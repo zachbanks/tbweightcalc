@@ -105,6 +105,27 @@ Saved Blocks, 1RM history, and the tools:
 ![1RM history with a chart](docs/screenshots/history-desktop.png)
 ![Plate calculator and 1RM estimator](docs/screenshots/tools-desktop.png)
 
+## The Current view: your Block at the gym
+
+The app opens on the **Current** tab. It shows the Current Block at the week
+you are on.
+
+- Saving a Block makes it the Current Block. To go back to an older Block, open
+  it and tap **Make current**.
+- Step through the weeks with the arrows, the week numbers, or a swipe. The app
+  keeps the last week you viewed, per Block. It does not follow the calendar.
+- Tap **Focus** on a lift to see its sets in large type. A lift with bar
+  options shows a bar switch there.
+- A week change made offline is kept on the phone and sent when you are back
+  online.
+- The screen stays on while the Current view is open. Turn this off in
+  **Settings > This Device**.
+
+<p>
+  <img src="docs/screenshots/current-phone.png" alt="Week 2 of the Current Block on a phone" width="260">
+  <img src="docs/screenshots/focus-phone.png" alt="Squat in the focus view" width="260">
+</p>
+
 ## Bar options: one lift, more than one bar
 
 Some lifts change bar with the gym you train at: a Zercher squat on a standard

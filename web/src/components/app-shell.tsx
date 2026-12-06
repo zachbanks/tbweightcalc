@@ -1,4 +1,4 @@
-import { Dumbbell, History, LayoutList, Settings, Wrench } from 'lucide-react'
+import { CalendarCheck, Dumbbell, History, LayoutList, Settings, Wrench } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router'
 
@@ -7,7 +7,7 @@ import { useAbout } from '@/features/settings/queries'
 import { cn } from '@/lib/utils'
 
 const NAV = [
-  { label: 'New Block', icon: Dumbbell, to: '/', enabled: true },
+  { label: 'Current', icon: CalendarCheck, to: '/', enabled: true },
   { label: 'Blocks', icon: LayoutList, to: '/blocks', enabled: true },
   { label: 'History', icon: History, to: '/history', enabled: true },
   { label: 'Tools', icon: Wrench, to: '/tools', enabled: true },
@@ -80,7 +80,7 @@ function Brand() {
 
 interface NavItemProps {
   label: string
-  icon: typeof Dumbbell
+  icon: typeof CalendarCheck
   to: string
   enabled: boolean
   layout: 'row' | 'tab'

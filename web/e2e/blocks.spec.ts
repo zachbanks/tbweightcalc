@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 test('save a Block, find it in Blocks, reprint it, delete it', async ({ page }, testInfo) => {
   const title = `Test Block ${testInfo.project.name} ${String(Date.now())}`
-  await page.goto('/')
+  await page.goto('/new')
   await page.getByLabel('Squat 1RM').fill('400')
   await expect(page.getByTestId('week-6')).toBeVisible()
 
