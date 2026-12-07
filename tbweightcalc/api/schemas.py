@@ -305,6 +305,10 @@ class BlockOut(BaseModel):
     current_week: int | None = Field(description="The Week the lifter is on; null means the Block's first Week")
 
 
+class NextTitle(BaseModel):
+    title: str = Field(description="The title an untitled Block starting on that date gets now")
+
+
 class CurrentWeekIn(BaseModel):
     week: int = Field(description="One of the Block's Weeks")
 

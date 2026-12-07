@@ -162,6 +162,57 @@
         }
       }
     },
+    "/api/v1/blocks/next-title": {
+      "get": {
+        "tags": [
+          "blocks"
+        ],
+        "summary": "Get Next Title",
+        "description": "The name the title template gives a Block starting on ``start_date`` (default today).",
+        "operationId": "getNextBlockTitle",
+        "parameters": [
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NextTitle"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/blocks/current": {
       "get": {
         "tags": [
@@ -2900,6 +2951,20 @@
         ],
         "title": "MeOut"
       },
+      "NextTitle": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "The title an untitled Block starting on that date gets now"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "NextTitle"
+      },
       "OneRmEntryIn": {
         "properties": {
           "exercise": {
@@ -3209,7 +3274,7 @@
             "maxLength": 120,
             "minLength": 1,
             "title": "Title Template",
-            "description": "Title for an untitled Block or PDF; {date} becomes the date",
+            "description": "Title for an untitled Block or PDF; {date} becomes the date, {year} the start year, {n} the Block number (01, 02, ...; restarts each year with {year})",
             "default": "Tactical Barbell Max Strength: {date}"
           },
           "date_format": {

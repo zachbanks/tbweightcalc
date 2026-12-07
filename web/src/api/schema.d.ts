@@ -65,6 +65,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/blocks/next-title": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Next Title
+         * @description The name the title template gives a Block starting on ``start_date`` (default today).
+         */
+        get: operations["getNextBlockTitle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/blocks/current": {
         parameters: {
             query?: never;
@@ -1089,6 +1109,14 @@ export interface components {
              */
             auth_mode: "single" | "tailscale";
         };
+        /** NextTitle */
+        NextTitle: {
+            /**
+             * Title
+             * @description The title an untitled Block starting on that date gets now
+             */
+            title: string;
+        };
         /**
          * OneRmEntryIn
          * @description A manual 1RM entry.
@@ -1228,7 +1256,7 @@ export interface components {
             bar_indicator?: string;
             /**
              * Title Template
-             * @description Title for an untitled Block or PDF; {date} becomes the date
+             * @description Title for an untitled Block or PDF; {date} becomes the date, {year} the start year, {n} the Block number (01, 02, ...; restarts each year with {year})
              * @default Tactical Barbell Max Strength: {date}
              */
             title_template?: string;
@@ -1514,6 +1542,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BlockOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getNextBlockTitle: {
+        parameters: {
+            query?: {
+                start_date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NextTitle"];
                 };
             };
             /** @description Validation Error */

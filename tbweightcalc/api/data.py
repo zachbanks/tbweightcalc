@@ -46,7 +46,7 @@ from .exercises import (
 )
 from .models import Bar, Block, BodyweightEntry, CustomLiftPreset, Exercise, OneRmEntry, UserSettings
 from .schemas import TEMPLATE_CONTEXT, BarIn, BlockIn
-from .settings import OutputSettings, SettingsDep
+from .settings import OutputSettings, SettingsDep, user_titles
 
 router = APIRouter(tags=["data"])
 
@@ -284,7 +284,8 @@ def _import_cli(session: Session, user_id: int, body: dict[str, Any], settings: 
             report.errors.append(f"Session {name}: could not be read")
             continue
         start = block_in.start_date or date.today()
-        key = _block_key(block_title(block_in, start, settings), start.isoformat(), saved_lifts(block_in))
+        title = block_title(block_in, start, settings, user_titles(session, user_id))
+        key = _block_key(title, start.isoformat(), saved_lifts(block_in))
         if key in existing:  # checked before saving, so a duplicate records no history
             report.blocks.skipped += 1
             continue
