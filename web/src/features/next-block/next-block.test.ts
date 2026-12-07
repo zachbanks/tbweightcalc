@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   adjustOneRm,
   describeChanges,
+  loadedDraft,
   nextDraft,
   nextTitle,
   type PercentChanges,
@@ -31,6 +32,17 @@ describe('adjustOneRm', () => {
     expect(adjustOneRm(400, 5)).toBe(420)
     expect(adjustOneRm(300, -2.5)).toBe(293)
     expect(adjustOneRm(315, 2.5)).toBe(323)
+  })
+})
+
+describe('loadedDraft', () => {
+  it('copies the Block as is and keeps the generated name', () => {
+    const draft = loadedDraft({ ...block, title: 'Spring 9', weeks: [3] }, PRESETS)
+    expect(draft.exercises).toEqual(['squat', 'bench press', 'deadlift', 'weighted pullup'])
+    expect(draft.values.squat?.oneRm).toBe('400')
+    expect(draft.values.deadlift).toMatchObject({ oneRm: '500', barWeight: '25', barLabel: 'Axle Bar' })
+    expect(draft.week).toBe(3)
+    expect(draft).toMatchObject({ title: '', customName: false })
   })
 })
 

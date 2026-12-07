@@ -31,8 +31,9 @@ test('start the next Block from a saved one, then compare the two', async ({ pag
   await expect(page.getByLabel('Squat 1RM')).toHaveValue('420')
   await expect(page.getByLabel('Bench Press 1RM')).toHaveValue('270')
 
+  await page.getByLabel('Custom name').check()
+  await page.getByLabel('Name', { exact: true }).fill(second)
   await page.getByRole('button', { name: 'Save Block' }).click()
-  await page.getByRole('dialog').getByLabel('Title').fill(second)
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('heading', { name: second })).toBeVisible()
 

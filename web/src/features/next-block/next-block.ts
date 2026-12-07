@@ -61,8 +61,20 @@ export function nextDraft(
     exercises,
     values,
     title: nextTitle(block.title),
+    customName: nextTitle(block.title) !== '',
     week: weeks.length === 1 ? (weeks[0] as WeekChoice) : 'all',
   }
+}
+
+/** A New Block draft that copies the Block as is (no 1RM change); the new Block gets the generated name. */
+export function loadedDraft(
+  block: Pick<BlockOut, 'title' | 'weeks' | 'lifts'>,
+  presets: Preset[],
+  bodyweight: ReadonlySet<string> = PULLUP_ONLY,
+  bodyWeight?: number,
+): BlockDraft {
+  const draft = nextDraft(block, { all: 0, lifts: {} }, presets, bodyweight, bodyWeight)
+  return { ...draft, title: '', customName: false }
 }
 
 /** "Block 1" -> "Block 2". Other titles give '' so the start date names the new Block. */

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/api/client'
 import type { components } from '@/api/schema'
@@ -24,14 +24,33 @@ export function useBlocks() {
   })
 }
 
-export function useBlock(id: number) {
-  return useQuery({
+/** One Block; null when it no longer exists. */
+export function blockQuery(id: number) {
+  return queryOptions({
     queryKey: blockKeys.one(id),
     queryFn: async () => {
       const { data, response } = await api.GET('/api/v1/blocks/{block_id}', { params: { path: { block_id: id } } })
       if (response.status === 404) return null
       if (!data) throw new Error('Could not load the Block')
       return data
+    },
+  })
+}
+
+export function useBlock(id: number) {
+  return useQuery(blockQuery(id))
+}
+
+/** The name the title template gives an untitled Block starting on ``startDate`` (YYYY-MM-DD). */
+export function useNextTitle(startDate: string) {
+  return useQuery({
+    queryKey: [...blockKeys.all, 'next-title', startDate],
+    queryFn: async () => {
+      const { data } = await api.GET('/api/v1/blocks/next-title', {
+        params: { query: startDate ? { start_date: startDate } : {} },
+      })
+      if (!data) throw new Error('Could not load the next Block name')
+      return data.title
     },
   })
 }

@@ -42,6 +42,10 @@ describe('formatTitle', () => {
     ])
   })
 
+  it('fills {year} and {n} (a sample Block number) like the server', () => {
+    expect(formatTitle({ title_template: 'TB{year}-{n}', date_format: '%Y-%m-%d' }, '2026-01-21')).toBe('TB2026-01')
+  })
+
   it('leaves a template without {date} as is', () => {
     expect(formatTitle({ title_template: 'My Block', date_format: '%Y-%m-%d' }, '2026-01-21')).toBe('My Block')
   })

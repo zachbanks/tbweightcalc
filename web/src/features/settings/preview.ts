@@ -62,11 +62,18 @@ const MONTHS = [
   'December',
 ]
 
-/** The title template with {date} filled in, as the server does it (strftime). */
-export function formatTitle(settings: Pick<OutputSettings, 'title_template' | 'date_format'>, iso: string): string {
+/**
+ * The title template filled in as the server does it: {date} (strftime), {year}, and {n} as a sample
+ * Block number (the server counts the real one from your Blocks).
+ */
+export function formatTitle(
+  settings: Pick<OutputSettings, 'title_template' | 'date_format'>,
+  iso: string,
+  number = '01',
+): string {
   const [year = '', month = '01', day = '01'] = iso.split('-')
   const name = MONTHS[Number(month) - 1] ?? ''
   const codes: Record<string, string> = { Y: year, m: month, d: day, B: name, b: name.slice(0, 3) }
   const date = settings.date_format.replace(/%([YmdBb])/g, (_, code: string) => codes[code] ?? '')
-  return settings.title_template.replaceAll('{date}', date)
+  return settings.title_template.replaceAll('{date}', date).replaceAll('{year}', year).replaceAll('{n}', number)
 }

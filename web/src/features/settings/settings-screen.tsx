@@ -138,7 +138,7 @@ function OutputForm({ initial }: { initial: OutputSettings }) {
           <TextField
             id="title-template"
             label="Title template"
-            help="Names a Block or PDF that has no title. {date} becomes the date."
+            help="Names a new Block, unless you check Custom name. {date} becomes the date, {year} the year, {n} the Block number (01, 02, …; restarts each year when the template has {year}). Example: TB{year}-{n}."
             value={draft.title_template}
             onChange={(title_template) => set({ title_template })}
           />
