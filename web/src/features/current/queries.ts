@@ -63,6 +63,9 @@ export function useSetCurrentWeek() {
         block?.id === blockId ? { ...block, current_week: week } : block
       queryClient.setQueryData(currentKey, update)
       queryClient.setQueryData(blockKeys.one(blockId), update)
+      // Read the Block again so the service worker's cache holds the new week for an offline reload.
+      void queryClient.invalidateQueries({ queryKey: currentKey, refetchType: 'all' })
+      void queryClient.invalidateQueries({ queryKey: blockKeys.one(blockId), refetchType: 'all' })
     },
   })
 }

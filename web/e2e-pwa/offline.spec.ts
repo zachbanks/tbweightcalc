@@ -90,9 +90,14 @@ test('the Current view opens offline and keeps a week change for later', async (
     ((await (await request.get(`/api/v1/blocks/${String(id)}`)).json()) as { current_week: number | null }).current_week
 
   await waitForServiceWorker(page)
+  // After the save, the app reads the Current Block again; that read refreshes the offline cache.
+  const reread = page.waitForResponse(
+    (response) => response.url().endsWith('/api/v1/blocks/current') && response.request().method() === 'GET',
+  )
   await page.getByRole('button', { name: 'Next week' }).click()
   await expect(page.getByRole('heading', { name: /Week 2/ })).toBeVisible()
   await expect.poll(storedWeek).toBe(2)
+  await reread
 
   await context.setOffline(true)
   await page.reload()
