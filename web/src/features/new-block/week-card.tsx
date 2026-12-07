@@ -5,6 +5,8 @@ import { Separator } from '@/components/ui/separator'
 import { formatWeight, liftName } from '@/lib/lifts'
 import { cn } from '@/lib/utils'
 
+import { STANDARD_BAR } from './request'
+
 type Week = components['schemas']['WeekOut']
 type LiftWeek = components['schemas']['LiftWeekOut']
 type SetLine = components['schemas']['SetOut']
@@ -33,23 +35,48 @@ export function WeekCard({ week }: { week: Week }) {
   )
 }
 
+type BarSets = components['schemas']['BarSetsOut']
+
 function LiftBlock({ lift }: { lift: LiftWeek }) {
-  const bar = lift.bar_label ?? (lift.bar_weight === 45 ? null : `${formatWeight(lift.bar_weight)} bar`)
+  const alternates = lift.alternates ?? []
+  const bar = lift.bar_label ?? (lift.bar_weight === STANDARD_BAR ? null : `${formatWeight(lift.bar_weight)} bar`)
   return (
     <section aria-label={liftName(lift.exercise)}>
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="text-base font-semibold">{liftName(lift.exercise)}</h3>
         <span className="font-mono text-xs text-muted-foreground">
           1RM {formatWeight(lift.one_rm)}
-          {bar && ` · ${bar}`}
+          {bar && alternates.length === 0 && ` · ${bar}`}
         </span>
       </div>
-      <ol className="mt-1 grid grid-cols-[max-content_max-content_1fr] gap-y-0.5">
-        {lift.sets.map((set, i) => (
-          <SetRow key={i} set={set} />
-        ))}
-      </ol>
+      {alternates.length === 0 ? (
+        <SetList sets={lift.sets} />
+      ) : (
+        [lift, ...alternates].map((group, i) => <BarGroup key={i} group={group} />)
+      )}
     </section>
+  )
+}
+
+/** The sets on one bar of a lift with bar options, under the bar's name. */
+function BarGroup({ group }: { group: BarSets }) {
+  const name =
+    group.bar_label ?? (group.bar_weight === STANDARD_BAR ? 'Standard bar' : `${formatWeight(group.bar_weight)} bar`)
+  return (
+    <div className="mt-2">
+      <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{name}</p>
+      <SetList sets={group.sets} label={name} />
+    </div>
+  )
+}
+
+function SetList({ sets, label }: { sets: SetLine[]; label?: string }) {
+  return (
+    <ol aria-label={label} className="mt-1 grid grid-cols-[max-content_max-content_1fr] gap-y-0.5">
+      {sets.map((set, i) => (
+        <SetRow key={i} set={set} />
+      ))}
+    </ol>
   )
 }
 

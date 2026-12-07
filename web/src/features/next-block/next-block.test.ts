@@ -50,6 +50,17 @@ describe('nextDraft', () => {
     expect(draft.values.deadlift).toMatchObject({ oneRm: '500', barWeight: '25', barLabel: 'Axle Bar' })
   })
 
+  it('keeps the bar options of each lift', () => {
+    const withOptions = {
+      ...block,
+      lifts: [
+        { exercise: 'squat', one_rm: 400, bar_weight: 45, extra_bars: [{ bar_weight: 25, bar_label: 'Axle Bar' }] },
+      ],
+    }
+    const draft = nextDraft(withOptions, { all: 0, lifts: {} }, PRESETS)
+    expect(draft.values.squat?.extraBars).toEqual([{ barWeight: '25', barLabel: 'Axle Bar' }])
+  })
+
   it('changes the weighted pull-up total and keeps the bodyweight', () => {
     const draft = nextDraft(block, { all: 10, lifts: {} }, PRESETS)
     // 245 + 10% = 269.5, so 270 total: 70 added at 200 lb.

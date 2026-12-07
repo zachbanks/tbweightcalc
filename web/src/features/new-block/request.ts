@@ -2,6 +2,10 @@ import type { components } from '@/api/schema'
 
 export type CalculateRequest = components['schemas']['CalculateIn']
 type LiftRequest = components['schemas']['LiftIn']
+type BarOptionRequest = components['schemas']['BarOption']
+
+/** Most extra bars one lift can have (the API's limit). */
+export const MAX_BAR_OPTIONS = 3
 
 export const WEIGHTED_PULLUP = 'weighted pullup'
 export const STANDARD_BAR = 45
@@ -18,6 +22,12 @@ export function bodyweightLifts(lifts: readonly { exercise: string; kind: string
 
 export type WeekChoice = 'all' | 1 | 2 | 3 | 4 | 5 | 6
 
+/** A bar as typed in the form: its weight, and its name ('' for none). */
+export interface BarChoice {
+  barWeight: string
+  barLabel: string
+}
+
 /** One lift row as typed in the form (raw strings; the server reads the 1RM text). */
 export interface LiftEntry {
   exercise: string
@@ -28,6 +38,8 @@ export interface LiftEntry {
   barWeight: string
   /** Named bar shown in the lift heading; '' for none. */
   barLabel: string
+  /** More bars to show the sets for (bar options), e.g. an axle when the gym has one. */
+  extraBars?: BarChoice[]
 }
 
 export interface BlockOptions {
@@ -63,13 +75,26 @@ function toLiftRequest(entry: LiftEntry, isBodyweight: boolean): LiftRequest | n
     exercise: entry.exercise,
     one_rm_input: oneRmInput,
     // A typed 0 (no bar, e.g. a loaded belt) is kept; blank or unreadable is the standard bar.
-    bar_weight: nonNegativeNumber(entry.barWeight) ?? STANDARD_BAR,
+    bar_weight: barWeight(entry),
   }
   if (entry.barLabel) lift.bar_label = entry.barLabel
-  if (!isBodyweight) return lift
+  if (!isBodyweight) {
+    const extra = (entry.extraBars ?? []).slice(0, MAX_BAR_OPTIONS).map(toBarOption)
+    return extra.length > 0 ? { ...lift, extra_bars: extra } : lift
+  }
 
   const bodyWeight = positiveNumber(entry.bodyWeight)
   return bodyWeight === null ? null : { ...lift, body_weight: bodyWeight }
+}
+
+function barWeight(bar: BarChoice): number {
+  return nonNegativeNumber(bar.barWeight) ?? STANDARD_BAR
+}
+
+function toBarOption(bar: BarChoice): BarOptionRequest {
+  const option: BarOptionRequest = { bar_weight: barWeight(bar) }
+  if (bar.barLabel) option.bar_label = bar.barLabel
+  return option
 }
 
 export function positiveNumber(text: string): number | null {

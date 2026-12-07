@@ -50,6 +50,7 @@ export function BlocksScreen() {
                   {block.lifts.map((lift) => (
                     <Badge key={lift.exercise} variant="secondary" className="font-normal">
                       {liftName(lift.exercise)} {formatWeight(lift.one_rm)}
+                      {lift.bars && lift.bars.length > 0 && ` · ${lift.bars.join(' / ')}`}
                     </Badge>
                   ))}
                 </div>

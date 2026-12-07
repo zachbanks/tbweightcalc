@@ -8,7 +8,7 @@ from typing import Any, TypeVar, cast
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, Field, ValidationError, ValidationInfo, field_validator, model_validator
 
-from ..core import MAX_STRENGTH, LiftInput, LiftRule, Template, parse_one_rm_string, parse_weighted_pullup_string
+from ..core import MAX_STRENGTH, Bar, LiftInput, LiftRule, Template, parse_one_rm_string, parse_weighted_pullup_string
 from ..core.program import STANDARD_BAR_WEIGHT
 
 WEIGHTED_PULLUP = "weighted pullup"
@@ -46,6 +46,10 @@ def needs_bodyweight(exercise: str) -> str:
     return "A weighted pull-up needs bodyweight" if exercise == WEIGHTED_PULLUP else f"{exercise} needs bodyweight"
 
 
+def no_bar_options(exercise: str) -> str:
+    return f"{exercise} uses no bar, so it can't have more bars"
+
+
 def for_template(value: M, template: Template, loc: tuple[str | int, ...] = ("body",)) -> M:
     """``value`` checked again against ``template`` (the user's exercises); a 422 like FastAPI's when it fails."""
     try:
@@ -61,6 +65,19 @@ ONE_RM_INPUT_HELP = "Use 455, 315x5, 300 + 5% or 300 - 10"
 WPU_INPUT_HELP = "Use added weight: 45, 45x3, bw or bwx5"
 
 
+MAX_BAR_OPTIONS = 3
+
+
+class BarOption(BaseModel):
+    """One more bar a lift can be done on (a bar option), for example an axle when the gym has one."""
+
+    bar_weight: float = Field(default=STANDARD_BAR_WEIGHT, ge=0, le=100)
+    bar_label: str | None = Field(default=None, max_length=40)
+
+    def to_core(self) -> Bar:
+        return Bar(self.bar_weight, self.bar_label)
+
+
 class LiftIn(BaseModel):
     """One lift. Give ``one_rm`` (total lb) or ``one_rm_input`` (text, as typed in the CLI).
 
@@ -74,6 +91,9 @@ class LiftIn(BaseModel):
     body_weight: float | None = Field(default=None, gt=0, le=1000)
     bar_weight: float = Field(default=STANDARD_BAR_WEIGHT, ge=0, le=100)
     bar_label: str | None = Field(default=None, max_length=40)
+    extra_bars: list[BarOption] = Field(
+        default_factory=list, max_length=MAX_BAR_OPTIONS, description="More bars to show the sets for"
+    )
 
     @model_validator(mode="after")
     def _check(self, info: ValidationInfo) -> LiftIn:
@@ -83,6 +103,8 @@ class LiftIn(BaseModel):
         is_pullup = rule.kind == BODYWEIGHT_KIND
         if is_pullup and self.body_weight is None:
             raise ValueError(needs_bodyweight(self.exercise))
+        if is_pullup and self.extra_bars:
+            raise ValueError(no_bar_options(self.exercise))
         if self.one_rm_input is not None:
             self.one_rm = self._resolve(self.one_rm_input, is_pullup)
         if self.one_rm is None:
@@ -103,7 +125,8 @@ class LiftIn(BaseModel):
 
     def to_core(self) -> LiftInput:
         assert self.one_rm is not None  # set by _check
-        return LiftInput(self.exercise, self.one_rm, self.body_weight, self.bar_weight, self.bar_label)
+        extra = tuple(bar.to_core() for bar in self.extra_bars)
+        return LiftInput(self.exercise, self.one_rm, self.body_weight, self.bar_weight, self.bar_label, extra)
 
 
 class CalculateIn(BaseModel):
@@ -126,6 +149,12 @@ class SetOut(BaseModel):
     is_top_set: bool
 
 
+class BarSetsOut(BaseModel):
+    bar_weight: float
+    bar_label: str | None
+    sets: list[SetOut]
+
+
 class LiftWeekOut(BaseModel):
     exercise: str
     one_rm: float
@@ -133,6 +162,7 @@ class LiftWeekOut(BaseModel):
     bar_weight: float
     bar_label: str | None
     sets: list[SetOut]
+    alternates: list[BarSetsOut] = Field(default_factory=list, description="The sets on each bar option")
 
 
 class WeekOut(BaseModel):
@@ -228,11 +258,26 @@ class SavedLift(BaseModel):
     body_weight: float | None = None
     bar_weight: float = STANDARD_BAR_WEIGHT
     bar_label: str | None = None
+    extra_bars: list[BarOption] = Field(default_factory=list)
+
+    def bar_names(self) -> list[str]:
+        """Each bar's short name ("Standard", "Axle Bar", "35 lb") when the lift has bar options, else none."""
+        if not self.extra_bars:
+            return []
+        main = BarOption(bar_weight=self.bar_weight, bar_label=self.bar_label)
+        return [_bar_name(bar) for bar in (main, *self.extra_bars)]
+
+
+def _bar_name(bar: BarOption) -> str:
+    if bar.bar_label:
+        return bar.bar_label
+    return "Standard" if bar.bar_weight == STANDARD_BAR_WEIGHT else f"{bar.bar_weight:g} lb"
 
 
 class LiftSummary(BaseModel):
     exercise: str
     one_rm: float
+    bars: list[str] = Field(default_factory=list, description="The bars' names, when the lift has bar options")
 
 
 class BlockSummary(BaseModel):

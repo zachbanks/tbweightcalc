@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { NavLink } from 'react-router'
 
 import { OfflineBanner } from '@/components/offline-banner'
+import { useAbout } from '@/features/settings/queries'
 import { cn } from '@/lib/utils'
 
 const NAV = [
@@ -24,7 +25,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <NavItem key={item.label} {...item} layout="row" />
           ))}
         </nav>
-        <p className="mt-auto text-xs text-muted-foreground">Unofficial. Not affiliated with Tactical Barbell.</p>
+        <SidebarFooter />
       </aside>
 
       <div className="flex min-h-dvh flex-col">
@@ -44,6 +45,20 @@ export function AppShell({ children }: { children: ReactNode }) {
         ))}
       </nav>
     </div>
+  )
+}
+
+/** Disclaimer and app version, small, at the foot of the sidebar. */
+function SidebarFooter() {
+  const about = useAbout()
+  return (
+    <footer
+      data-testid="app-footer"
+      className="mt-auto flex flex-col gap-0.5 text-[0.625rem] leading-tight text-muted-foreground"
+    >
+      <p>Unofficial. Not affiliated with Tactical Barbell.</p>
+      {about.data && <p>v{about.data.version}</p>}
+    </footer>
   )
 }
 

@@ -82,7 +82,10 @@ def list_blocks(session: SessionDep, user: UserDep) -> list[BlockSummary]:
             title=b.title,
             start_date=b.start_date,
             created_at=b.created_at,
-            lifts=[LiftSummary(exercise=lift.exercise, one_rm=lift.one_rm) for lift in _saved_lifts(b)],
+            lifts=[
+                LiftSummary(exercise=lift.exercise, one_rm=lift.one_rm, bars=lift.bar_names())
+                for lift in _saved_lifts(b)
+            ],
         )
         for b in blocks
     ]

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Literal, overload
 
 from ..formatting import Formatter, MarkdownFormatter, PlainFormatter
-from .program import STANDARD_BAR_WEIGHT, LiftWeek, Program, SetLine
+from .program import STANDARD_BAR_WEIGHT, LiftWeek, Program, SetLine, bar_groups
 
 if TYPE_CHECKING:
     from ..config import FormattingConfig
@@ -82,12 +82,22 @@ def _week_separator(format: str, fmt: Formatter) -> list[str]:
 
 def _render_lift(lift: LiftWeek, fmt: Formatter) -> str:
     lines = [lift_heading(lift, fmt), "", one_rm_line(lift, fmt), ""]
-    lines.append("\n".join(set_item(s, fmt) for s in lift.sets))
+    if not lift.alternates:
+        lines.append("\n".join(set_item(s, fmt) for s in lift.sets))
+        return "\n".join(lines)
+    groups = [
+        "\n".join([bar_option_label(g.bar_weight, g.bar_label, fmt), *(set_item(s, fmt) for s in g.sets)])
+        for g in bar_groups(lift)
+    ]
+    lines.append("\n\n".join(groups))
     return "\n".join(lines)
 
 
 def lift_heading(lift: LiftWeek, fmt: Formatter) -> str:
+    """The lift name; with one bar, the bar too when it is not the standard bar."""
     name = lift.exercise.upper()
+    if lift.alternates:
+        return fmt.heading(name, level=3)  # each bar is named above its sets
     bar = fmt.format_weight(lift.bar_weight)
     custom_weight = lift.bar_weight != STANDARD_BAR_WEIGHT
     if lift.bar_label and custom_weight:
@@ -99,6 +109,16 @@ def lift_heading(lift: LiftWeek, fmt: Formatter) -> str:
     else:
         text = name
     return fmt.heading(text, level=3)
+
+
+def bar_option_label(bar_weight: float, bar_label: str | None, fmt: Formatter) -> str:
+    """The line above one bar's sets: "Axle Bar - 25 lbs", "Standard bar - 45 lbs" or "35 lbs bar"."""
+    weight = fmt.format_weight(bar_weight)
+    if bar_label:
+        return f"{bar_label} - {weight}"
+    if bar_weight == STANDARD_BAR_WEIGHT:
+        return f"Standard bar - {weight}"
+    return f"{weight} {_bar_indicator(fmt)}"
 
 
 def _bar_indicator(fmt: Formatter) -> str:

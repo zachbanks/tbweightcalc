@@ -63,6 +63,12 @@ _Avoid_: plate math, loading
 The bar a **Lift** uses, with a weight and an optional name, for example
 "Axle Bar - 25 lbs". The standard Bar is 45 lb.
 
+**Bar option**:
+One more **Bar** a **Lift** in a **Block** can be done on, for example an axle
+when the gym has one. The Lift keeps one 1RM; the program shows its sets on
+each Bar. A bodyweight Lift has no Bar options. Up to 3 per Lift.
+_Avoid_: variation, alternate lift, entering the Lift twice
+
 ## Inputs and history
 
 **1RM entry**:
