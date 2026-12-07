@@ -1,5 +1,5 @@
 import { ArrowLeft, GitCompare, Trash2 } from 'lucide-react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 
 import {
@@ -23,10 +23,21 @@ import { useOnline } from '@/lib/use-online'
 
 import { type BlockOut, useBlock, useDeleteBlock } from './queries'
 import { RegenerateBlockButton } from './regenerate-block-button'
+import { shownWeeks, type WeekFilter, weekFromSearch } from './week-filter'
+import { WeekFilterBar } from './week-filter-bar'
 
 export function BlockDetailScreen() {
   const id = Number(useParams().blockId)
   const block = useBlock(id)
+  const [search, setSearch] = useSearchParams()
+  const weeks = block.data?.program.weeks.map((w) => w.number) ?? []
+  const filter = weekFromSearch(search.get('week'), weeks)
+  const setFilter = (next: WeekFilter) => {
+    setSearch(next === 'all' ? {} : { week: String(next) }, { replace: true })
+  }
+  const program = block.data
+    ? { ...block.data.program, weeks: shownWeeks(block.data.program.weeks, filter) }
+    : undefined
 
   if (block.data === null) {
     return (
@@ -47,8 +58,9 @@ export function BlockDetailScreen() {
         </Link>
       </Button>
       {block.data && <BlockHeader block={block.data} />}
+      {weeks.length > 1 && <WeekFilterBar weeks={weeks} value={filter} onChange={setFilter} />}
       <ProgramResults
-        program={block.data?.program}
+        program={program}
         pending={block.isFetching}
         hasInput
         error={block.error?.message ?? null}
