@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { liftName } from '@/lib/lifts'
@@ -11,9 +10,12 @@ import { type BlockDraft, EMPTY_DRAFT } from './draft'
 import { useBars } from '@/features/bars/queries'
 import { bodyweightDefaults, latestBodyweight } from '@/features/bodyweight/latest'
 import { useBodyweight } from '@/features/bodyweight/queries'
+import { loadedDraft } from '@/features/next-block/next-block'
 import { OutputActions } from '@/features/output/output-actions'
 
+import { BlockNameField } from './block-name-field'
 import { LiftInputRow } from './lift-input-row'
+import { LoadBlockPicker } from './load-block-picker'
 import { ProgramResults } from './program-results'
 import { CUSTOM, matchingPreset } from './presets'
 import { CalculateError, useLiftCatalog, useProgram } from './queries'
@@ -57,8 +59,13 @@ export function NewBlockScreen({ initial = EMPTY_DRAFT, actions, defaults }: Pro
   )
   const overBodyweight = useMemo(() => bodyweightLifts(catalog.data?.lifts), [catalog.data])
   const request = useMemo(
-    () => buildCalculateRequest(entries, { title: draft.title, week: draft.week, bodyweight: overBodyweight }),
-    [entries, draft.title, draft.week, overBodyweight],
+    () =>
+      buildCalculateRequest(entries, {
+        title: draft.customName ? draft.title : '',
+        week: draft.week,
+        bodyweight: overBodyweight,
+      }),
+    [entries, draft.title, draft.customName, draft.week, overBodyweight],
   )
   const program = useProgram(request)
   const issues = program.error instanceof CalculateError ? program.error.issues : []
@@ -92,6 +99,13 @@ export function NewBlockScreen({ initial = EMPTY_DRAFT, actions, defaults }: Pro
           <CardDescription>Enter a 1RM, weight x reps (225x5), or 300 + 5%.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-5 max-lg:px-0">
+          <LoadBlockPicker
+            onLoad={(block) => {
+              const presets = catalog.data?.presets ?? []
+              setDraft(loadedDraft(block, presets, overBodyweight, latestBodyweight(bodyweight.data)?.weight))
+            }}
+          />
+
           <ToggleGroup
             type="single"
             variant="outline"
@@ -180,18 +194,7 @@ export function NewBlockScreen({ initial = EMPTY_DRAFT, actions, defaults }: Pro
             </ToggleGroup>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="title">Title (optional)</Label>
-            <Input
-              id="title"
-              value={draft.title}
-              onChange={(e) => {
-                patch({ title: e.target.value })
-              }}
-              placeholder="Block 1"
-              className="h-11"
-            />
-          </div>
+          <BlockNameField title={draft.title} customName={draft.customName} onChange={patch} />
         </CardContent>
       </Card>
 

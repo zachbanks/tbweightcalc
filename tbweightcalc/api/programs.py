@@ -12,7 +12,7 @@ from .auth import SessionDep, UserDep
 from .exercises import TemplateDep, preset_key, user_exercises, user_presets
 from .output import FILE_RESPONSES, OutputFormat, file_response
 from .schemas import CalculateIn, LiftInfo, LiftsOut, PresetOut, ProgramOut, for_template
-from .settings import SettingsDep
+from .settings import SettingsDep, user_titles
 
 router = APIRouter()
 
@@ -32,7 +32,12 @@ def program_out(program: Program, title: str | None, formatting: FormattingConfi
     "/programs/calculate", operation_id="calculateProgram", response_model=ProgramOut, responses=FILE_RESPONSES
 )
 def calculate(
-    body: CalculateIn, settings: SettingsDep, template: TemplateDep, format: OutputFormat = "json"
+    body: CalculateIn,
+    session: SessionDep,
+    user: UserDep,
+    settings: SettingsDep,
+    template: TemplateDep,
+    format: OutputFormat = "json",
 ) -> ProgramOut | Response:
     """Calculate a Max Strength program in the user's output settings. Nothing is saved.
 
@@ -44,7 +49,8 @@ def calculate(
     formatting = settings.formatting()
     if format == "json":
         return program_out(program, body.title, formatting)
-    title = body.title or (settings.title_for(date.today()) if format == "pdf" else None)
+    untitled_pdf = not body.title and format == "pdf"
+    title = settings.title_for(date.today(), user_titles(session, user.id)) if untitled_pdf else body.title
     return file_response(program, title, format, formatting)
 
 

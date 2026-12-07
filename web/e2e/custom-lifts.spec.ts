@@ -39,8 +39,9 @@ test('add a lift and a preset, then save a Block with them', async ({ page }, te
   await expect(week1.getByRole('region', { name: press })).toContainText('200 lb')
   await expect(week1.getByRole('region', { name: dip })).toBeVisible()
 
+  await page.getByLabel('Custom name').check()
+  await page.getByLabel('Name', { exact: true }).fill(title)
   await page.getByRole('button', { name: 'Save Block' }).click()
-  await page.getByRole('dialog').getByLabel('Title').fill(title)
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
   const blockUrl = page.url()

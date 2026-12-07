@@ -24,6 +24,13 @@ six **Weeks**. A saved Block keeps a snapshot of its output, so a reprint
 matches the original.
 _Avoid_: cycle, session (the old CLI name), program (for a saved one)
 
+**Block name**:
+The title a **Block** is saved with. By default the app makes it from the
+naming scheme (the title template in Settings, for example `TB{year}-{n}` gives
+TB2026-05); **Custom name** saves a typed name instead. `{n}` is the **Block
+number**: 1 + the highest number already used that year.
+_Avoid_: title template (that is the setting, not the name)
+
 **Week**:
 One week of a **Block**, with a fixed percentage of the 1RM, for example
 "WEEK 3 - 90%".

@@ -18,8 +18,17 @@ from .history import record_block
 from .models import Block
 from .output import FILE_RESPONSES, file_response
 from .programs import program_out
-from .schemas import BlockIn, BlockOut, BlockSummary, CurrentWeekIn, LiftSummary, SavedLift, for_template
-from .settings import OutputSettings, SettingsDep
+from .schemas import (
+    BlockIn,
+    BlockOut,
+    BlockSummary,
+    CurrentWeekIn,
+    LiftSummary,
+    NextTitle,
+    SavedLift,
+    for_template,
+)
+from .settings import OutputSettings, SettingsDep, user_titles
 
 router = APIRouter(prefix="/blocks", tags=["blocks"])
 logger = logging.getLogger(__name__)
@@ -50,7 +59,7 @@ def add_block(session: Session, user_id: int, body: BlockIn, settings: OutputSet
     program = build_program(lifts, weeks=body.weeks, template=template)
     block = Block(
         user_id=user_id,
-        title=block_title(body, start, settings),
+        title=block_title(body, start, settings, user_titles(session, user_id)),
         start_date=start,
         template_id=MAX_STRENGTH.id,
         template_version=MAX_STRENGTH.version,
@@ -65,9 +74,12 @@ def add_block(session: Session, user_id: int, body: BlockIn, settings: OutputSet
     return block
 
 
-def block_title(body: BlockIn, start: date, settings: OutputSettings) -> str:
-    """The title a Block is saved with: as given, else the settings' default for ``start``."""
-    return (body.title or "").strip() or settings.title_for(start)
+def block_title(body: BlockIn, start: date, settings: OutputSettings, taken: list[str]) -> str:
+    """The title a Block is saved with: as given, else the settings' template for ``start``.
+
+    ``taken`` are the user's Block titles, which give the next Block number.
+    """
+    return (body.title or "").strip() or settings.title_for(start, taken)
 
 
 def saved_lifts(body: BlockIn) -> list[dict[str, Any]]:
@@ -94,6 +106,14 @@ def list_blocks(session: SessionDep, user: UserDep) -> list[BlockSummary]:
         )
         for b in blocks
     ]
+
+
+@router.get("/next-title", operation_id="getNextBlockTitle")
+def get_next_title(
+    session: SessionDep, user: UserDep, settings: SettingsDep, start_date: date | None = None
+) -> NextTitle:
+    """The name the title template gives a Block starting on ``start_date`` (default today)."""
+    return NextTitle(title=settings.title_for(start_date or date.today(), user_titles(session, user.id)))
 
 
 @router.get("/current", operation_id="getCurrentBlock")

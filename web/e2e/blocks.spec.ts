@@ -6,8 +6,9 @@ test('save a Block, find it in Blocks, reprint it, delete it', async ({ page }, 
   await page.getByLabel('Squat 1RM').fill('400')
   await expect(page.getByTestId('week-6')).toBeVisible()
 
+  await page.getByLabel('Custom name').check()
+  await page.getByLabel('Name', { exact: true }).fill(title)
   await page.getByRole('button', { name: 'Save Block' }).click()
-  await page.getByRole('dialog').getByLabel('Title').fill(title)
   await page.getByLabel('Start date').fill('2026-12-07')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
 

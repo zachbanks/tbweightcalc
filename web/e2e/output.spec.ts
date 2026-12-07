@@ -4,7 +4,8 @@ test.beforeEach(async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/new')
   await page.getByLabel('Squat 1RM').fill('455')
-  await page.getByLabel('Title (optional)').fill('Output Test')
+  await page.getByLabel('Custom name').check()
+  await page.getByLabel('Name', { exact: true }).fill('Output Test')
   await expect(page.getByTestId('week-6')).toBeVisible()
 })
 
@@ -41,7 +42,8 @@ test('Share hands the PDF to the system share sheet when it is available', async
   })
   await page.reload()
   await page.getByLabel('Squat 1RM').fill('455')
-  await page.getByLabel('Title (optional)').fill('Output Test')
+  await page.getByLabel('Custom name').check()
+  await page.getByLabel('Name', { exact: true }).fill('Output Test')
 
   await page.getByRole('button', { name: 'Share' }).click()
 

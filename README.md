@@ -126,6 +126,25 @@ you are on.
   <img src="docs/screenshots/focus-phone.png" alt="Squat in the focus view" width="260">
 </p>
 
+## Block names
+
+New Blocks get their name from the title template in Settings. Use
+`{year}` for the start year and `{n}` for the Block number:
+
+| Template | Your Blocks | Next name |
+| --- | --- | --- |
+| `TB{year}-{n}` | TB2026-03, TB2026-04 | TB2026-05 |
+| `TB{year}-{n}` | (none in 2027) | TB2027-01 |
+| `Block {n}` | Block 07 | Block 08 |
+
+`{n}` is 1 + the highest number already used. With `{year}` it restarts each
+year; text after the number is ignored, so TB2026-02 Home and TB2026-02 D2
+both count as 02. `{date}` still works. To name one Block yourself, check
+**Custom name** in New Block.
+
+To start from an older Block, pick it in **Load from a Block** at the top of
+New Block. That fills in its lifts, 1RMs, bars and weeks.
+
 ## Bar options: one lift, more than one bar
 
 Some lifts change bar with the gym you train at: a Zercher squat on a standard
