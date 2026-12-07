@@ -140,8 +140,11 @@ Axle Bar - 25 lbs
 ```
 
 In the API, a lift takes `extra_bars`: a list of `{"bar_weight": 25, "bar_label": "Axle Bar"}`.
-A bodyweight lift (the weighted pull-up) can't have bar options. Blocks saved
-before bar options keep their saved output; a lift entered twice there stays as two lifts.
+A bodyweight lift (the weighted pull-up) can't have bar options.
+
+Blocks saved before bar options keep their saved sets. On upgrade, a lift
+entered twice with the same 1RM on different bars becomes one lift with bar
+options. The same lift with a different 1RM stays as two lifts.
 
 ---
 
