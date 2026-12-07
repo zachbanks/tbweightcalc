@@ -140,6 +140,12 @@ docker-smoke: docker-build
 	./scripts/smoke_test.sh http://127.0.0.1:$(SMOKE_PORT); status=$$?; \
 	docker rm -f tbcalc-smoke >/dev/null; exit $$status
 
+# Cut a release: make release VERSION=1.0.0-beta.6
+.PHONY: release
+release:
+	@test -n "$(VERSION)" || { echo "usage: make release VERSION=X.Y.Z[-beta.N]"; exit 2; }
+	./scripts/release.sh $(VERSION)
+
 # -------------------------
 # Help
 # -------------------------
@@ -151,6 +157,7 @@ help:
 	@echo "  make web-check  - Web lint, type check, unit tests and Playwright tests"
 	@echo "  make docker-build - Build the Docker image ($(DOCKER_IMAGE))"
 	@echo "  make docker-smoke - Build, run and smoke test the Docker image"
+	@echo "  make release VERSION=X.Y.Z-beta.N - Bump, merge to main, tag (publishes the image)"
 	@echo "  make venv       - Create/update .venv with dev deps (uv sync)"
 	@echo "  make dev        - Install package in editable mode via pipx (global tbcalc)"
 	@echo "  make test       - Run pytest in .venv"
