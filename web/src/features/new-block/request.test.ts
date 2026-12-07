@@ -80,6 +80,33 @@ describe('buildCalculateRequest', () => {
   })
 })
 
+describe('bar options', () => {
+  it('sends each extra bar with its weight and name', () => {
+    const lift = entry('zercher squat', {
+      oneRm: '307',
+      extraBars: [
+        { barWeight: '25', barLabel: 'Axle Bar' },
+        { barWeight: '35', barLabel: '' },
+      ],
+    })
+
+    expect(buildCalculateRequest([lift], { title: '', week: 'all' })?.lifts[0]).toMatchObject({
+      bar_weight: 45,
+      extra_bars: [{ bar_weight: 25, bar_label: 'Axle Bar' }, { bar_weight: 35 }],
+    })
+  })
+
+  it('sends no extra bars for a bodyweight lift', () => {
+    const lift = entry('weighted pullup', {
+      oneRm: '45',
+      bodyWeight: '200',
+      extraBars: [{ barWeight: '25', barLabel: 'Axle Bar' }],
+    })
+
+    expect(buildCalculateRequest([lift], { title: '', week: 'all' })?.lifts[0]).not.toHaveProperty('extra_bars')
+  })
+})
+
 describe('bar label', () => {
   it('sends a named bar with its weight', () => {
     const lift = entry('deadlift', { oneRm: '300', barWeight: '25', barLabel: 'Axle Bar' })

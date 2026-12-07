@@ -12,7 +12,17 @@ from ..core.program import STANDARD_BAR_WEIGHT
 from .bodyweight import BodyweightIn
 from .exercises import ExerciseKind
 from .history_schemas import ChangeUnit, EntryKind
-from .schemas import BODYWEIGHT_KIND, MAX_REPS, ProgramOut, SavedLift, lift_rule, needs_bodyweight
+from .schemas import (
+    BODYWEIGHT_KIND,
+    MAX_BAR_OPTIONS,
+    MAX_REPS,
+    BarOption,
+    ProgramOut,
+    SavedLift,
+    lift_rule,
+    needs_bodyweight,
+    no_bar_options,
+)
 from .settings import OutputSettings
 
 EXPORT_FORMAT = "tbweightcalc-export"
@@ -141,12 +151,15 @@ class ImportLift(SavedLift):
     body_weight: float | None = Field(default=None, gt=0, le=1000)
     bar_weight: float = Field(default=STANDARD_BAR_WEIGHT, ge=0, le=100)
     bar_label: str | None = Field(default=None, max_length=40)
+    extra_bars: list[BarOption] = Field(default_factory=list, max_length=MAX_BAR_OPTIONS)
 
     @model_validator(mode="after")
     def _check(self, info: ValidationInfo) -> ImportLift:
         rule = _known_rule(self.exercise, info)
         if rule.kind == BODYWEIGHT_KIND and self.body_weight is None:
             raise ValueError(needs_bodyweight(self.exercise))
+        if rule.kind == BODYWEIGHT_KIND and self.extra_bars:
+            raise ValueError(no_bar_options(self.exercise))
         return self
 
 

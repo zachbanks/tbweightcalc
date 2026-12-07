@@ -1501,6 +1501,32 @@
         ],
         "title": "BarIn"
       },
+      "BarOption": {
+        "properties": {
+          "bar_weight": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Bar Weight",
+            "default": 45.0
+          },
+          "bar_label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Label"
+          }
+        },
+        "type": "object",
+        "title": "BarOption",
+        "description": "One more bar a lift can be done on (a bar option), for example an axle when the gym has one."
+      },
       "BarOut": {
         "properties": {
           "id": {
@@ -1523,6 +1549,39 @@
           "weight"
         ],
         "title": "BarOut"
+      },
+      "BarSetsOut": {
+        "properties": {
+          "bar_weight": {
+            "type": "number",
+            "title": "Bar Weight"
+          },
+          "bar_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Label"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/SetOut"
+            },
+            "type": "array",
+            "title": "Sets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bar_weight",
+          "bar_label",
+          "sets"
+        ],
+        "title": "BarSetsOut"
       },
       "BlockIn": {
         "properties": {
@@ -2342,6 +2401,15 @@
               }
             ],
             "title": "Bar Label"
+          },
+          "extra_bars": {
+            "items": {
+              "$ref": "#/components/schemas/BarOption"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Extra Bars",
+            "description": "More bars to show the sets for"
           }
         },
         "type": "object",
@@ -2444,6 +2512,14 @@
           "one_rm": {
             "type": "number",
             "title": "One Rm"
+          },
+          "bars": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Bars",
+            "description": "The bars' names, when the lift has bar options"
           }
         },
         "type": "object",
@@ -2495,6 +2571,14 @@
             },
             "type": "array",
             "title": "Sets"
+          },
+          "alternates": {
+            "items": {
+              "$ref": "#/components/schemas/BarSetsOut"
+            },
+            "type": "array",
+            "title": "Alternates",
+            "description": "The sets on each bar option"
           }
         },
         "type": "object",
@@ -3132,6 +3216,13 @@
               }
             ],
             "title": "Bar Label"
+          },
+          "extra_bars": {
+            "items": {
+              "$ref": "#/components/schemas/BarOption"
+            },
+            "type": "array",
+            "title": "Extra Bars"
           }
         },
         "type": "object",

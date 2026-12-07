@@ -49,6 +49,10 @@ export function nextDraft(
       bodyWeight: isPullup ? String(liftBodyWeight) : '',
       barWeight: String(lift.bar_weight ?? STANDARD_BAR),
       barLabel: lift.bar_label ?? '',
+      extraBars: (lift.extra_bars ?? []).map((bar) => ({
+        barWeight: String(bar.bar_weight ?? STANDARD_BAR),
+        barLabel: bar.bar_label ?? '',
+      })),
     }
   }
   const weeks = block.weeks ?? []

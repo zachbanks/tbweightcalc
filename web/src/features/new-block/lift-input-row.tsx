@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { formatWeight, liftName } from '@/lib/lifts'
 import { cn } from '@/lib/utils'
 
+import { BarOptions } from './bar-options'
 import { BarPicker } from './bar-picker'
 import { type LiftEntry, WEIGHTED_PULLUP } from './request'
 
@@ -89,7 +90,7 @@ export function LiftInputRow({ entry, resolved, error, onChange, bars, latestBod
             <BodyweightHint id={`${id}-bw-hint`} value={entry.bodyWeight} latest={latestBodyweight} />
           </Field>
         ) : (
-          <BarPicker id={id} name={name} entry={entry} bars={bars} onChange={set} />
+          <BarPicker id={id} name={`${name} bar`} entry={entry} bars={bars} onChange={set} />
         )}
         <p id={`${id}-status`} className="self-end pb-2 text-right text-sm" aria-live="polite">
           {error
@@ -97,6 +98,17 @@ export function LiftInputRow({ entry, resolved, error, onChange, bars, latestBod
             : resolved !== undefined && <span className="text-muted-foreground">1RM {formatWeight(resolved)}</span>}
         </p>
       </div>
+      {!isPullup && (
+        <BarOptions
+          id={id}
+          name={name}
+          extraBars={entry.extraBars ?? []}
+          bars={bars}
+          onChange={(extraBars) => {
+            set({ extraBars })
+          }}
+        />
+      )}
       {isPullup && (
         <Button asChild variant="link" className="h-11 w-fit px-1">
           <Link to="/bodyweight">Bodyweight log</Link>

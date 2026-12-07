@@ -83,6 +83,68 @@ Sample output
 - Uses the bundled JetBrains Mono font for a highly readable layout
 - Automatically copies Markdown to clipboard (macOS)
 - One simple CLI command: `tbcalc`
+- A web app for phone and desktop: saved Blocks, 1RM history, a plate calculator and a 1RM estimator
+- **Bar options**: one lift on more than one bar (see below)
+
+## Screenshots
+
+The web app on a desktop: lift inputs on the left, the program on the right.
+
+![New Block on a desktop](docs/screenshots/new-block-desktop.png)
+
+On a phone, in light and dark mode:
+
+<p>
+  <img src="docs/screenshots/new-block-phone.png" alt="New Block on a phone" width="260">
+  <img src="docs/screenshots/week-phone-dark.png" alt="Week 1 on a phone in dark mode" width="260">
+</p>
+
+Saved Blocks, 1RM history, and the tools:
+
+![Saved Blocks](docs/screenshots/blocks-desktop.png)
+![1RM history with a chart](docs/screenshots/history-desktop.png)
+![Plate calculator and 1RM estimator](docs/screenshots/tools-desktop.png)
+
+## Bar options: one lift, more than one bar
+
+Some lifts change bar with the gym you train at: a Zercher squat on a standard
+bar at one gym and on an axle at another. Give the lift bar options instead of
+entering it twice. The lift keeps one 1RM and one line in 1RM history, and the
+program shows the sets for each bar.
+
+1. Enter the lift's 1RM and pick its main bar.
+2. Tap **Add a bar** and pick the other bar (up to 3 more). Tap **×** to remove one.
+
+<p>
+  <img src="docs/screenshots/bar-options-input-phone.png" alt="Squat with a second bar, the Axle Bar" width="300">
+  <img src="docs/screenshots/bar-options-sets-phone.png" alt="Squat sets on the standard bar and on the Axle Bar" width="300">
+</p>
+
+The Blocks list shows the lift once, with its bars: `Zercher Squat 307 lb · Standard / Axle Bar`.
+The text, Markdown and PDF output show one heading and one 1RM line, then the sets under each bar:
+
+```
+ZERCHER SQUAT
+
+1RM: 307 lbs
+
+Standard bar - 45 lbs
+• 2 x 5 - 45 lbs - Bar
+...
+• (3-5) x 5 - 215 lbs - 45 35 5
+
+Axle Bar - 25 lbs
+• 2 x 5 - 25 lbs - Bar
+...
+• (3-5) x 5 - 215 lbs - (45 x 2) 5
+```
+
+In the API, a lift takes `extra_bars`: a list of `{"bar_weight": 25, "bar_label": "Axle Bar"}`.
+A bodyweight lift (the weighted pull-up) can't have bar options.
+
+Blocks saved before bar options keep their saved sets. On upgrade, a lift
+entered twice with the same 1RM on different bars becomes one lift with bar
+options. The same lift with a different 1RM stays as two lifts.
 
 ---
 

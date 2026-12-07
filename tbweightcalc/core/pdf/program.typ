@@ -29,6 +29,11 @@
   for (i, lift) in week.lifts.enumerate() {
     block(above: if i == 0 { 1.4em } else { 2.3em }, below: 1.25em, text(weight: "bold", lift.heading))
     block(below: 1.05em, lift.one_rm)
-    list(..lift.sets.map(s => if s.top { strong(s.text) } else { s.text }))
+    for (j, group) in lift.groups.enumerate() {
+      if group.label != none {
+        block(above: if j == 0 { 0pt } else { 1.25em }, below: 0.65em, emph(group.label))
+      }
+      list(..group.sets.map(s => if s.top { strong(s.text) } else { s.text }))
+    }
   }
 }
