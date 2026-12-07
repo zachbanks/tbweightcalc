@@ -12,6 +12,8 @@ from fastapi import APIRouter, FastAPI, HTTPException, status
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from tbweightcalc.paths import database_path as default_database_path
+
 from . import (
     about,
     auth,
@@ -28,7 +30,7 @@ from . import (
     tools,
 )
 from .auth import DEFAULT_TRUSTED_PROXIES, AuthConfig, parse_auth_mode, parse_trusted_proxies
-from .db import default_database_path, make_engine, migrate
+from .db import make_engine, migrate
 from .log_config import configure_logging, request_id_middleware
 
 API_PREFIX = "/api/v1"
@@ -44,7 +46,7 @@ def create_app(
     """Build the app.
 
     ``web_dist`` (or WEB_DIST) is the built web app to serve at /. ``database_path``
-    (or DATA_DIR/tbweightcalc.db) is the SQLite file; it is migrated on startup.
+    (default: ``tbweightcalc.paths.database_path()``) is the SQLite file; it is migrated on startup.
     ``auth_mode`` (or AUTH_MODE, default single) and ``trusted_proxies`` (or TRUSTED_PROXIES,
     comma-separated IPs/CIDRs) select who the caller is; see ``auth``. LOG_LEVEL (default INFO) and
     LOG_FORMAT (text or json, default text) set up logging; see ``log_config``. Bad values raise ValueError.
