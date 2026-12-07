@@ -105,7 +105,7 @@ test('Save bodyweight is disabled offline', async ({ page, context }) => {
 test('New Block autofills the pull-up bodyweight with a hint', async ({ page }) => {
   const measured = isoDaysAgo(2)
   await mockLog(page, { id: 1, measured_on: measured, weight: 199.5 })
-  await page.goto('/')
+  await page.goto('/new')
 
   const field = page.getByLabel('Bodyweight', { exact: true })
   await expect(field).toHaveValue('199.5')
@@ -120,7 +120,7 @@ test('New Block autofills the pull-up bodyweight with a hint', async ({ page }) 
 test('New Block warns when the logged bodyweight is old', async ({ page }) => {
   const measured = isoDaysAgo(40)
   await mockLog(page, { id: 1, measured_on: measured, weight: 199.5 })
-  await page.goto('/')
+  await page.goto('/new')
   const hint = page.getByText(`From your log, ${formatDate(measured)} (40 days ago). Update it in Settings.`)
   await expect(hint).toHaveAttribute('data-stale', 'true')
 })

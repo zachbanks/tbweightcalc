@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test('add, edit and delete 1RM entries for a lift', async ({ page }, testInfo) => {
   // Each project uses its own lift: the projects share one database.
   const lift = testInfo.project.name === 'phone' ? 'Front Squat' : 'Zercher Squat'
-  await page.goto('/')
+  await page.goto('/new')
   await page.getByRole('link', { name: 'History' }).first().click()
   await expect(page.getByRole('heading', { name: '1RM History' })).toBeVisible()
 

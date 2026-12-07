@@ -5,6 +5,7 @@ import { Separator } from '@/components/ui/separator'
 import { formatWeight, liftName } from '@/lib/lifts'
 import { cn } from '@/lib/utils'
 
+import { barName } from './bar-name'
 import { STANDARD_BAR } from './request'
 
 type Week = components['schemas']['WeekOut']
@@ -37,7 +38,7 @@ export function WeekCard({ week }: { week: Week }) {
 
 type BarSets = components['schemas']['BarSetsOut']
 
-function LiftBlock({ lift }: { lift: LiftWeek }) {
+export function LiftBlock({ lift }: { lift: LiftWeek }) {
   const alternates = lift.alternates ?? []
   const bar = lift.bar_label ?? (lift.bar_weight === STANDARD_BAR ? null : `${formatWeight(lift.bar_weight)} bar`)
   return (
@@ -60,8 +61,7 @@ function LiftBlock({ lift }: { lift: LiftWeek }) {
 
 /** The sets on one bar of a lift with bar options, under the bar's name. */
 function BarGroup({ group }: { group: BarSets }) {
-  const name =
-    group.bar_label ?? (group.bar_weight === STANDARD_BAR ? 'Standard bar' : `${formatWeight(group.bar_weight)} bar`)
+  const name = barName(group)
   return (
     <div className="mt-2">
       <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{name}</p>

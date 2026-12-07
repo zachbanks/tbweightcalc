@@ -4,7 +4,7 @@ const step = (page: Page, direction: 'Increase' | 'Decrease', field: string) =>
   page.getByRole('button', { name: `${direction} ${field} by 5 lb` })
 
 test('tapping + and - steps the 1RM by 5 lb', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/new')
   const input = page.getByLabel('Squat 1RM')
 
   // An empty field starts from the example in the placeholder ('e.g. 315').
@@ -25,7 +25,7 @@ test('tapping + and - steps the 1RM by 5 lb', async ({ page }) => {
 })
 
 test('an expression turns the steppers off', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/new')
 
   await page.getByLabel('Squat 1RM').fill('300 + 5%')
 
@@ -75,7 +75,7 @@ test('the plate calculator follows the steppers', async ({ page }) => {
 })
 
 test('every weight input has steppers', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/new')
   await expect(step(page, 'Increase', 'Weighted Pull-up added weight')).toBeVisible()
   await expect(step(page, 'Increase', 'Bodyweight')).toBeVisible()
   await page.getByRole('combobox', { name: 'Squat bar' }).click()
@@ -115,7 +115,7 @@ test.describe('at 320 px wide', () => {
   }
 
   test('weight inputs fit without scrolling sideways', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/new')
     await page.getByRole('combobox', { name: 'Squat bar' }).click()
     await page.getByRole('option', { name: 'Other weight' }).click()
     await expect(page.getByLabel('Squat bar weight')).toBeVisible()

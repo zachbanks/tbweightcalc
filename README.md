@@ -105,6 +105,27 @@ Saved Blocks, 1RM history, and the tools:
 ![1RM history with a chart](docs/screenshots/history-desktop.png)
 ![Plate calculator and 1RM estimator](docs/screenshots/tools-desktop.png)
 
+## The Current view: your Block at the gym
+
+The app opens on the **Current** tab. It shows the Current Block at the week
+you are on.
+
+- Saving a Block makes it the Current Block. To go back to an older Block, open
+  it and tap **Make current**.
+- Step through the weeks with the arrows, the week numbers, or a swipe. The app
+  keeps the last week you viewed, per Block. It does not follow the calendar.
+- Tap **Focus** on a lift to see its sets in large type. A lift with bar
+  options shows a bar switch there.
+- A week change made offline is kept on the phone and sent when you are back
+  online.
+- The screen stays on while the Current view is open. Turn this off in
+  **Settings > This Device**.
+
+<p>
+  <img src="docs/screenshots/current-phone.png" alt="Week 2 of the Current Block on a phone" width="260">
+  <img src="docs/screenshots/focus-phone.png" alt="Squat in the focus view" width="260">
+</p>
+
 ## Bar options: one lift, more than one bar
 
 Some lifts change bar with the gym you train at: a Zercher squat on a standard
@@ -215,6 +236,14 @@ or tailnet can open `http://<this-mac>:5173`. API docs: `/api/v1/docs`.
 | `WEB_DIST` | unset | Built web app to serve at `/` |
 | `AUTH_MODE` | `single` | `single`: one local user, no sign-in. `tailscale`: the user comes from the `Tailscale-User-Login` and `Tailscale-User-Name` headers that `tailscale serve` adds |
 | `TRUSTED_PROXIES` | `127.0.0.1,::1` | `tailscale` mode only: comma-separated IPs or CIDRs of the proxy (the Tailscale sidecar) allowed to send identity headers |
+| `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL` |
+| `LOG_FORMAT` | `text` | `text` (key=value lines) or `json` (one JSON object per line). The Docker image uses `json` |
+
+Logs go to stdout. Each line has an event name and a request ID; the
+`X-Request-ID` response header holds the same ID, and a client can send its own
+(letters, digits, `.`, `_`, `-`; up to 64). The web app sends its warnings and
+errors to `/api/v1/client-logs`, so they show in the same log. Logs hold IDs
+and event names only: never weights, bodyweight, titles, logins or secrets.
 
 In `tailscale` mode the identity headers count only when the direct peer
 address is in `TRUSTED_PROXIES` (`X-Forwarded-For` is ignored). Any other
@@ -256,6 +285,8 @@ docker compose -f compose.yaml -f compose.tailscale.yaml up -d
 | `TBCALC_PORT` | `8000` | Host port (not used with the Tailscale overlay) |
 | `AUTH_MODE` | `single` | `single` (one user, no login) or `tailscale` (user from Tailscale headers) |
 | `TRUSTED_PROXIES` | `127.0.0.1,::1` | IPs/CIDRs allowed to send Tailscale identity headers |
+| `LOG_LEVEL` | `INFO` | Log level; `DEBUG` for more detail |
+| `LOG_FORMAT` | `json` | `json` or `text` log lines (`docker compose logs`) |
 | `TS_AUTHKEY` | — | Tailscale auth key (overlay only; never commit it) |
 | `TS_HOSTNAME` | `tbcalc` | Machine name on the tailnet (overlay only) |
 

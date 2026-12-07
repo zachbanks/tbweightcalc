@@ -8,7 +8,7 @@ test('add a named bar and use it for a lift', async ({ page }, testInfo) => {
   await page.getByRole('button', { name: 'Add' }).click()
   await expect(page.getByRole('list', { name: 'Saved bars' })).toContainText(name)
 
-  await page.goto('/')
+  await page.goto('/new')
   await page.getByLabel('Deadlift 1RM').fill('300')
   await page.getByRole('combobox', { name: 'Deadlift bar' }).click()
   await page.getByRole('option', { name: new RegExp(name) }).click()

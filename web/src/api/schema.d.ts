@@ -65,6 +65,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/blocks/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Current Block
+         * @description The Current Block; else the Block with the latest start date; else null when there are no Blocks.
+         */
+        get: operations["getCurrentBlock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/blocks/{block_id}/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Make Block Current
+         * @description Make the Block the Current Block. Clears the flag on the user's other Blocks.
+         */
+        put: operations["makeBlockCurrent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/blocks/{block_id}/week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Current Week
+         * @description Set the Block's Current Week. The week must be one of the Block's Weeks (422 otherwise).
+         */
+        put: operations["setCurrentWeek"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/blocks/{block_id}": {
         parameters: {
             query?: never;
@@ -461,6 +521,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/client-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Client Logs
+         * @description Write each entry to the ``tbweightcalc.client`` logger at its level.
+         */
+        post: operations["postClientLogs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -575,6 +655,16 @@ export interface components {
             /** Lifts */
             lifts: components["schemas"]["SavedLift"][];
             program: components["schemas"]["ProgramOut"];
+            /**
+             * Is Current
+             * @description True for the Current Block
+             */
+            is_current: boolean;
+            /**
+             * Current Week
+             * @description The Week the lifter is on; null means the Block's first Week
+             */
+            current_week: number | null;
         };
         /** BlockSummary */
         BlockSummary: {
@@ -594,6 +684,11 @@ export interface components {
             created_at: string;
             /** Lifts */
             lifts: components["schemas"]["LiftSummary"][];
+            /**
+             * Is Current
+             * @description True for the Current Block
+             */
+            is_current: boolean;
         };
         /**
          * BodyweightIn
@@ -625,6 +720,41 @@ export interface components {
             weeks?: number[] | null;
             /** Title */
             title?: string | null;
+        };
+        /** ClientLogEntry */
+        ClientLogEntry: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "warn" | "error";
+            /**
+             * Event
+             * @description Dotted event name, for example week.sync_failed
+             */
+            event: string;
+            /**
+             * Message
+             * @default
+             */
+            message?: string;
+            /** Context */
+            context?: {
+                [key: string]: string | number | boolean;
+            };
+        };
+        /** ClientLogsIn */
+        ClientLogsIn: {
+            /** Entries */
+            entries: components["schemas"]["ClientLogEntry"][];
+        };
+        /** CurrentWeekIn */
+        CurrentWeekIn: {
+            /**
+             * Week
+             * @description One of the Block's Weeks
+             */
+            week: number;
         };
         /** ExerciseIn */
         ExerciseIn: {
@@ -1385,6 +1515,88 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BlockOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getCurrentBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockOut"] | null;
+                };
+            };
+        };
+    };
+    makeBlockCurrent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                block_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    setCurrentWeek: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                block_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CurrentWeekIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -2357,6 +2569,37 @@ export interface operations {
             };
             /** @description The file is over 10 MB */
             413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    postClientLogs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientLogsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

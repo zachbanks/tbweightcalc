@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 const SETTINGS_URL = '/api/v1/settings'
 
 test('Settings is in the nav and shows About', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/new')
   await page.getByRole('link', { name: 'Settings' }).first().click()
 
   await expect(page).toHaveURL(/\/settings$/)

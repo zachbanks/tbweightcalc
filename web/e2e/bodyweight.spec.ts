@@ -41,7 +41,7 @@ test('New Block prefills the pull-up bodyweight with the latest entry', async ({
   // Another project may log at the same time, so compare with whatever is latest now.
   await expect(async () => {
     const entries = (await (await page.request.get('/api/v1/bodyweight')).json()) as Entry[]
-    await page.goto('/')
+    await page.goto('/new')
     await expect(page.getByLabel('Bodyweight', { exact: true })).toHaveValue(String(entries[0]?.weight), {
       timeout: 2000,
     })
@@ -59,7 +59,7 @@ test('New Block prefills the pull-up bodyweight with the latest entry', async ({
 })
 
 test('the pull-up row links to the bodyweight log', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/new')
   await page.getByRole('link', { name: 'Bodyweight log' }).click()
   await expect(page).toHaveURL(/\/bodyweight$/)
   await expect(page.getByRole('heading', { name: 'Bodyweight' })).toBeVisible()

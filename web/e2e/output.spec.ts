@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 test.beforeEach(async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-  await page.goto('/')
+  await page.goto('/new')
   await page.getByLabel('Squat 1RM').fill('455')
   await page.getByLabel('Title (optional)').fill('Output Test')
   await expect(page.getByTestId('week-6')).toBeVisible()

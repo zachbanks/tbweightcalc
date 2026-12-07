@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 test('a lift with a bar option shows the sets for each bar', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/new')
   await page.getByLabel('Squat 1RM').fill('400')
 
   await page.getByRole('button', { name: 'Add a bar for Squat' }).click()
@@ -20,7 +20,7 @@ test('a lift with a bar option shows the sets for each bar', async ({ page }) =>
 })
 
 test('a weighted pull-up has no bar options', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/new')
 
   await expect(page.getByRole('button', { name: 'Add a bar for Weighted Pull-up' })).toHaveCount(0)
 })

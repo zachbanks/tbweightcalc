@@ -286,6 +286,7 @@ class BlockSummary(BaseModel):
     start_date: date
     created_at: datetime
     lifts: list[LiftSummary]
+    is_current: bool = Field(description="True for the Current Block")
 
 
 class BlockOut(BaseModel):
@@ -300,6 +301,12 @@ class BlockOut(BaseModel):
     weeks: list[int] | None
     lifts: list[SavedLift]
     program: ProgramOut
+    is_current: bool = Field(description="True for the Current Block")
+    current_week: int | None = Field(description="The Week the lifter is on; null means the Block's first Week")
+
+
+class CurrentWeekIn(BaseModel):
+    week: int = Field(description="One of the Block's Weeks")
 
 
 class BarIn(BaseModel):

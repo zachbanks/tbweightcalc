@@ -26,7 +26,7 @@ async function luminance(page: Page, selector: string, property: 'backgroundColo
 const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
 
 async function showProgram(page: Page) {
-  await page.goto('/')
+  await page.goto('/new')
   await page.getByLabel('Squat 1RM').fill('405')
   await expect(page.getByTestId('week-1')).toBeVisible()
 }

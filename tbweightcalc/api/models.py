@@ -41,6 +41,9 @@ class Block(Base):
     weeks: Mapped[list[int] | None] = mapped_column(JSON)
     lifts: Mapped[list[dict[str, Any]]] = mapped_column(JSON)
     program: Mapped[dict[str, Any]] = mapped_column(JSON)
+    # The Current Block: at most one per user (the API keeps it so). Its Current Week; None is the first Week.
+    is_current: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    current_week: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
 
