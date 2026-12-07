@@ -1,9 +1,13 @@
 name: CI
 
+# Each tree is tested once: on its PR, and on develop after a merge (which
+# tests PRs merged together). The release PR (develop -> main) is skipped:
+# main gets develop's tree, already tested by the develop push run.
 on:
   pull_request:
   push:
-    branches: [main, develop]
+    branches: [develop]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,6 +19,7 @@ concurrency:
 jobs:
   check:
     name: Lint, type check, test (Python ${{ matrix.python }})
+    if: github.head_ref != 'develop'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
