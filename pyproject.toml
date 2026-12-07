@@ -1,5 +1,6 @@
 [build-system]
-requires = ["setuptools>=61.0", "wheel"]
+# 62.3+: recursive globs (**) in package-data, for the bundled web app.
+requires = ["setuptools>=62.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -15,15 +16,16 @@ dependencies = [
     "pyyaml>=6.0",
     "textual>=0.80.0",
     "typst>=0.15.2",
-]
-
-[project.optional-dependencies]
-api = [
+    # The API and web app server (`tbcalc serve`), so one install runs everything.
     "alembic>=1.14",
     "fastapi>=0.115",
     "sqlalchemy>=2.0",
     "uvicorn[standard]>=0.30",
 ]
+
+[project.optional-dependencies]
+# Empty: the API stack is now a core dependency. Kept so `tbweightcalc[api]` and `--extra api` still work.
+api = []
 
 [project.scripts]
 tbcalc = "tbweightcalc.cli:main"
@@ -33,7 +35,8 @@ include = ["tbweightcalc*"]
 
 [tool.setuptools.package-data]
 "tbweightcalc.api" = ["migrations/*.py", "migrations/*.mako", "migrations/versions/*.py"]
-tbweightcalc = ["default_config.yaml", "core/pdf/program.typ", "core/pdf/fonts/*"]
+# webapp/: the built web app, copied in by scripts/build_dist.sh (not in git).
+tbweightcalc = ["default_config.yaml", "core/pdf/program.typ", "core/pdf/fonts/*", "webapp/**/*"]
 
 [dependency-groups]
 dev = [

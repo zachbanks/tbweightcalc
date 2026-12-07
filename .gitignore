@@ -16,6 +16,9 @@ __pycache__/
 # C extensions
 *.so
 
+# Built web app copied into the package by scripts/build_dist.sh
+tbweightcalc/webapp/
+
 # Distribution / packaging
 build/
 dist/

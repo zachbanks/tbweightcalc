@@ -244,6 +244,19 @@ make web-check  # lint, type check, unit and Playwright tests
 make openapi    # regenerate web/openapi.json and the typed client after API changes
 ```
 
+### Run the installed app: `tbcalc serve`
+
+An installed wheel (built with `make build`, which bundles the web app) runs the
+web app and the API in one process:
+
+```bash
+tbcalc serve                       # http://127.0.0.1:8000, this computer only
+tbcalc serve --host 0.0.0.0        # open to your network (prints a warning: no password yet)
+tbcalc serve --port 8080 --data-dir ~/tbcalc-data
+```
+
+Startup prints the URL, the data folder (back it up) and the auth mode.
+
 The web dev server listens on all interfaces, so a phone on the same network
 or tailnet can open `http://<this-mac>:5173`. API docs: `/api/v1/docs`.
 
@@ -251,8 +264,9 @@ or tailnet can open `http://<this-mac>:5173`. API docs: `/api/v1/docs`.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `DATA_DIR` | `~/.local/share/tbweightcalc` | Folder for the SQLite database (`tbweightcalc.db`) |
-| `WEB_DIST` | unset | Built web app to serve at `/` |
+| `TBCALC_DATA_DIR` | unset | Folder for the SQLite database (`tbweightcalc.db`). Wins over `DATA_DIR` |
+| `DATA_DIR` | the OS data folder | Same as `TBCALC_DATA_DIR` (the Docker image sets `/data`). Unset: `~/Library/Application Support/tbweightcalc` on macOS, `$XDG_DATA_HOME/tbweightcalc` (else `~/.local/share/tbweightcalc`) on Linux, `%LOCALAPPDATA%\tbweightcalc` on Windows. A database already in `~/.local/share/tbweightcalc` keeps being used |
+| `WEB_DIST` | the bundled web app | Built web app to serve at `/`. An installed wheel includes one |
 | `AUTH_MODE` | `single` | `single`: one local user, no sign-in. `tailscale`: the user comes from the `Tailscale-User-Login` and `Tailscale-User-Name` headers that `tailscale serve` adds |
 | `TRUSTED_PROXIES` | `127.0.0.1,::1` | `tailscale` mode only: comma-separated IPs or CIDRs of the proxy (the Tailscale sidecar) allowed to send identity headers |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL` |

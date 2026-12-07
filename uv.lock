@@ -1455,18 +1455,14 @@ name = "tbweightcalc"
 version = "1.0.0b5"
 source = { editable = "." }
 dependencies = [
-    { name = "pyyaml" },
-    { name = "textual" },
-    { name = "typst" },
-]
-
-[package.optional-dependencies]
-api = [
     { name = "alembic" },
     { name = "fastapi", version = "0.162.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "fastapi", version = "0.165.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
+    { name = "pyyaml" },
     { name = "sqlalchemy", version = "2.0.59", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "sqlalchemy", version = "2.1.10", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
+    { name = "textual" },
+    { name = "typst" },
     { name = "uvicorn", version = "0.54.0", source = { registry = "https://pypi.org/simple" }, extra = ["standard"], marker = "python_full_version < '3.11'" },
     { name = "uvicorn", version = "0.55.0", source = { registry = "https://pypi.org/simple" }, extra = ["standard"], marker = "python_full_version >= '3.11'" },
 ]
@@ -1482,18 +1478,18 @@ dev = [
     { name = "pypdfium2" },
     { name = "pytest" },
     { name = "ruff" },
-    { name = "tbweightcalc", extra = ["api"] },
+    { name = "tbweightcalc" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "alembic", marker = "extra == 'api'", specifier = ">=1.14" },
-    { name = "fastapi", marker = "extra == 'api'", specifier = ">=0.115" },
+    { name = "alembic", specifier = ">=1.14" },
+    { name = "fastapi", specifier = ">=0.115" },
     { name = "pyyaml", specifier = ">=6.0" },
-    { name = "sqlalchemy", marker = "extra == 'api'", specifier = ">=2.0" },
+    { name = "sqlalchemy", specifier = ">=2.0" },
     { name = "textual", specifier = ">=0.80.0" },
     { name = "typst", specifier = ">=0.15.2" },
-    { name = "uvicorn", extras = ["standard"], marker = "extra == 'api'", specifier = ">=0.30" },
+    { name = "uvicorn", extras = ["standard"], specifier = ">=0.30" },
 ]
 provides-extras = ["api"]
 

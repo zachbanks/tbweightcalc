@@ -3,7 +3,8 @@
     python -m tbweightcalc.api.backup -         # backup to stdout
     python -m tbweightcalc.api.backup out.db    # backup to a file
 
-The database is DATA_DIR/tbweightcalc.db. Inside the container DATA_DIR=/data.
+The database is the one the app uses: ``tbweightcalc.paths.database_path()`` (TBCALC_DATA_DIR or
+DATA_DIR, else the OS data folder). Inside the container DATA_DIR=/data.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from .db import default_database_path
+from tbweightcalc.paths import database_path
 
 
 def backup_database(source: Path, target: Path) -> None:
@@ -31,7 +32,7 @@ def main(argv: list[str]) -> int:
     if len(argv) != 1:
         print("Usage: python -m tbweightcalc.api.backup <file | ->", file=sys.stderr)
         return 2
-    source = default_database_path()
+    source = database_path()
     if not source.exists():
         print(f"No database at {source}", file=sys.stderr)
         return 1

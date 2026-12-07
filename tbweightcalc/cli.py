@@ -993,6 +993,11 @@ def main() -> None:
     # Subcommand: tbcalc sync
     if sys.argv[1:2] == ["sync"]:
         sys.exit(run_sync(sys.argv[2:]))
+    # Subcommand: tbcalc serve (imported here, so the other commands start without loading FastAPI and uvicorn)
+    if sys.argv[1:2] == ["serve"]:
+        from tbweightcalc.serve import run_serve
+
+        sys.exit(run_serve(sys.argv[2:]))
 
     parser = argparse.ArgumentParser(
         description="Calculates Tactical Barbell weight progression for getting swole."
