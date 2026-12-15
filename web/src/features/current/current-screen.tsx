@@ -10,7 +10,7 @@ import { FinishBlockButton } from '@/features/blocks/block-dates'
 import type { BlockOut } from '@/features/blocks/queries'
 import { LiftBlock } from '@/features/new-block/week-card'
 import { NextBlockButton } from '@/features/next-block/next-block-button'
-import { blockDates } from '@/lib/dates'
+import { formatBlockDates } from '@/lib/dates'
 import { useDeviceFlag } from '@/lib/device-flags'
 import { liftName } from '@/lib/lifts'
 
@@ -111,7 +111,7 @@ function BlockHeader({ block }: { block: BlockOut }) {
       <div className="flex min-w-0 flex-col">
         <h1 className="truncate text-2xl font-semibold tracking-tight">{block.title}</h1>
         <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          <CalendarDays className="size-4" /> {blockDates(block.start_date, block.end_date)}
+          <CalendarDays className="size-4" /> {formatBlockDates(block.start_date, block.end_date)}
         </p>
       </div>
       <Button asChild variant="ghost" className="h-11 shrink-0 gap-1">

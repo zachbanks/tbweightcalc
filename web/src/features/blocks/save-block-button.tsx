@@ -72,7 +72,7 @@ export function SaveBlockButton({ request }: { request: CalculateRequest }) {
             <span className="font-semibold">{custom || generated.data}</span>
           </p>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="save-start">Start date</Label>
+            <Label htmlFor="save-start">Start Date</Label>
             <Input
               id="save-start"
               type="date"

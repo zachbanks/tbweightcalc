@@ -18,7 +18,7 @@ import { ProgramResults } from '@/features/new-block/program-results'
 import { MakeCurrentButton } from '@/features/current/make-current-button'
 import { NextBlockButton } from '@/features/next-block/next-block-button'
 import { OutputActions } from '@/features/output/output-actions'
-import { blockDates } from '@/lib/dates'
+import { formatBlockDates } from '@/lib/dates'
 import { useOnline } from '@/lib/use-online'
 
 import { EditDatesButton } from './block-dates'
@@ -85,7 +85,7 @@ function BlockHeader({ block }: { block: BlockOut }) {
     <header className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
       <div>
         <h1 className="text-3xl font-semibold tracking-tight">{block.title}</h1>
-        <p className="label-caps text-muted-foreground">{blockDates(block.start_date, block.end_date)}</p>
+        <p className="label-caps text-muted-foreground">{formatBlockDates(block.start_date, block.end_date)}</p>
       </div>
       <div className="grid grid-cols-2 gap-2 *:w-full [&>*:last-child:nth-child(odd)]:col-span-2 sm:flex sm:flex-wrap sm:*:w-auto">
         <MakeCurrentButton block={block} />

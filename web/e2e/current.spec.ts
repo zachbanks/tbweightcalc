@@ -22,6 +22,11 @@ async function showBlock(page: Page, title: string): Promise<number> {
   return id
 }
 
+// Refetches can still be in flight when a test ends; drop the route so they don't raise stray errors.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 async function storedWeek(page: Page, id: number): Promise<number | null> {
   const block = (await (await page.request.get(`/api/v1/blocks/${String(id)}`)).json()) as {
     current_week: number | null

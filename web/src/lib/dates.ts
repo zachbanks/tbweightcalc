@@ -13,11 +13,17 @@ export function formatDate(iso: string): string {
 }
 
 /** A Block's dates for display: "Not started", "Started …", "… – …" or "Ended …". */
-export function blockDates(start: string | null, end: string | null): string {
+export function formatBlockDates(start: string | null, end: string | null, on: string = today()): string {
   if (start && end) return `${formatDate(start)} – ${formatDate(end)}`
-  if (start) return `Started ${formatDate(start)}`
+  // ISO dates compare correctly as strings.
+  if (start) return `${start > on ? 'Starts' : 'Started'} ${formatDate(start)}`
   if (end) return `Ended ${formatDate(end)}`
   return 'Not started'
+}
+
+/** Finish Block applies to a Block with no end date whose start date is not after `on`. */
+export function canFinishBlock(start: string | null, end: string | null, on: string = today()): boolean {
+  return !end && !(start && start > on)
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000

@@ -14,7 +14,7 @@ test('save a Block not started, then give it a start and an end date', async ({ 
   await page.getByLabel('Name', { exact: true }).fill(title)
   await page.getByRole('button', { name: 'Save Block' }).click()
   await page.getByLabel('Not Started').check()
-  await expect(page.getByLabel('Start date')).toBeDisabled()
+  await expect(page.getByLabel('Start Date')).toBeDisabled()
   await page.getByRole('button', { name: 'Save', exact: true }).click()
 
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
@@ -22,11 +22,11 @@ test('save a Block not started, then give it a start and an end date', async ({ 
 
   await page.getByRole('button', { name: 'Edit Dates' }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByLabel('Start date').fill('2026-01-05')
-  await dialog.getByLabel('End date').fill('2026-01-04')
+  await dialog.getByLabel('Start Date').fill('2026-01-05')
+  await dialog.getByLabel('End Date').fill('2026-01-04')
   await expect(dialog.getByText('The end date is before the start date')).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled()
-  await dialog.getByLabel('End date').fill('2026-02-16')
+  await dialog.getByLabel('End Date').fill('2026-02-16')
   await dialog.getByRole('button', { name: 'Save' }).click()
 
   await expect(page.getByText('Jan 5, 2026 – Feb 16, 2026')).toBeVisible()
@@ -62,4 +62,6 @@ test('Finish Block on the last Week sets the end date to today', async ({ page }
   await expect(page.getByRole('button', { name: 'Finish Block' })).toHaveCount(0)
   const block = (await (await page.request.get(`/api/v1/blocks/${String(id)}`)).json()) as { end_date: string | null }
   expect(block.end_date).toBe(today())
+  // Background refetches may still be in flight; drop the route so they don't error after the test.
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
 })

@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { today } from '@/lib/dates'
+import { canFinishBlock, today } from '@/lib/dates'
 import { useOnline } from '@/lib/use-online'
 
 import { type BlockOut, useSetBlockDates } from './queries'
@@ -68,8 +68,8 @@ export function EditDatesButton({ block }: { block: BlockOut }) {
             <DialogTitle>Edit Dates</DialogTitle>
             <DialogDescription>Leave the start date blank for a Block you have not started.</DialogDescription>
           </DialogHeader>
-          <DateField id="dates-start" label="Start date" value={start} onChange={setStart} />
-          <DateField id="dates-end" label="End date" value={end} onChange={setEnd} />
+          <DateField id="dates-start" label="Start Date" value={start} onChange={setStart} />
+          <DateField id="dates-end" label="End Date" value={end} onChange={setEnd} />
           {endBeforeStart && <p className="text-sm text-destructive">The end date is before the start date</p>}
           <DialogFooter>
             <Button type="submit" className="h-11" disabled={endBeforeStart || setDates.isPending || !online}>
@@ -99,11 +99,11 @@ function DateField(props: { id: string; label: string; value: string; onChange: 
   )
 }
 
-/** "Finish Block": sets the end date to today. Hidden once the Block has an end date. */
+/** "Finish Block": sets the end date to today. Hidden once finished or when the start date is after today. */
 export function FinishBlockButton({ block }: { block: BlockOut }) {
   const setDates = useSetBlockDates()
   const online = useOnline()
-  if (block.end_date) return null
+  if (!canFinishBlock(block.start_date, block.end_date)) return null
   return (
     <Button
       variant="outline"

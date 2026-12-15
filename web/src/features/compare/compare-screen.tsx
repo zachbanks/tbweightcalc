@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { type BlockSummary, useBlocks } from '@/features/blocks/queries'
 import { signed } from '@/features/next-block/next-block'
-import { blockDates } from '@/lib/dates'
+import { formatBlockDates } from '@/lib/dates'
 import { formatWeight, liftName } from '@/lib/lifts'
 import { cn } from '@/lib/utils'
 
@@ -74,7 +74,7 @@ function BlockPicker({ label, blocks, value, onChange }: PickerProps) {
         <SelectContent>
           {blocks.map((block) => (
             <SelectItem key={block.id} value={String(block.id)} className="h-11">
-              {block.title} · {blockDates(block.start_date, block.end_date)}
+              {block.title} · {formatBlockDates(block.start_date, block.end_date)}
             </SelectItem>
           ))}
         </SelectContent>
