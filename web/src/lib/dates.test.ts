@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { daysAgo, daysBetween, formatDate, today } from './dates'
+import { blockDates, daysAgo, daysBetween, formatDate, today } from './dates'
 
 describe('dates', () => {
   it('today is the local calendar date as YYYY-MM-DD', () => {
@@ -39,5 +39,23 @@ describe('daysAgo', () => {
   it('handles a future date', () => {
     expect(daysAgo(-1)).toBe('tomorrow')
     expect(daysAgo(-3)).toBe('in 3 days')
+  })
+})
+
+describe('blockDates', () => {
+  it('says Not started with no dates', () => {
+    expect(blockDates(null, null)).toBe('Not started')
+  })
+
+  it('shows the start of a running Block', () => {
+    expect(blockDates('2026-01-05', null)).toBe('Started Jan 5, 2026')
+  })
+
+  it('shows the range of a finished Block', () => {
+    expect(blockDates('2026-01-05', '2026-02-16')).toBe('Jan 5, 2026 – Feb 16, 2026')
+  })
+
+  it('shows only the end when the start is blank', () => {
+    expect(blockDates(null, '2026-02-16')).toBe('Ended Feb 16, 2026')
   })
 })

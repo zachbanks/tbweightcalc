@@ -94,7 +94,7 @@ export interface paths {
         };
         /**
          * Get Current Block
-         * @description The Current Block; else the Block with the latest start date; else null when there are no Blocks.
+         * @description The Current Block; else the Block with the latest start (or created) date; else null with no Blocks.
          */
         get: operations["getCurrentBlock"];
         put?: never;
@@ -138,6 +138,26 @@ export interface paths {
          * @description Set the Block's Current Week. The week must be one of the Block's Weeks (422 otherwise).
          */
         put: operations["setCurrentWeek"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/blocks/{block_id}/dates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Block Dates
+         * @description Set the Block's start and end dates. Finish Block sends today's date as the end date.
+         */
+        put: operations["setBlockDates"];
         post?: never;
         delete?: never;
         options?: never;
@@ -630,8 +650,18 @@ export interface components {
             sets: components["schemas"]["SetOut"][];
         };
         /**
+         * BlockDatesIn
+         * @description A Block's dates. A null start date means not started; the end date may not be before the start.
+         */
+        BlockDatesIn: {
+            /** Start Date */
+            start_date: string | null;
+            /** End Date */
+            end_date: string | null;
+        };
+        /**
          * BlockIn
-         * @description A Block to save. ``start_date`` defaults to today.
+         * @description A Block to save. An omitted ``start_date`` means today; an explicit null means not started.
          */
         BlockIn: {
             /** Lifts */
@@ -651,9 +681,11 @@ export interface components {
             title: string;
             /**
              * Start Date
-             * Format: date
+             * @description Null means not started
              */
-            start_date: string;
+            start_date: string | null;
+            /** End Date */
+            end_date: string | null;
             /**
              * Created At
              * Format: date-time
@@ -694,9 +726,11 @@ export interface components {
             title: string;
             /**
              * Start Date
-             * Format: date
+             * @description Null means not started
              */
-            start_date: string;
+            start_date: string | null;
+            /** End Date */
+            end_date: string | null;
             /**
              * Created At
              * Format: date-time
@@ -817,9 +851,11 @@ export interface components {
             title: string;
             /**
              * Start Date
-             * Format: date
+             * @description Null means not started
              */
-            start_date: string;
+            start_date: string | null;
+            /** End Date */
+            end_date?: string | null;
             /** Template Id */
             template_id: string;
             /** Template Version */
@@ -1647,6 +1683,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CurrentWeekIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    setBlockDates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                block_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockDatesIn"];
             };
         };
         responses: {

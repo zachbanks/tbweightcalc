@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -25,15 +26,17 @@ import { useCreateBlock, useNextTitle } from './queries'
 export function SaveBlockButton({ request }: { request: CalculateRequest }) {
   const [open, setOpen] = useState(false)
   const [startDate, setStartDate] = useState(today())
+  const [notStarted, setNotStarted] = useState(false)
   const create = useCreateBlock()
-  const generated = useNextTitle(startDate)
+  // A Block not started is named for today, the day it is made.
+  const generated = useNextTitle(notStarted ? today() : startDate)
   const online = useOnline()
   const navigate = useNavigate()
   const custom = request.title?.trim() ?? ''
 
   const save = () => {
     create.mutate(
-      { ...request, title: custom || null, start_date: startDate || null },
+      { ...request, title: custom || null, start_date: notStarted ? null : startDate || today() },
       {
         onSuccess: (block) => {
           setOpen(false)
@@ -75,10 +78,20 @@ export function SaveBlockButton({ request }: { request: CalculateRequest }) {
               type="date"
               className="h-11"
               value={startDate}
+              disabled={notStarted}
               onChange={(e) => {
                 setStartDate(e.target.value)
               }}
             />
+            <Label className="flex min-h-11 items-center gap-3 font-normal">
+              <Checkbox
+                checked={notStarted}
+                onCheckedChange={(checked) => {
+                  setNotStarted(checked === true)
+                }}
+              />
+              Not Started
+            </Label>
           </div>
           <DialogFooter>
             <Button type="submit" className="h-11" disabled={create.isPending || !online}>

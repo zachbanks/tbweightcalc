@@ -12,6 +12,14 @@ export function formatDate(iso: string): string {
   return DATE_FORMAT.format(new Date(year, month - 1, day))
 }
 
+/** A Block's dates for display: "Not started", "Started …", "… – …" or "Ended …". */
+export function blockDates(start: string | null, end: string | null): string {
+  if (start && end) return `${formatDate(start)} – ${formatDate(end)}`
+  if (start) return `Started ${formatDate(start)}`
+  if (end) return `Ended ${formatDate(end)}`
+  return 'Not started'
+}
+
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** Whole calendar days from one ISO date to another (negative when `to` is earlier). DST-safe. */

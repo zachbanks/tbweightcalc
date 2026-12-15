@@ -31,6 +31,13 @@ TB2026-05); **Custom name** saves a typed name instead. `{n}` is the **Block
 number**: 1 + the highest number already used that year.
 _Avoid_: title template (that is the setting, not the name)
 
+**Block dates**:
+A **Block**'s optional start date and optional end date. A blank start date
+means the Block is not started yet; where a date is needed (the **Block
+name**'s year, the Blocks list order, the **Current Block** fallback), the
+created date stands in. "Finish Block" on the last **Week** sets the end
+date to today. The app never sets either date on its own.
+
 **Week**:
 One week of a **Block**, with a fixed percentage of the 1RM, for example
 "WEEK 3 - 90%".
@@ -38,7 +45,8 @@ One week of a **Block**, with a fixed percentage of the 1RM, for example
 **Current Block**:
 The **Block** the Current view shows. Saving a Block makes it the Current
 Block; "Make current" on another Block moves it. One per user. With none
-marked, the Block with the latest start date stands in.
+marked, the Block with the latest start date (or created date, when not
+started) stands in.
 _Avoid_: active block, today's workout
 
 **Current Week**:
@@ -99,6 +107,26 @@ _Avoid_: max, PR, training max
 **Bodyweight entry**:
 A dated bodyweight. The weighted pull-up uses it.
 
+## Logging
+
 **Session**:
-Reserved. The CLI's old "session" (saved lifts) is now a **Block**. Do not
-use the word until it gets a new meaning.
+One dated workout of one **Session kind**, logged live or after the fact. A
+Strength Session links to a **Block** and **Week** and keeps a snapshot of
+the planned sets. The CLI's old "session" (saved lifts) is a **Block**, not
+a Session. Code calls the model TrainingSession, so it does not clash with
+the database session.
+_Avoid_: workout, today, log entry
+
+**Session kind**:
+Strength, HIC (high intensity conditioning), LSS (long steady state) or
+Other (for example BJJ). Only Strength Sessions link to a **Block**.
+
+**Session in progress**:
+A Session started live and not yet finished or discarded. One per user at a
+time. It never finishes by itself.
+
+**Activity**:
+A named kind of conditioning or other training, for example Run, Ruck or
+BJJ, with a default **Session kind**. A Session keeps the Activity's name
+after it is renamed or deleted.
+_Avoid_: exercise (that is a **Custom lift** in the API), sport

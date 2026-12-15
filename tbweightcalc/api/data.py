@@ -199,12 +199,12 @@ def _import_export(session: Session, user_id: int, data: ImportFile) -> ImportRe
             session.add(BodyweightEntry(user_id=user_id, measured_on=entry.day, weight=entry.weight))
 
     existing_blocks = {
-        _block_key(b.title, b.start_date.isoformat(), b.lifts): b.id for b in _owned(session, Block, user_id)
+        _block_key(b.title, b.dated_on.isoformat(), b.lifts): b.id for b in _owned(session, Block, user_id)
     }
     block_ids: dict[int, int] = {}
     for item in _valid(ImportBlock, data.blocks, "Block", report.errors, context):
         lifts = [lift.model_dump() for lift in item.lifts]
-        key = _block_key(item.title, item.start_date.isoformat(), lifts)
+        key = _block_key(item.title, (item.start_date or item.created_at.date()).isoformat(), lifts)
         if key in existing_blocks:
             report.blocks.skipped += 1
         else:
@@ -267,7 +267,7 @@ def _import_cli(session: Session, user_id: int, body: dict[str, Any], settings: 
     _check_counts(len(raw_sessions), len(raw_sessions) + len(bar_items))
     _import_bars(session, user_id, _valid(BarIn, bar_items, "Bar", report.errors), report.bars)
 
-    existing = {_block_key(b.title, b.start_date.isoformat(), b.lifts) for b in _owned(session, Block, user_id)}
+    existing = {_block_key(b.title, b.dated_on.isoformat(), b.lifts) for b in _owned(session, Block, user_id)}
     template = user_template(session, user_id)
     for item in raw_sessions:
         name = repr(_label(item) or "?")
@@ -283,7 +283,7 @@ def _import_cli(session: Session, user_id: int, body: dict[str, Any], settings: 
         except (TypeError, AttributeError):
             report.errors.append(f"Session {name}: could not be read")
             continue
-        start = block_in.start_date or date.today()
+        start = block_in.chosen_start() or date.today()
         title = block_title(block_in, start, settings, user_titles(session, user_id))
         key = _block_key(title, start.isoformat(), saved_lifts(block_in))
         if key in existing:  # checked before saving, so a duplicate records no history
@@ -378,6 +378,7 @@ def _block_out(block: Block) -> ExportBlock:
         ref=block.id,
         title=block.title,
         start_date=block.start_date,
+        end_date=block.end_date,
         template_id=block.template_id,
         template_version=block.template_version,
         core_version=block.core_version,
