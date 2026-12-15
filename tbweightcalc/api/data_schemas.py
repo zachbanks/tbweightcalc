@@ -53,7 +53,8 @@ class ExportBodyweight(BaseModel):
 class ExportBlock(BaseModel):
     ref: int = Field(description="Id in the exporting account; history entries point at it")
     title: str
-    start_date: date
+    start_date: date | None = Field(description="Null means not started")
+    end_date: date | None = None
     template_id: str
     template_version: int
     core_version: str
@@ -174,7 +175,8 @@ def _known_rule(exercise: str, info: ValidationInfo) -> LiftRule:
 class ImportBlock(BaseModel):
     ref: int
     title: str = Field(min_length=1, max_length=120)
-    start_date: date
+    start_date: date | None
+    end_date: date | None = None
     template_id: str
     template_version: int = Field(ge=1)
     core_version: str = Field(max_length=40)
@@ -188,6 +190,8 @@ class ImportBlock(BaseModel):
         self.title = self.title.strip()
         if not self.title:
             raise ValueError("Give the Block a title")
+        if self.start_date and self.end_date and self.end_date < self.start_date:
+            raise ValueError("The end date is before the start date")
         if self.template_id != MAX_STRENGTH.id or self.template_version > MAX_STRENGTH.version:
             raise ValueError(f"Unknown template {self.template_id!r} version {self.template_version}")
         for week in self.weeks or []:

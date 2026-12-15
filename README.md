@@ -120,11 +120,19 @@ you are on.
   online.
 - The screen stays on while the Current view is open. Turn this off in
   **Settings > This Device**.
+- On the last week, tap **Finish Block** to set the Block's end date to today.
 
 <p>
   <img src="docs/screenshots/current-phone.png" alt="Week 2 of the Current Block on a phone" width="260">
   <img src="docs/screenshots/focus-phone.png" alt="Squat in the focus view" width="260">
 </p>
+
+## Block dates
+
+A Block has a start date and an end date. Both are optional. When you save a
+Block, check **Not Started** if you plan to start it later. To change either
+date, open the Block and tap **Edit Dates**. A Block with no start date is
+named and sorted by the day you saved it.
 
 ## Block names
 

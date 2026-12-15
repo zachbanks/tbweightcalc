@@ -6,10 +6,11 @@ import type { components } from '@/api/schema'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { FinishBlockButton } from '@/features/blocks/block-dates'
 import type { BlockOut } from '@/features/blocks/queries'
 import { LiftBlock } from '@/features/new-block/week-card'
 import { NextBlockButton } from '@/features/next-block/next-block-button'
-import { formatDate } from '@/lib/dates'
+import { formatBlockDates } from '@/lib/dates'
 import { useDeviceFlag } from '@/lib/device-flags'
 import { liftName } from '@/lib/lifts'
 
@@ -96,7 +97,10 @@ function LastWeekCard({ block }: { block: BlockOut }) {
   return (
     <Card className="flex flex-col items-center gap-3 p-6 text-center">
       <p className="text-muted-foreground">Last week of this Block.</p>
-      <NextBlockButton block={block} />
+      <div className="flex flex-wrap justify-center gap-2">
+        <FinishBlockButton block={block} />
+        <NextBlockButton block={block} />
+      </div>
     </Card>
   )
 }
@@ -107,7 +111,7 @@ function BlockHeader({ block }: { block: BlockOut }) {
       <div className="flex min-w-0 flex-col">
         <h1 className="truncate text-2xl font-semibold tracking-tight">{block.title}</h1>
         <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          <CalendarDays className="size-4" /> Started {formatDate(block.start_date)}
+          <CalendarDays className="size-4" /> {formatBlockDates(block.start_date, block.end_date)}
         </p>
       </div>
       <Button asChild variant="ghost" className="h-11 shrink-0 gap-1">

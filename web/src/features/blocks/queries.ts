@@ -71,6 +71,26 @@ export function useCreateBlock() {
   })
 }
 
+export type BlockDates = components['schemas']['BlockDatesIn']
+
+/** Set a Block's start and end dates (Edit Dates, Finish Block). */
+export function useSetBlockDates() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, dates }: { id: number; dates: BlockDates }) => {
+      const { response } = await api.PUT('/api/v1/blocks/{block_id}/dates', {
+        params: { path: { block_id: id } },
+        body: dates,
+      })
+      if (!response.ok) throw new Error('Could not save the dates')
+      return id
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: blockKeys.all })
+    },
+  })
+}
+
 export function useDeleteBlock() {
   const queryClient = useQueryClient()
   return useMutation({

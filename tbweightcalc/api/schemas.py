@@ -53,7 +53,7 @@ def no_bar_options(exercise: str) -> str:
 def for_template(value: M, template: Template, loc: tuple[str | int, ...] = ("body",)) -> M:
     """``value`` checked again against ``template`` (the user's exercises); a 422 like FastAPI's when it fails."""
     try:
-        return type(value).model_validate(value.model_dump(), context={TEMPLATE_CONTEXT: template})
+        return type(value).model_validate(value.model_dump(exclude_unset=True), context={TEMPLATE_CONTEXT: template})
     except ValidationError as err:
         errors: list[dict[str, Any]] = [
             {**issue, "loc": (*loc, *issue["loc"])} for issue in err.errors(include_url=False)
@@ -244,9 +244,15 @@ class OneRmOut(BaseModel):
 
 
 class BlockIn(CalculateIn):
-    """A Block to save. ``start_date`` defaults to today."""
+    """A Block to save. An omitted ``start_date`` means today; an explicit null means not started."""
 
     start_date: date | None = None
+
+    def chosen_start(self) -> date | None:
+        """The start date to save: as given, null when sent as null, else today."""
+        if self.start_date is None and "start_date" not in self.model_fields_set:
+            return date.today()
+        return self.start_date
 
 
 class SavedLift(BaseModel):
@@ -283,7 +289,8 @@ class LiftSummary(BaseModel):
 class BlockSummary(BaseModel):
     id: int
     title: str
-    start_date: date
+    start_date: date | None = Field(description="Null means not started")
+    end_date: date | None
     created_at: datetime
     lifts: list[LiftSummary]
     is_current: bool = Field(description="True for the Current Block")
@@ -292,7 +299,8 @@ class BlockSummary(BaseModel):
 class BlockOut(BaseModel):
     id: int
     title: str
-    start_date: date
+    start_date: date | None = Field(description="Null means not started")
+    end_date: date | None
     created_at: datetime
     updated_at: datetime
     template_id: str
@@ -307,6 +315,19 @@ class BlockOut(BaseModel):
 
 class NextTitle(BaseModel):
     title: str = Field(description="The title an untitled Block starting on that date gets now")
+
+
+class BlockDatesIn(BaseModel):
+    """A Block's dates. A null start date means not started; the end date may not be before the start."""
+
+    start_date: date | None
+    end_date: date | None
+
+    @model_validator(mode="after")
+    def _check(self) -> BlockDatesIn:
+        if self.start_date and self.end_date and self.end_date < self.start_date:
+            raise ValueError(f"The end date ({self.end_date}) is before the start date ({self.start_date})")
+        return self
 
 
 class CurrentWeekIn(BaseModel):

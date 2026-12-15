@@ -74,7 +74,7 @@ def record_block(session: Session, block: Block, template: Template) -> None:
             OneRmEntry(
                 user_id=block.user_id,
                 exercise=lift.exercise,
-                entry_date=block.start_date,
+                entry_date=block.dated_on,
                 kind="block",
                 weight=weight,
                 body_weight=body_weight,

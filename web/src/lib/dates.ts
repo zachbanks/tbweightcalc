@@ -12,6 +12,20 @@ export function formatDate(iso: string): string {
   return DATE_FORMAT.format(new Date(year, month - 1, day))
 }
 
+/** A Block's dates for display: "Not started", "Started …", "… – …" or "Ended …". */
+export function formatBlockDates(start: string | null, end: string | null, on: string = today()): string {
+  if (start && end) return `${formatDate(start)} – ${formatDate(end)}`
+  // ISO dates compare correctly as strings.
+  if (start) return `${start > on ? 'Starts' : 'Started'} ${formatDate(start)}`
+  if (end) return `Ended ${formatDate(end)}`
+  return 'Not started'
+}
+
+/** Finish Block applies to a Block with no end date whose start date is not after `on`. */
+export function canFinishBlock(start: string | null, end: string | null, on: string = today()): boolean {
+  return !end && !(start && start > on)
+}
+
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** Whole calendar days from one ISO date to another (negative when `to` is earlier). DST-safe. */

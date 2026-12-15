@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { formatDate } from '@/lib/dates'
+import { formatBlockDates } from '@/lib/dates'
 import { formatWeight, liftName } from '@/lib/lifts'
 
 import { useBlocks } from './queries'
@@ -54,7 +54,9 @@ export function BlocksScreen() {
                     <span className="truncate font-semibold">{block.title}</span>
                     {block.is_current && <Badge className="shrink-0">Current</Badge>}
                   </span>
-                  <span className="shrink-0 text-sm text-muted-foreground">{formatDate(block.start_date)}</span>
+                  <span className="shrink-0 text-sm text-muted-foreground">
+                    {formatBlockDates(block.start_date, block.end_date)}
+                  </span>
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {block.lifts.map((lift) => (

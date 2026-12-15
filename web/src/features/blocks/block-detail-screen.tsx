@@ -18,9 +18,10 @@ import { ProgramResults } from '@/features/new-block/program-results'
 import { MakeCurrentButton } from '@/features/current/make-current-button'
 import { NextBlockButton } from '@/features/next-block/next-block-button'
 import { OutputActions } from '@/features/output/output-actions'
-import { formatDate } from '@/lib/dates'
+import { formatBlockDates } from '@/lib/dates'
 import { useOnline } from '@/lib/use-online'
 
+import { EditDatesButton } from './block-dates'
 import { type BlockOut, useBlock, useDeleteBlock } from './queries'
 import { RegenerateBlockButton } from './regenerate-block-button'
 import { shownWeeks, type WeekFilter, weekFromSearch } from './week-filter'
@@ -84,10 +85,11 @@ function BlockHeader({ block }: { block: BlockOut }) {
     <header className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
       <div>
         <h1 className="text-3xl font-semibold tracking-tight">{block.title}</h1>
-        <p className="label-caps text-muted-foreground">Starts {formatDate(block.start_date)}</p>
+        <p className="label-caps text-muted-foreground">{formatBlockDates(block.start_date, block.end_date)}</p>
       </div>
       <div className="grid grid-cols-2 gap-2 *:w-full [&>*:last-child:nth-child(odd)]:col-span-2 sm:flex sm:flex-wrap sm:*:w-auto">
         <MakeCurrentButton block={block} />
+        <EditDatesButton block={block} />
         <RegenerateBlockButton block={block} />
         <NextBlockButton block={block} />
         <Button asChild variant="outline" className="h-11 gap-2">

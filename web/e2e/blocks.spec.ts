@@ -9,11 +9,11 @@ test('save a Block, find it in Blocks, reprint it, delete it', async ({ page }, 
   await page.getByLabel('Custom name').check()
   await page.getByLabel('Name', { exact: true }).fill(title)
   await page.getByRole('button', { name: 'Save Block' }).click()
-  await page.getByLabel('Start date').fill('2026-12-07')
+  await page.getByLabel('Start Date').fill('2026-12-07')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
 
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
-  await expect(page.getByText('Starts Dec 7, 2026')).toBeVisible()
+  await expect(page.getByText('Started Dec 7, 2026')).toBeVisible()
   await expect(page.getByTestId('week-6').getByRole('region', { name: 'Squat' })).toContainText('385 lb')
 
   await page.getByRole('link', { name: 'Blocks', exact: true }).first().click()

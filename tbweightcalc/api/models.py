@@ -34,7 +34,9 @@ class Block(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), index=True)
     title: Mapped[str] = mapped_column(String(120))
-    start_date: Mapped[date]
+    # None means not started yet; dated_on then uses the created date.
+    start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     template_id: Mapped[str] = mapped_column(String(40))
     template_version: Mapped[int]
     core_version: Mapped[str] = mapped_column(String(40))
@@ -46,6 +48,11 @@ class Block(Base):
     current_week: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
+
+    @property
+    def dated_on(self) -> date:
+        """The start date, or the created date for a Block not started yet. Needs a flushed Block."""
+        return self.start_date or self.created_at.date()
 
 
 class Bar(Base):
