@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, Dumbbell, Maximize2, Plus } from 'lucide-react'
+import { CalendarDays, ChevronRight, Dumbbell, Maximize2, Plus, Wrench } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 
@@ -32,9 +32,24 @@ export function CurrentScreen() {
 
   if (current.isPending) return <p className="text-muted-foreground">Loading…</p>
   if (current.isError) return <p className="text-destructive">{current.error.message}</p>
-  if (!current.data) return <EmptyState />
-  // Keyed by Block, so switching the Current Block resets the shown week.
-  return <CurrentBlock key={current.data.id} block={current.data} />
+  return (
+    <>
+      {/* Keyed by Block, so switching the Current Block resets the shown week. */}
+      {current.data ? <CurrentBlock key={current.data.id} block={current.data} /> : <EmptyState />}
+      <ToolsLink />
+    </>
+  )
+}
+
+/** The phone tab bar has no Tools tab (Log took it), so the Current view links to Tools. */
+function ToolsLink() {
+  return (
+    <Button asChild variant="ghost" className="mx-auto mt-4 flex h-11 w-fit gap-1.5 md:hidden">
+      <Link to="/tools">
+        <Wrench /> Tools
+      </Link>
+    </Button>
+  )
 }
 
 function CurrentBlock({ block }: { block: BlockOut }) {

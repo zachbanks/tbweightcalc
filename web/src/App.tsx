@@ -19,6 +19,8 @@ import { NewBlockScreen } from '@/features/new-block/new-block-screen'
 import { SettingsScreen } from '@/features/settings/settings-screen'
 import { NextBlockScreen } from '@/features/next-block/next-block-screen'
 import { ToolsScreen } from '@/features/tools/tools-screen'
+import { LogScreen } from '@/features/log/log-screen'
+import { NewSessionScreen, SessionScreen } from '@/features/log/session-screens'
 import { CacheOwnerGuard } from '@/lib/use-cache-owner'
 
 // offlineFirst: queries still fetch offline, so the service worker can answer from its cache.
@@ -45,6 +47,9 @@ export default function App() {
                 <Route path="/lifts" element={<CustomLiftsScreen />} />
                 <Route path="/bodyweight" element={<BodyweightScreen />} />
                 <Route path="/history" element={<HistoryScreen />} />
+                <Route path="/log" element={<LogScreen />} />
+                <Route path="/log/new" element={<NewSessionScreen />} />
+                <Route path="/log/:sessionId" element={<SessionScreen />} />
                 <Route path="/tools" element={<ToolsScreen />} />
                 <Route path="/settings" element={<SettingsScreen />} />
               </Routes>
