@@ -28,6 +28,7 @@ from . import (
     regenerate,
     settings,
     tools,
+    training_sessions,
 )
 from .auth import DEFAULT_TRUSTED_PROXIES, AuthConfig, parse_auth_mode, parse_trusted_proxies
 from .db import make_engine, migrate
@@ -114,6 +115,7 @@ def _api_router() -> APIRouter:
     router.include_router(about.router)
     router.include_router(data.router)
     router.include_router(client_logs.router)
+    router.include_router(training_sessions.router)
 
     @router.get("/health", operation_id="health")
     def health() -> dict[str, str]:

@@ -131,6 +131,35 @@ class OneRmEntry(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
+class TrainingSession(Base):
+    """A Session: one dated workout of one kind. Named so it does not clash with the database session.
+
+    ``id`` is a UUID the client makes, so a Session can be saved offline first. ``updated_at`` is the
+    client's edit time (the newer write wins); ``changed_at`` is the server's time of the last accepted
+    write, which ``?since=`` sync uses. ``deleted_at`` is a tombstone: once set, later writes are ignored.
+    """
+
+    __tablename__ = "training_session"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("user.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    # Local wall-clock time, as the lifter saw it.
+    started_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    duration_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    effort: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    notes: Mapped[str] = mapped_column(String(2000), default="")
+    block_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("block.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    week: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime)
+    changed_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
 class UserSettings(Base):
     """How one user's text, Markdown and PDF output looks. No row means the defaults."""
 
