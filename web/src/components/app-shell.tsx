@@ -1,4 +1,4 @@
-import { CalendarCheck, Dumbbell, History, LayoutList, Settings, Wrench } from 'lucide-react'
+import { CalendarCheck, Dumbbell, History, LayoutList, NotebookPen, Settings, Wrench } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router'
 
@@ -6,13 +6,18 @@ import { OfflineBanner } from '@/components/offline-banner'
 import { useAbout } from '@/features/settings/queries'
 import { cn } from '@/lib/utils'
 
-const NAV = [
+const LOG = { label: 'Log', icon: NotebookPen, to: '/log', enabled: true } as const
+const TOOLS = { label: 'Tools', icon: Wrench, to: '/tools', enabled: true } as const
+const SETTINGS = { label: 'Settings', icon: Settings, to: '/settings', enabled: true } as const
+const MAIN = [
   { label: 'Current', icon: CalendarCheck, to: '/', enabled: true },
   { label: 'Blocks', icon: LayoutList, to: '/blocks', enabled: true },
   { label: 'History', icon: History, to: '/history', enabled: true },
-  { label: 'Tools', icon: Wrench, to: '/tools', enabled: true },
-  { label: 'Settings', icon: Settings, to: '/settings', enabled: true },
 ] as const
+/** The sidebar has room for every screen. */
+const SIDEBAR = [...MAIN, LOG, TOOLS, SETTINGS]
+/** The phone tab bar holds five, so Log takes Tools' place; Tools is linked from Settings and Current. */
+const TABS = [...MAIN, LOG, SETTINGS]
 
 /** Mobile-first shell: bottom navigation on phones, sidebar from md up. */
 export function AppShell({ children }: { children: ReactNode }) {
@@ -21,7 +26,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside className="hidden border-r bg-sidebar md:flex md:flex-col md:gap-6 md:p-4">
         <Brand />
         <nav aria-label="Main" className="flex flex-col gap-1">
-          {NAV.map((item) => (
+          {SIDEBAR.map((item) => (
             <NavItem key={item.label} {...item} layout="row" />
           ))}
         </nav>
@@ -40,7 +45,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
-        {NAV.map((item) => (
+        {TABS.map((item) => (
           <NavItem key={item.label} {...item} layout="tab" />
         ))}
       </nav>

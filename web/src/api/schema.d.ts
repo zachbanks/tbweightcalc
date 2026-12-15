@@ -581,6 +581,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Session */
+        get: operations["getSession"];
+        /**
+         * Put Session
+         * @description Create or update a Session under its client-made UUID.
+         */
+        put: operations["putSession"];
+        post?: never;
+        /**
+         * Delete Session
+         * @description Delete a Session. It stays as a tombstone so the delete beats any later edit from another device.
+         */
+        delete: operations["deleteSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Sessions
+         * @description Sessions newest first. Dates are inclusive and match the start date.
+         *
+         *     With ``since`` (a ``changed_at`` from an earlier response), only Sessions changed after it come back,
+         *     deleted ones included, so a device can sync.
+         */
+        get: operations["listSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -1070,6 +1118,49 @@ export interface components {
              */
             custom?: boolean;
         };
+        /**
+         * LiftLog
+         * @description One planned Lift as logged: its Working sets and what the lifter did.
+         */
+        LiftLog: {
+            /** Exercise */
+            exercise: string;
+            /**
+             * Set Rep
+             * @description The planned Working set, e.g. '(3-5) x 5'
+             */
+            set_rep: string;
+            /**
+             * Weight
+             * @description The planned weight (added weight for the weighted pull-up)
+             */
+            weight: number;
+            /** Sets Min */
+            sets_min: number;
+            /** Sets Max */
+            sets_max: number;
+            /** Sets Done */
+            sets_done: number;
+            /**
+             * Changed Weight
+             * @description Never changes 1RM history
+             */
+            changed_weight?: number | null;
+            /** Bar */
+            bar?: string | null;
+            /** Bodyweight */
+            bodyweight?: number | null;
+            /**
+             * Skipped
+             * @default false
+             */
+            skipped?: boolean;
+            /**
+             * Notes
+             * @default
+             */
+            notes?: string;
+        };
         /** LiftPresetIn */
         LiftPresetIn: {
             /** Name */
@@ -1422,6 +1513,92 @@ export interface components {
             extra_bars?: components["schemas"]["BarOption"][];
         };
         /**
+         * SessionIn
+         * @description A Session as the client saved it. ``updated_at`` is the client's edit time; the newer write wins.
+         */
+        SessionIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "strength" | "hic" | "lss" | "other";
+            /**
+             * Started At
+             * Format: date-time
+             * @description Local wall-clock time, no offset
+             */
+            started_at: string;
+            /** Ended At */
+            ended_at?: string | null;
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /** Effort */
+            effort?: number | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes?: string;
+            /** Block Id */
+            block_id?: number | null;
+            /** Week */
+            week?: number | null;
+            snapshot?: components["schemas"]["StrengthSnapshot"] | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** SessionOut */
+        SessionOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "strength" | "hic" | "lss" | "other";
+            /**
+             * Started At
+             * Format: date-time
+             * @description Local wall-clock time, no offset
+             */
+            started_at: string;
+            /** Ended At */
+            ended_at?: string | null;
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /** Effort */
+            effort?: number | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes?: string;
+            /** Block Id */
+            block_id?: number | null;
+            /** Week */
+            week?: number | null;
+            snapshot?: components["schemas"]["StrengthSnapshot"] | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Id */
+            id: string;
+            /**
+             * Changed At
+             * Format: date-time
+             * @description Server time of the last accepted write; pass it to ?since=
+             */
+            changed_at: string;
+            /**
+             * Deleted At
+             * @description Set when the Session was deleted (a tombstone)
+             */
+            deleted_at: string | null;
+        };
+        /**
          * SetChange
          * @description One set line that differs. ``before`` or ``after`` is null when only one side has the set.
          */
@@ -1448,6 +1625,14 @@ export interface components {
             plate_breakdown: string | null;
             /** Is Top Set */
             is_top_set: boolean;
+        };
+        /**
+         * StrengthSnapshot
+         * @description The plan a Strength Session was logged against, with each Lift's log.
+         */
+        StrengthSnapshot: {
+            /** Lifts */
+            lifts: components["schemas"]["LiftLog"][];
         };
         /** ValidationError */
         ValidationError: {
@@ -2732,6 +2917,135 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    putSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleteSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listSessions: {
+        parameters: {
+            query?: {
+                kind?: ("strength" | "hic" | "lss" | "other") | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                since?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"][];
+                };
             };
             /** @description Validation Error */
             422: {

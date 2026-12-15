@@ -41,6 +41,19 @@ export function SettingsScreen() {
       {settings.isError && <p role="alert">{settings.error.message}</p>}
       <Card>
         <CardHeader>
+          <CardTitle>Tools</CardTitle>
+          <CardDescription>Plate math, 1RM and other calculators.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild variant="outline" className="h-11 w-full justify-between">
+            <Link to="/tools">
+              Tools <ChevronRight />
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
           <CardTitle>Bars</CardTitle>
           <CardDescription>Add named bars, for example an Axle Bar.</CardDescription>
         </CardHeader>

@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test'
 
-test('Tools is in the nav', async ({ page }) => {
-  await page.goto('/new')
+// Desktop: the sidebar. Phone: the Settings card, since Log took the Tools tab.
+test('Tools is reachable from the nav or Settings', async ({ page }) => {
+  await page.goto('/settings')
 
-  await page.getByRole('link', { name: 'Tools' }).first().click()
+  await page.getByRole('link', { name: 'Tools' }).filter({ visible: true }).first().click()
 
   await expect(page).toHaveURL(/\/tools$/)
   await expect(page.getByRole('heading', { name: 'Tools', level: 1 })).toBeVisible()

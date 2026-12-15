@@ -14,6 +14,8 @@ test('add a lift and a preset, then save a Block with them', async ({ page }, te
   await page.getByLabel('Lift name').fill(press)
   await page.getByRole('button', { name: 'Add lift' }).click()
   await expect(page.getByRole('list', { name: 'Your lifts' })).toContainText(press)
+  // The list can already hold press from an earlier run, so wait for the save to reset the form.
+  await expect(page.getByLabel('Lift name')).toHaveValue('')
   await page.getByLabel('Lift name').fill(dip)
   await page.getByRole('radio', { name: 'Bodyweight' }).click()
   await page.getByRole('button', { name: 'Add lift' }).click()

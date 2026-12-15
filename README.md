@@ -134,6 +134,18 @@ Block, check **Not Started** if you plan to start it later. To change either
 date, open the Block and tap **Edit Dates**. A Block with no start date is
 named and sorted by the day you saved it.
 
+## The Log: your Sessions
+
+The **Log** tab lists your Sessions, newest first, grouped by week. Each week
+shows a count by kind, for example "3 Strength · 1 LSS". Use the kind filter
+to show one kind. To record a Strength Session you did earlier, tap **+**,
+then **Log Past Session**. The form starts at your Current Block and Week.
+Check one box for each Working set you did. A Lift shows **Met** when you
+reach the minimum. Tap a Session to edit or delete it. Logging a Session does
+not move your Current Week, and a changed weight does not change your 1RM
+history. On the phone, Log takes the place of the Tools tab. Open Tools from
+Settings or from the foot of the Current view.
+
 ## Block names
 
 New Blocks get their name from the title template in Settings. Use

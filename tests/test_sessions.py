@@ -130,7 +130,8 @@ def test_load_nonexistent_returns_none(store):
 
 def test_load_index_out_of_range_returns_none(store):
     store.save_session("My Program", SAMPLE_LIFTS)
-    assert store.load_session("99") is None
+    # Five digits: ids are four hex characters, so this can never match as an id prefix.
+    assert store.load_session("99999") is None
 
 
 # ---------------------------------------------------------------------------
